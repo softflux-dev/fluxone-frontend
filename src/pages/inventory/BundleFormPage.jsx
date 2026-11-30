@@ -40,7 +40,7 @@ import { ApplyDefaultTaxField } from '@/components/feature/products/ApplyDefault
 import { PATHS } from '@/router/paths'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
-import { finalPriceFromSelling } from '@/lib/products/pricing'
+import { priceBreakdown } from '@/lib/products/priceMath'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { cn } from '@/lib/utils'
 import { OrderItemFilters } from '@/components/feature/orders/OrderItemFilters'
@@ -511,10 +511,8 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
   const offerPercent =
     selectedOffer?.percent != null ? Number(selectedOffer.percent) : 0
   const priceNum = Number(bundlePrice) || 0
-  const finalAfterOffer = Math.round(priceNum * (1 - offerPercent / 100))
   const taxRate = applyDefaultTax ? defaultTaxPercent : 0
-  const taxAmount = Math.round(finalAfterOffer * (taxRate / 100))
-  const finalBundlePrice = finalPriceFromSelling(priceNum, offerPercent, taxRate)
+  const { taxAmount, final: finalBundlePrice } = priceBreakdown(priceNum, offerPercent, taxRate)
 
   function resetPicker() {
     setProductId('')
