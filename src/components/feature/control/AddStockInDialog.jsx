@@ -116,6 +116,41 @@ export function AddStockInDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open reset
   }, [open, initialProduct?.id, seedRow?.productId])
 
+  // Update mode: fetch the real current prices so the Review step can
+  // show "Current price → New price" even when the seed row has no prices.
+  useEffect(() => {
+    if (!open || !isUpdate) return undefined
+    const seed = seedRow || initialProduct
+    const id = seed?.productId || seed?.id
+    if (!id) return undefined
+
+    let cancelled = false
+    void fetchControlProductDetail(id).then((detail) => {
+      if (cancelled || !detail.success) return
+      const data = detail.data || {}
+      const purchase = data.purchasePrice
+      const selling = data.sellingPrice
+      if (purchase == null && selling == null) return
+      setSelected((prev) => {
+        const line = prev[id]
+        if (!line) return prev
+        return {
+          ...prev,
+          [id]: {
+            ...line,
+            prevPurchase: purchase != null ? purchase : line.prevPurchase,
+            prevSelling: selling != null ? selling : line.prevSelling,
+          },
+        }
+      })
+    })
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- detail fetch per open/seed
+  }, [open, isUpdate, seedRow?.productId, initialProduct?.id])
+
   // Load selectable SKUs from catalog filters.
   useEffect(() => {
     if (!open) return undefined
@@ -353,6 +388,14 @@ export function AddStockInDialog({
                 const formatPrice = (v) =>
                   v == null || !Number.isFinite(v) ? '--' : money(v)
 
+                // Show current price whenever it exists (even 0), or when a new price was typed
+                const showPurchase =
+                  (row.prevPurchase != null && Number.isFinite(row.prevPurchase)) ||
+                  purchaseChanged
+                const showSelling =
+                  (row.prevSelling != null && Number.isFinite(row.prevSelling)) ||
+                  sellingChanged
+
                 return (
                   <li
                     key={row.productId}
@@ -369,9 +412,7 @@ export function AddStockInDialog({
                           <span>· Bundle (assembles components)</span>
                         )}
                       </p>
-                      {(row.prevPurchase != null &&
-                        Number.isFinite(row.prevPurchase) &&
-                        row.prevPurchase > 0) && (
+                      {showPurchase ? (
                         <p className="text-xs text-slate-500">
                           Current purchase price: {formatPrice(row.prevPurchase)}
                           {purchaseChanged ? (
@@ -380,10 +421,8 @@ export function AddStockInDialog({
                             </span>
                           ) : null}
                         </p>
-                      )}
-                      {(row.prevSelling != null &&
-                        Number.isFinite(row.prevSelling) &&
-                        row.prevSelling > 0) && (
+                      ) : null}
+                      {showSelling ? (
                         <p className="text-xs text-slate-500">
                           Current selling price: {formatPrice(row.prevSelling)}
                           {sellingChanged ? (
@@ -392,7 +431,7 @@ export function AddStockInDialog({
                             </span>
                           ) : null}
                         </p>
-                      )}
+                      ) : null}
                     </div>
                   </li>
                 )
