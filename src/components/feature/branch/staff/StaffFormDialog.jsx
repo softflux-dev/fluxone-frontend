@@ -41,7 +41,7 @@ import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
-import { Eye, EyeOff } from 'lucide-react'
+import { CalendarDays, Eye, EyeOff, Lock, Monitor, User, UserCog } from 'lucide-react'
 
 const FIELD_IDS = {
   email: 'staff-email',
@@ -84,6 +84,8 @@ const STAFF_ROLES = [
   { value: 'delivery_staff', label: 'Delivery Staff' },
 ]
 
+// Soft gray fill like the design mockup
+const FIELD_BG = 'bg-slate-50 dark:bg-slate-800/50'
 
 function timeInputValue(value) {
   if (!value) return ''
@@ -109,6 +111,28 @@ function emptyBranchContext() {
 function clearHardwareFields(prev) {
   if (!prev.hardwareDeviceId && !prev.hardwareSlotKey) return prev
   return { ...prev, hardwareDeviceId: '', hardwareSlotKey: '' }
+}
+
+// Numbered purple section heading with icon and a divider line
+function SectionTitle({ icon: Icon, number, title }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <Icon className="size-5 shrink-0 text-purple-700 dark:text-purple-300" strokeWidth={1.75} />
+      <h3 className="shrink-0 text-base font-semibold text-purple-800 dark:text-purple-200">
+        {number}. {title}
+      </h3>
+      <span className="h-px flex-1 bg-purple-200 dark:bg-purple-400/30" />
+    </div>
+  )
+}
+
+function Section({ icon, number, title, children }) {
+  return (
+    <section className="space-y-3">
+      <SectionTitle icon={icon} number={number} title={title} />
+      {children}
+    </section>
+  )
 }
 
 // Add / Edit staff modal for Branch Manager.
@@ -498,8 +522,8 @@ export function StaffFormDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange} dirty={isDirty(form)}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="shrink-0  text-left">
             <DialogTitle>{isEdit ? 'Edit Staff' : 'Add Staff'}</DialogTitle>
             <DialogDescription>
               {isEdit
@@ -508,215 +532,241 @@ export function StaffFormDialog({
             </DialogDescription>
           </DialogHeader>
 
-          {formError ? (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
-              {formError}
-            </p>
-          ) : null}
-
-          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-            <div className="grid gap-4 sm:grid-cols-2">
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="staff-email">
-                  {form.role === 'cashier' ? 'ID (login)' : 'Email'}
-                </Label>
-                <Input
-                  id="staff-email"
-                  type={form.role === 'cashier' ? 'text' : 'email'}
-                  autoComplete="off"
-                  placeholder={
-                    form.role === 'cashier'
-                      ? 'e.g. cashier01'
-                      : 'e.g. manager@example.com'
-                  }
-                  value={form.email}
-                  onChange={(e) => patch('email', e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  className={fieldErrorClass(fieldErrors.email)}
-                />
-                <FieldError message={fieldErrors.email} />
-                <p className="text-xs text-slate-500">
-                  {form.role === 'cashier'
-                    ? 'The cashier signs in with this ID and password only — no email login.'
-                    : 'Used with password to log in.'}
+          <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
+            {/* Scrollable body */}
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-3">
+              {formError ? (
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
+                  {formError}
                 </p>
-              </div>
-
-              {form.role === 'cashier' ? (
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="staff-contact-email">
-                    Cashier email {isEdit ? <span className="font-normal text-slate-400">(for credentials)</span> : null}
-                  </Label>
-                  <Input
-                    id="staff-contact-email"
-                    type="email"
-                    autoComplete="off"
-                    placeholder="e.g. cashier@example.com"
-                    value={form.contactEmail}
-                    onChange={(e) => patch('contactEmail', e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.contactEmail)}
-                    className={fieldErrorClass(fieldErrors.contactEmail)}
-                  />
-                  <FieldError message={fieldErrors.contactEmail} />
-                  <p className="text-xs text-slate-500">
-                    Login ID and password are emailed here. This is not used to sign in.
-                  </p>
-                </div>
               ) : null}
 
+              {/* 1. Role Selection */}
+              <Section icon={UserCog} number={1} title="Role Selection">
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-role">System Role</Label>
+                  <NativeSelect
+                    id="staff-role"
+                    value={form.role}
+                    onChange={(e) => handleRoleChange(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.role)}
+                    className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.role)}`}
+                  >
+                    {STAFF_ROLES.map((role) => (
+                      <option key={role.value} value={role.value}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  <FieldError message={fieldErrors.role} />
+                  {form.role === 'inventory_manager' ? (
+                    <p className="text-xs text-slate-500">
+                      Only one Inventory Manager is allowed per branch.
+                    </p>
+                  ) : null}
+                </div>
+              </Section>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                {!isEdit && form.role === 'inventory_manager' ? (
-                  <p className="rounded-lg bg-purple-50 px-3 py-2.5 text-xs leading-relaxed text-purple-900 ring-1 ring-purple-100">
-                    A secure password will be generated automatically and emailed to this address along with the sign-in link.
-                  </p>
-                ) : (
-                  <>
-                    <Label htmlFor="staff-password">
-                      Password {isEdit ? <span className="font-normal text-slate-400">(optional)</span> : null}
-                    </Label>
-
-                    <div className="relative">
+              {/* 2. Personal Info: name (+ cashier email) on the left, photo on the right */}
+              <Section icon={User} number={2} title="Personal Info">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="staff-name">Name</Label>
                       <Input
-                        id="staff-password"
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        placeholder={isEdit ? 'Leave blank to keep current' : 'Min. 8 characters'}
-                        value={form.password}
-                        onChange={(e) => patch('password', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.password)}
-                        className={`${fieldErrorClass(fieldErrors.password)} pr-10`}
+                        id="staff-name"
+                        value={form.fullName}
+                        placeholder="Full name"
+                        onChange={(e) => patch('fullName', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.fullName)}
+                        className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.fullName)}`}
                       />
-
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
+                      <FieldError message={fieldErrors.fullName} />
                     </div>
 
-                    <FieldError message={fieldErrors.password} />
                     {form.role === 'cashier' ? (
-                      <p className="text-xs text-slate-500">
-                        {isEdit
-                          ? 'Cashiers cannot reset their own password. Enter a new one here and it is emailed to the cashier.'
-                          : 'This password is emailed to the cashier. They cannot reset it themselves — you can change it later from Edit.'}
-                      </p>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="staff-contact-email">
+                          Cashier Email{' '}
+                          {isEdit ? (
+                            <span className="font-normal text-slate-400">(for credentials)</span>
+                          ) : null}
+                        </Label>
+                        <Input
+                          id="staff-contact-email"
+                          type="email"
+                          autoComplete="off"
+                          placeholder="e.g. cashier@example.com"
+                          value={form.contactEmail}
+                          onChange={(e) => patch('contactEmail', e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.contactEmail)}
+                          className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.contactEmail)}`}
+                        />
+                        <FieldError message={fieldErrors.contactEmail} />
+                        <p className="text-xs text-slate-500">
+                          Login details will be sent to this email. You cannot use it to sign in.
+                        </p>
+                      </div>
                     ) : null}
-                  </>
-                )}
-              </div>
+                  </div>
 
+                  <ImageUploadField
+                    id="staff-image"
+                    label="Photo"
+                    optionalLabel="(optional)"
+                    value={form.image}
+                    existingImageUrl={isEdit ? initialStaff?.imageUrl : null}
+                    onChange={(file) => patch('image', file)}
+                  />
+                </div>
+              </Section>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="staff-name">Name</Label>
-                <Input
-                  id="staff-name"
-                  value={form.fullName}
-                  placeholder="Full name"
-                  onChange={(e) => patch('fullName', e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.fullName)}
-                  className={fieldErrorClass(fieldErrors.fullName)}
-                />
-                <FieldError message={fieldErrors.fullName} />
-              </div>
+              {/* 3. Account Credentials / Password */}
+              <Section icon={Lock} number={3} title="Account Credentials / Password">
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="staff-email">
+                      {form.role === 'cashier' ? 'ID (login)' : 'Email'}
+                    </Label>
+                    <Input
+                      id="staff-email"
+                      type={form.role === 'cashier' ? 'text' : 'email'}
+                      autoComplete="off"
+                      placeholder={
+                        form.role === 'cashier' ? 'e.g. cashier01' : 'e.g. manager@example.com'
+                      }
+                      value={form.email}
+                      onChange={(e) => patch('email', e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.email)}`}
+                    />
+                    <FieldError message={fieldErrors.email} />
+                    <p className="text-xs text-slate-500">
+                      {form.role === 'cashier'
+                        ? 'The cashier signs in with this ID and password only — no email login.'
+                        : 'Used with password to log in.'}
+                    </p>
+                  </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="staff-role">System Role</Label>
-                <NativeSelect
-                  id="staff-role"
-                  value={form.role}
-                  onChange={(e) => handleRoleChange(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.role)}
-                  className={fieldErrorClass(fieldErrors.role)}
-                >
-                  {STAFF_ROLES.map((role) => (
-                    <option key={role.value} value={role.value}>
-                      {role.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-                <FieldError message={fieldErrors.role} />
-                {form.role === 'inventory_manager' ? (
-                  <p className="text-xs text-slate-500">
-                    Only one Inventory Manager is allowed per branch.
-                  </p>
-                ) : null}
-              </div>
+                  <div className="space-y-1.5">
+                    {!isEdit && form.role === 'inventory_manager' ? (
+                      <p className="rounded-lg bg-purple-50 px-3 py-2.5 text-xs leading-relaxed text-purple-900 ring-1 ring-purple-100 dark:bg-purple-500/10 dark:text-purple-200 dark:ring-purple-400/30">
+                        A secure password will be generated automatically and emailed to this
+                        address along with the sign-in link.
+                      </p>
+                    ) : (
+                      <>
+                        <Label htmlFor="staff-password">
+                          Password{' '}
+                          {isEdit ? (
+                            <span className="font-normal text-slate-400">(optional)</span>
+                          ) : null}
+                        </Label>
 
-              <StaffScheduleFields
-                form={form}
-                branchHours={branchHours}
-                hoursWarning={hoursWarning}
-                fieldErrors={fieldErrors}
-                onPatch={patch}
-                ids={{
-                  workingDays: FIELD_IDS.workingDays,
-                  scheduleStart: FIELD_IDS.scheduleStart,
-                  scheduleEnd: FIELD_IDS.scheduleEnd,
-                  scheduleBreakStart: FIELD_IDS.scheduleBreakStart,
-                  scheduleBreakEnd: FIELD_IDS.scheduleBreakEnd,
-                }}
-              />
+                        <div className="relative">
+                          <Input
+                            id="staff-password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            placeholder={isEdit ? 'Leave blank to keep current' : 'Min. 8 characters'}
+                            value={form.password}
+                            onChange={(e) => patch('password', e.target.value)}
+                            aria-invalid={Boolean(fieldErrors.password)}
+                            className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.password)} pr-10`}
+                          />
 
-              <StaffHardwareAssignFields
-                role={form.role}
-                hardwareType={form.hardwareType}
-                hardwareDeviceId={form.hardwareDeviceId}
-                hardwareOptions={hardwareOptions}
-                hardwareLoading={hardwareLoading}
-                scheduleReady={scheduleReady}
-                workingDays={form.workingDays}
-                scheduleStart={form.scheduleStart}
-                scheduleEnd={form.scheduleEnd}
-                hardwareSearch={hardwareSearch}
-                selectedSlotKey={form.hardwareSlotKey}
-                fieldErrors={fieldErrors}
-                onSearchChange={setHardwareSearch}
-                onTypeChange={(type) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    hardwareType: type,
-                    hardwareDeviceId: '',
-                    hardwareSlotKey: '',
-                  }))
-                  clearField('hardwareType')
-                  clearField('hardwareDeviceId')
-                  clearField('hardwareSlotKey')
-                }}
-                onDeviceChange={(id) => patch('hardwareDeviceId', id)}
-                onSelectDevice={handleSelectDevice}
-                onSelectSlot={handleSelectSlot}
-                onClearSelection={clearHardwareSelection}
-                onUnavailable={(device) => {
-                  setReallocateOpen(false)
-                  setBlockedDevice(device)
-                }}
-                ids={{
-                  hardwareType: FIELD_IDS.hardwareType,
-                  hardwareDeviceId: FIELD_IDS.hardwareDeviceId,
-                }}
-              />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                        </div>
 
-              <ImageUploadField
-                id="staff-image"
-                label="Photo"
-                optionalLabel="(optional)"
-                value={form.image}
-                existingImageUrl={isEdit ? initialStaff?.imageUrl : null}
-                onChange={(file) => patch('image', file)}
-              />
+                        <FieldError message={fieldErrors.password} />
+                        {form.role === 'cashier' ? (
+                          <p className="text-xs text-slate-500">
+                            {isEdit
+                              ? 'Cashiers cannot reset their own password. Enter a new one here and it is emailed to the cashier.'
+                              : 'This password is emailed to the cashier. They cannot reset it themselves — you can change it later from Edit.'}
+                          </p>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </Section>
+
+              {/* 4. Working Days (days, shift and break fields) */}
+              <Section icon={CalendarDays} number={4} title="Working Days">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <StaffScheduleFields
+                    form={form}
+                    branchHours={branchHours}
+                    hoursWarning={hoursWarning}
+                    fieldErrors={fieldErrors}
+                    onPatch={patch}
+                    ids={{
+                      workingDays: FIELD_IDS.workingDays,
+                      scheduleStart: FIELD_IDS.scheduleStart,
+                      scheduleEnd: FIELD_IDS.scheduleEnd,
+                      scheduleBreakStart: FIELD_IDS.scheduleBreakStart,
+                      scheduleBreakEnd: FIELD_IDS.scheduleBreakEnd,
+                    }}
+                  />
+                </div>
+              </Section>
+
+              {/* 5. Hardware Assignment */}
+              <Section icon={Monitor} number={5} title="Hardware Assignment">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <StaffHardwareAssignFields
+                    role={form.role}
+                    hardwareType={form.hardwareType}
+                    hardwareDeviceId={form.hardwareDeviceId}
+                    hardwareOptions={hardwareOptions}
+                    hardwareLoading={hardwareLoading}
+                    scheduleReady={scheduleReady}
+                    workingDays={form.workingDays}
+                    scheduleStart={form.scheduleStart}
+                    scheduleEnd={form.scheduleEnd}
+                    hardwareSearch={hardwareSearch}
+                    selectedSlotKey={form.hardwareSlotKey}
+                    fieldErrors={fieldErrors}
+                    onSearchChange={setHardwareSearch}
+                    onTypeChange={(type) => {
+                      setForm((prev) => ({
+                        ...prev,
+                        hardwareType: type,
+                        hardwareDeviceId: '',
+                        hardwareSlotKey: '',
+                      }))
+                      clearField('hardwareType')
+                      clearField('hardwareDeviceId')
+                      clearField('hardwareSlotKey')
+                    }}
+                    onDeviceChange={(id) => patch('hardwareDeviceId', id)}
+                    onSelectDevice={handleSelectDevice}
+                    onSelectSlot={handleSelectSlot}
+                    onClearSelection={clearHardwareSelection}
+                    onUnavailable={(device) => {
+                      setReallocateOpen(false)
+                      setBlockedDevice(device)
+                    }}
+                    ids={{
+                      hardwareType: FIELD_IDS.hardwareType,
+                      hardwareDeviceId: FIELD_IDS.hardwareDeviceId,
+                    }}
+                  />
+                </div>
+              </Section>
             </div>
 
-            <DialogFooter>
-              <DialogCancelButton
-                disabled={loading}
-                className="w-full sm:w-auto"
-              />
+            {/* Fixed footer: always visible, never scrolls away */}
+            <DialogFooter className="shrink-0 gap-2 border-t border-border bg-white py-1 dark:border-slate-700 dark:bg-slate-900 sm:justify-end">
+              <DialogCancelButton disabled={loading} className="w-full sm:w-auto" />
               <Button
                 type="submit"
                 loading={loading}

@@ -170,7 +170,6 @@ export function CombinationTable({
             onChange={(e) => patchBulk('offerId', e.target.value)}
             className="h-9 min-w-[10rem]"
           >
-            <option value="">— leave unchanged —</option>
             <option value="__none__">No discount</option>
             {(offers || []).map((offer) => (
               <option key={String(offer.id)} value={String(offer.id)}>
