@@ -247,21 +247,25 @@ export function AddItemPage() {
       const active = combinations.filter((r) => r.status === 'active')
       if (!active.length) return 'At least one active combination is required'
       for (const row of active) {
-        if (row.purchasePrice === '' || row.sellingPrice === '') {
-          return `Fill purchase & selling price for active row “${row.label}”`
+       if (row.purchasePrice === '') {
+          return `Fill purchase price for active row “${row.label}”`
         }
-        const priceErr = assertSellingGtePurchase(row.purchasePrice, row.sellingPrice)
-        if (priceErr) return `“${row.label}”: ${priceErr}`
+        if (row.sellingPrice !== '') {
+          const priceErr = assertSellingGtePurchase(row.purchasePrice, row.sellingPrice)
+          if (priceErr) return `“${row.label}”: ${priceErr}`
+        }
       }
     }
     if (tabId === 'save') {
-      if (isNormal) {
-        if (form.purchasePrice === '' || form.sellingPrice === '') {
-          return 'Purchase and selling price are required'
-        }
-        const priceErr = assertSellingGtePurchase(form.purchasePrice, form.sellingPrice)
-        if (priceErr) return priceErr
-      }
+     if (isNormal) {
+  if (form.purchasePrice === '') {
+    return 'Purchase price is required'
+  }
+  if (form.sellingPrice !== '') {
+    const priceErr = assertSellingGtePurchase(form.purchasePrice, form.sellingPrice)
+    if (priceErr) return priceErr
+  }
+}
     }
     return null
   }

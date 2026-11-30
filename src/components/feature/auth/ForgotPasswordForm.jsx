@@ -91,7 +91,7 @@ export function ForgotPasswordForm() {
 
   function sendOtp(e) {
     e?.preventDefault()
-    if (!userId.trim()) return setError('Please enter your User ID')
+    if (!userId.trim()) return setError('Please enter your Email')
     run(async () => {
       const data = await callAuth('forgot-password', { id: userId.trim() })
       setInfo(data?.message || 'An OTP has been sent to your registered email.')
@@ -138,11 +138,11 @@ export function ForgotPasswordForm() {
           <form onSubmit={sendOtp} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="fp-userid" className="font-semibold">
-                User ID
+                Email
               </Label>
               <Input
                 id="fp-userid"
-                placeholder="Enter your user ID"
+                placeholder="Enter your Email"
                 autoComplete="username"
                 value={userId}
                onChange={(e) => {
@@ -200,7 +200,7 @@ export function ForgotPasswordForm() {
                   setError('')
                 }}
               >
-                Change User ID
+                Change Email
               </button>
               <button
                 type="button"
