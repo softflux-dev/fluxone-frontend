@@ -43,6 +43,22 @@ export function formatMoney(amount, currencyCode = DEFAULT_CURRENCY) {
   }
 }
 
+// Exact amount with cents (tax, rounding, subtotal on an invoice) — formatMoney drops them
+export function formatMoneyExact(amount, currencyCode = DEFAULT_CURRENCY) {
+  const n = Number(amount) || 0
+  const code = normalizeCurrency(currencyCode)
+  try {
+    return new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(n)
+  } catch {
+    return `${getCurrencyMeta(code).symbol}${n.toFixed(2)}`
+  }
+}
+
 // Amount only (no currency code) — use when "Currency: PKR" is shown once in the header
 export function formatAmount(amount) {
   const n = Number(amount) || 0
