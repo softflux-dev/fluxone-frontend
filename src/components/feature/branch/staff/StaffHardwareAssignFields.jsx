@@ -43,21 +43,23 @@ export function StaffHardwareAssignFields({
 
   return (
     <>
+
       <div className="space-y-1.5 sm:col-span-2">
         <p className="text-xs text-slate-500">{hint}</p>
+
         {mode === HARDWARE_MODES.EXCLUSIVE ? (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-100">
-            Exclusive lock: once assigned to Inventory Manager, this device cannot be used by
-            cashiers or any other role.
+            Once assigned to an Inventory Manager, this device cannot be used by other staff.
           </p>
         ) : null}
+
         {mode === HARDWARE_MODES.SHARED ? (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-100">
-            Shared by shift: pick a device, then choose an available time slot within the
-            employee shift.
+            Choose a device and an available time slot during the staff member's shift.
           </p>
         ) : null}
       </div>
+
 
       {useAvailabilityBoard ? (
         <>
