@@ -1,4 +1,5 @@
 import { EMPTY_DASH, money, PRODUCT_TYPES } from '@/lib/products/mapProduct'
+import { formatMoney, getPricingBreakdown } from '@/lib/products/pricingBreakdown'
 import {
   FINAL_PRICE_FORMULA,
   SELLING_PRICE_FORMULA,
@@ -35,7 +36,10 @@ export function PricingColumns({ row }) {
       </p>
       <p title={TAX_PCT_FORMULA}>
         <span className="text-slate-400">Tax</span>{' '}
-        <span className="font-medium text-slate-700">{Number(row.taxPercent || 0)}%</span>
+        <span className="font-medium text-slate-700">
+          {isVariantParent ? EMPTY_DASH : formatMoney(getPricingBreakdown(row).taxAmount)}
+        </span>
+        <span className="text-slate-400"> ({Number(row.taxPercent || 0)}%)</span>
         {row.taxNames?.length ? (
           <span className="text-slate-400"> ({row.taxNames.join(', ')})</span>
         ) : null}
