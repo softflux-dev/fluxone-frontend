@@ -48,6 +48,29 @@ export function splitReturnAndChange(sale) {
   }
 }
 
+const r2 = (n) => Math.round(n * 100) / 100
+
+// Numbers for the invoice dialog. The POS/cloud zero the header of a fully returned sale (so revenue
+// stays net) and older rows had subtotal 0 — rebuild from the sale lines instead of showing $0.
+export function invoiceAmounts(sale) {
+  const final = moneyNum(sale?.finalAmount)
+  if (final > 0) {
+    const tax = moneyNum(sale?.taxAmount ?? sale?.tax_amount)
+    const discount = moneyNum(sale?.discountAmount ?? sale?.discount_amount)
+    const head = moneyNum(sale?.subtotal)
+    const subtotal = head > 0 ? head : r2(final - tax)
+    return { subtotal, tax, discount, final, rounding: r2(final - subtotal - tax) }
+  }
+  const lines = sale?.items || []
+  const sum = (pick) => r2(lines.reduce((s, i) => s + pick(i), 0))
+  const gross = sum((i) => moneyNum(i.quantity) * moneyNum(i.unitPrice))
+  const discount = sum((i) => moneyNum(i.discountAmount))
+  const tax = sum((i) => moneyNum(i.taxAmount))
+  const total = sum((i) => moneyNum(i.lineTotal))
+  const subtotal = r2(gross - discount)
+  return { subtotal, tax, discount, final: total, rounding: r2(total - subtotal - tax) }
+}
+
 // Actions pill: Refunded | Change (cash back) | Completed
 export function saleActionStatus(sale) {
   const { refunded, changeAmount } = splitReturnAndChange(sale)
