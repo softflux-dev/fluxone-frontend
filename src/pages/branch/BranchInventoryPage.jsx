@@ -35,7 +35,7 @@ import {
   ShelfStockCell,
 } from '@/components/feature/branch/inventory/ShelfStockCell'
 import { DemandRequestsPanel } from '@/components/feature/branch/demand-requests/DemandRequestsPanel'
-import { TaxCell } from '@/components/feature/products/TaxCell'
+import { ProfitCell, TaxCell } from '@/components/feature/products/TaxCell'
 import { getPricingBreakdown, formatMoney } from '@/lib/products/pricingBreakdown'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 
@@ -347,7 +347,7 @@ export function BranchInventoryPage() {
                           <TableSubHead className="w-[5rem]">Tax</TableSubHead>
                           <TableSubHead className="w-[5rem]">Discount %</TableSubHead>
                           <TableSubHead className="w-[5rem]">Final</TableSubHead>
-                          <TableSubHead className="w-[4rem]">Profit %</TableSubHead>
+                          <TableSubHead className="w-[5rem]">Profit</TableSubHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -423,8 +423,12 @@ export function BranchInventoryPage() {
                               <TableCell className="px-2 py-3 font-mono text-xs font-bold">
                                 {pricing ? formatMoney(pricing.final) : '—'}
                               </TableCell>
-                              <TableCell className="px-2 py-3 text-xs">
-                                {pricing ? `${pricing.profitPct}%` : '—'}
+                              <TableCell className="px-2 py-3">
+                                <ProfitCell
+                                  percent={pricing?.profitPct}
+                                  amount={pricing ? pricing.final - pricing.purchase : 0}
+                                  empty={!pricing}
+                                />
                               </TableCell>
                             </TableRow>
                           )

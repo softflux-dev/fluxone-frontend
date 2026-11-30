@@ -29,7 +29,7 @@ import { mapProduct, PRODUCT_STATUS } from '@/lib/products/mapProduct'
 import { formatShelfQuantity, getShelfStockStatus } from '@/lib/products/shelfStockStatus'
 import { variantSkuLabel } from '@/lib/products/variantDisplay'
 import { useCurrency } from '@/hooks/shared/useCurrency'
-import { TaxCell } from '@/components/feature/products/TaxCell'
+import { ProfitCell, TaxCell } from '@/components/feature/products/TaxCell'
 import { getPricingBreakdown, formatMoney } from '@/lib/products/pricingBreakdown'
 
 async function fetchProductWithVariants(productId) {
@@ -141,7 +141,7 @@ export function BranchVariantStockDialog({
                     <TableSubHead className="w-[5rem]">Tax</TableSubHead>
                     <TableSubHead className="w-[5rem]">Discount %</TableSubHead>
                     <TableSubHead className="w-[5rem]">Final</TableSubHead>
-                    <TableSubHead className="w-[4rem]">Profit %</TableSubHead>
+                    <TableSubHead className="w-[5rem]">Profit</TableSubHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -199,7 +199,9 @@ export function BranchVariantStockDialog({
                         <TableCell className="px-2 py-3 font-mono text-xs font-bold">
                           {formatMoney(pricing.final)}
                         </TableCell>
-                        <TableCell className="px-2 py-3 text-xs">{pricing.profitPct}%</TableCell>
+                        <TableCell className="px-2 py-3">
+                          <ProfitCell percent={pricing.profitPct} amount={pricing.final - pricing.purchase} />
+                        </TableCell>
                       </TableRow>
                     )
                   })}
