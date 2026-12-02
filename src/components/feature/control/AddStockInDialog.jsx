@@ -24,7 +24,7 @@ import {
   fetchControlSuppliers,
 } from '@/hooks/inventory/useInventoryControl'
 import { cn } from '@/lib/utils'
-
+import { QuantityInput } from '@/components/shared/WholeNumberInput'
 // Review is the final step — Save runs here (no separate Confirm).
 const STEPS = [
   { id: 1, label: '1. Add items' },
