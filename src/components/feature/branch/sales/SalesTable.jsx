@@ -30,15 +30,15 @@ import {
   splitReturnAndChange,
 } from './salesTableUtils'
 
-// Purple Sale ID pill (SAL-INV-…)
+// Purple Sale ID 
+
 function SaleIdBadge({ sale }) {
   return (
-    <span className="inline-flex max-w-full items-center truncate rounded-md bg-purple-50 px-2 py-0.5 font-mono text-xs font-bold text-purple-800 select-all ring-1 ring-inset ring-purple-100">
+    <span className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
       {displaySaleRef(sale)}
     </span>
   )
 }
-
 // Item name (full, wraps up to 2 lines) + "N items". No icon.
 function SaleItemsCell({ sale }) {
   const items = soldLines(sale)
