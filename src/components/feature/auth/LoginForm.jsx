@@ -104,7 +104,7 @@ export function LoginForm() {
 
     const loginId = id.trim()
     if (!loginId) {
-      setLocalError('User ID is required')
+      setLocalError('Email is required')
       return
     }
     if (!password || password.length < 8) {
@@ -196,19 +196,19 @@ export function LoginForm() {
         FluxOne Login
       </h1>
       <p className="mt-1 text-center text-sm text-muted-foreground">
-        Sign in with your User ID and password
+        Sign in with your Email and password
       </p>
 
       <form className="mt-6 w-full space-y-4" onSubmit={onSubmit} noValidate>
         <div className="space-y-2">
           <Label htmlFor="login-id" className="font-semibold">
-            User ID
+            Email
           </Label>
           <Input
             id="login-id"
             name="id"
             autoComplete="username"
-            placeholder="Enter your user ID"
+            placeholder="Enter your Email"
             value={id}
             disabled={inputsDisabled}
             onChange={(event) => {

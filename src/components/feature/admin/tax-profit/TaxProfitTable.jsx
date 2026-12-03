@@ -30,6 +30,7 @@ import {
   SELLING_PRICE_FORMULA,
   TAX_PCT_FORMULA,
 } from '@/lib/products/pricingFormulaCopy'
+import { ProfitCell, TaxCell } from '@/components/feature/products/TaxCell'
 import { BadgePercent, PackageOpen, Receipt } from 'lucide-react'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 
@@ -37,9 +38,9 @@ function priceGroupSpan(v) {
   return (
     (v.baseCost ? 1 : 0) +
     (v.sellingPrice ? 1 : 0) +
-    (v.tax ? 2 : 0) +
+    (v.tax ? 1 : 0) +
     (v.finalPrice ? 2 : 0) + // Discount % + Final
-    (v.profit ? 2 : 0)
+    (v.profit ? 1 : 0)
   )
 }
 
@@ -231,7 +232,7 @@ export function TaxProfitTable({
                           title={TAX_PCT_FORMULA}
                           aria-label={`Tax ${p.taxPct > 0 ? `${p.taxPct} percent` : 'exempt'}`}
                         >
-                          {p.taxPct > 0 ? `${p.taxPct}%` : '0% (Exempt)'}
+                          Tax {formatPlain(p.taxAmount ?? 0)} ({p.taxPct > 0 ? `${p.taxPct}%` : 'Exempt'})
                         </span>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-2 text-[10px] text-slate-400">
@@ -329,10 +330,7 @@ export function TaxProfitTable({
                     <TableSubHead title={SELLING_PRICE_FORMULA}>Selling</TableSubHead>
                   )}
                   {visibleColumns.tax && (
-                    <>
-                      <TableSubHead title={TAX_PCT_FORMULA}>Tax %</TableSubHead>
-                      <TableSubHead title={TAX_PCT_FORMULA}>Tax</TableSubHead>
-                    </>
+                    <TableSubHead title={TAX_PCT_FORMULA}>Tax</TableSubHead>
                   )}
                   {visibleColumns.finalPrice && (
                     <>
@@ -341,10 +339,7 @@ export function TaxProfitTable({
                     </>
                   )}
                   {visibleColumns.profit && (
-                    <>
-                      <TableSubHead title={PROFIT_PCT_FORMULA}>Profit %</TableSubHead>
-                      <TableSubHead title={MARGIN_FORMULA}>Profit</TableSubHead>
-                    </>
+                    <TableSubHead title={MARGIN_FORMULA}>Profit</TableSubHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -424,14 +419,9 @@ export function TaxProfitTable({
                       )}
 
                       {visibleColumns.tax && (
-                        <>
-                          <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
-                            {`${p.taxPct ?? 0}%`}
-                          </TableCell>
-                          <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
-                            {formatPlain(p.taxAmount ?? 0)}
-                          </TableCell>
-                        </>
+                        <TableCell className="px-3 py-3">
+                          <TaxCell percent={p.taxPct} amount={p.taxAmount ?? 0} format={formatPlain} />
+                        </TableCell>
                       )}
 
                       {visibleColumns.finalPrice && (
@@ -446,14 +436,9 @@ export function TaxProfitTable({
                       )}
 
                       {visibleColumns.profit && (
-                        <>
-                          <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
-                            {`${profitPercent}%`}
-                          </TableCell>
-                          <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
-                            {formatPlain(profitAmount)}
-                          </TableCell>
-                        </>
+                        <TableCell className="px-3 py-3">
+                          <ProfitCell percent={profitPercent} amount={profitAmount} format={formatPlain} />
+                        </TableCell>
                       )}
 
                       {visibleColumns.unitsSold && (

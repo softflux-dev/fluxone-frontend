@@ -71,29 +71,6 @@ export function SearchableMultiSelect({
       {label ? <Label>{label}</Label> : null}
       {hint ? <p className="text-[11px] text-slate-500">{hint}</p> : null}
 
-      {selectedOptions.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {selectedOptions.map((opt) => (
-            <span
-              key={opt.id}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-            >
-              {opt.label}
-              {opt.isCustom ? (
-                <span className="text-[10px] text-amber-600">(custom)</span>
-              ) : null}
-              <button
-                type="button"
-                className="cursor-pointer text-slate-400 hover:text-slate-700"
-                aria-label={`Remove ${opt.label}`}
-                onClick={() => removeChip(opt.id)}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : null}
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
@@ -198,6 +175,31 @@ export function SearchableMultiSelect({
           </div>
         </div>
       ) : null}
+
+      {selectedOptions.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {selectedOptions.map((opt) => (
+            <span
+              key={opt.id}
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+            >
+              {opt.label}
+              {opt.isCustom ? (
+                <span className="text-[10px] text-amber-600">(custom)</span>
+              ) : null}
+              <button
+                type="button"
+                className="cursor-pointer text-slate-400 hover:text-slate-700"
+                aria-label={`Remove ${opt.label}`}
+                onClick={() => removeChip(opt.id)}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { finalPriceFromSelling } from '@/lib/products/pricing'
+import { priceBreakdown } from '@/lib/products/priceMath'
 
 const num = (v) => {
   const n = Number(v)
@@ -16,19 +16,18 @@ export function getPricingBreakdown(item) {
   const discountPct = num(item?.discountPercent ?? item?.offerPercent)
   const taxPct = num(item?.taxPercent)
 
-  const discounted = selling * (1 - discountPct / 100)
-  const taxAmount = discounted * (taxPct / 100)
-  const final = finalPriceFromSelling(selling, discountPct, taxPct)
+  const { discounted, taxAmount, final, rounding } = priceBreakdown(selling, discountPct, taxPct)
 
   return {
     purchase: round2(purchase),
     profitPct,
     selling: round2(selling),
     discountPct,
-    discounted: round2(discounted),
+    discounted,
     taxPct,
-    taxAmount: round2(taxAmount),
+    taxAmount,
     final,
+    rounding,
   }
 }
 

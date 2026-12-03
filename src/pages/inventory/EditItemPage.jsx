@@ -33,7 +33,10 @@ import {
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
 import { BRAND } from '@/lib/constants'
 import { PATHS } from '@/router/paths'
-import { resolveApplyDefaultTaxFromProduct } from '@/lib/products/imTaxProfitPolicy'
+import {
+  normalizeDefaultTaxPercent,
+  resolveApplyDefaultTaxFromProduct,
+} from '@/lib/products/imTaxProfitPolicy'
 import { toastError, toastSuccess, toastInfo } from '@/lib/toast'
 import { focusFieldById } from '@/lib/validation/fieldErrors'
 import { cn } from '@/lib/utils'
@@ -107,7 +110,7 @@ export function EditItemPage() {
 
   const isVariant = form.productKind === PRODUCT_KIND.VARIANT
   const isNormal = form.productKind === PRODUCT_KIND.NORMAL
-  const defaultTaxPercent = Math.round(Number(catalog.defaults?.defaultTaxPercent) || 0)
+  const defaultTaxPercent = normalizeDefaultTaxPercent(catalog.defaults?.defaultTaxPercent)
 
   // One gate for the whole page — avoid section-by-section flashes
   const pageReady =
@@ -195,7 +198,7 @@ export function EditItemPage() {
         offerId: product.offerId || '',
         discountPercent:
           product.discountPercent === 0 || product.discountPercent
-            ? String(Math.round(Number(product.discountPercent)))
+            ? String(Number(product.discountPercent))
             : '',
         offerName: product.offerName || '',
         applyDefaultTax: resolveApplyDefaultTaxFromProduct(product),

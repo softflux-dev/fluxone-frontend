@@ -4,9 +4,13 @@ import { cn } from '@/lib/utils'
 
 // Control KPI strip — Phase 2 chrome (Figma layout guide)
 function formatUnits(value) {
-  return `${Number(value || 0).toLocaleString()} units`
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+      <span className="tabular-nums">{Number(value || 0).toLocaleString('en-US')}</span>
+      <span className="text-sm font-medium text-slate-600">units</span>
+    </span>
+  )
 }
-
 function formatItems(value) {
   const n = Number(value || 0)
   return `${String(n).padStart(2, '0')} items`

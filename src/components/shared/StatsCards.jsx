@@ -80,9 +80,9 @@ export function StatCard({
               )}
             </div>
 
-            <p className="mt-0.5 truncate text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 leading-tight dark:text-slate-100">
-              {value}
-            </p>
+           <p className="mt-0.5 min-w-0 break-words text-[clamp(1.125rem,2vw,1.75rem)] font-semibold tracking-tight text-slate-800 leading-tight dark:text-slate-100">
+  {value}
+</p>
 
             {/* {subtitle && (
               <p className="mt-0.5 truncate text-xs font-normal text-slate-500">{subtitle}</p>

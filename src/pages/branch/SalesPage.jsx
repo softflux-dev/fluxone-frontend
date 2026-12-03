@@ -11,10 +11,14 @@ import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { formatDateTime } from '@/lib/formatDateTime'
 import { useCurrency } from '@/hooks/shared/useCurrency'
+import { useAuth } from '@/context/AuthContext'
+import { formatMoneyExact } from '@/lib/currency'
+import { invoiceAmounts, splitReturnAndChange } from '@/components/feature/branch/sales/salesTableUtils'
 import { useBranchSales } from '@/hooks/branch/useBranchSales'
 
 export function SalesPage() {
   const { format, currency: tenantCurrency } = useCurrency()
+  const { user } = useAuth()
   const { sales, categories, loading, fetchSales, fetchCategories } = useBranchSales()
   const {
     page,
@@ -107,9 +111,15 @@ export function SalesPage() {
   }
 
   const money = (val, cur) => format(val, cur || tenantCurrency)
+  // invoice breakdown keeps cents so Subtotal + Tax + Rounding visibly adds up to the total
+  const moneyExact = (val, cur) => formatMoneyExact(val, cur || tenantCurrency)
+  const amounts = invoiceTarget ? invoiceAmounts(invoiceTarget) : null
+  const refundInfo = invoiceTarget ? splitReturnAndChange(invoiceTarget) : null
 
   return (
     <div className="space-y-6 pb-8">
+      {/* print:hidden — the fixed invoice dialog repeats on every printed page of the list behind it */}
+      <div className="space-y-6 print:hidden">
       <MotionHeader>
         <PageHeader
           eyebrow="Transactions"
@@ -153,6 +163,7 @@ export function SalesPage() {
           filterTo={filterTo}
         />
       </MotionReveal>
+      </div>
 
       <Dialog
         open={Boolean(invoiceTarget)}
@@ -164,8 +175,18 @@ export function SalesPage() {
           {invoiceTarget && (
             <div className="space-y-4">
               <div className="border-b border-dashed border-slate-400 pb-3 text-center">
-                <div className="text-base font-bold">SOFTWARE FLUX SOLUTION</div>
-                <div>Branch Manager Terminal</div>
+                {user?.tenantLogoUrl ? (
+                  <img
+                    src={user.tenantLogoUrl}
+                    alt=""
+                    className="mx-auto mb-2 max-h-14 max-w-[10rem] object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                ) : null}
+                <div className="text-base font-bold uppercase">{user?.tenantName || 'Company'}</div>
+                <div>{user?.branchName || 'Branch Manager Terminal'}</div>
                 <div className="text-[10px] text-slate-400">
                   Date: {formatDateTime(invoiceTarget.soldAt)}
                 </div>
@@ -188,39 +209,41 @@ export function SalesPage() {
               <div className="space-y-1">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>{money(invoiceTarget.subtotal, invoiceTarget.currency)}</span>
+                  <span>{moneyExact(amounts.subtotal, invoiceTarget.currency)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Tax Amount</span>
-                  <span>
-                    {money(
-                      invoiceTarget.tax_amount || invoiceTarget.taxAmount,
-                      invoiceTarget.currency,
-                    )}
-                  </span>
+                  <span>{moneyExact(amounts.tax, invoiceTarget.currency)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Discount</span>
-                  <span>
-                    -{' '}
-                    {money(
-                      invoiceTarget.discount_amount || invoiceTarget.discountAmount,
-                      invoiceTarget.currency,
-                    )}
-                  </span>
+                  <span>- {moneyExact(amounts.discount, invoiceTarget.currency)}</span>
                 </div>
+                {Math.abs(amounts.rounding) >= 0.005 && Math.abs(amounts.rounding) < 1 ? (
+                  <div className="flex justify-between">
+                    <span>Rounding</span>
+                    <span>{moneyExact(amounts.rounding, invoiceTarget.currency)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between border-t border-dashed border-slate-400 pt-2 text-sm font-bold">
                   <span>FINAL TOTAL</span>
-                  <span>{money(invoiceTarget.finalAmount, invoiceTarget.currency)}</span>
+                  <span>{money(amounts.final, invoiceTarget.currency)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Paid amount</span>
                   <span>{money(invoiceTarget.paidAmount, invoiceTarget.currency)}</span>
                 </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Return Amount</span>
-                  <span>{money(invoiceTarget.returnAmount, invoiceTarget.currency)}</span>
-                </div>
+                {refundInfo.refunded ? (
+                  <div className="flex justify-between font-semibold text-rose-700">
+                    <span>Refunded</span>
+                    <span>{money(refundInfo.returnAmount > 0 ? refundInfo.returnAmount : amounts.final, invoiceTarget.currency)}</span>
+                  </div>
+                ) : refundInfo.changeAmount > 0 ? (
+                  <div className="flex justify-between text-slate-500">
+                    <span>Change</span>
+                    <span>{money(refundInfo.changeAmount, invoiceTarget.currency)}</span>
+                  </div>
+                ) : null}
               </div>
               <div className="border-t border-dashed border-slate-400 pt-3 text-center text-[10px]">
                 Thank you for your business!

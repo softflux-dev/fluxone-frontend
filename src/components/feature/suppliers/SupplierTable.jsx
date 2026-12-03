@@ -191,9 +191,9 @@ export function SupplierTable({
                 <TableRow className="text-xs uppercase tracking-wide text-slate-400">
                   <TableHead className="px-2 py-3 font-semibold">Image</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Supplier ID</TableHead>
+                  <TableHead className="px-2 py-3 font-semibold">Representative</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Company</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Company phone</TableHead>
-                  <TableHead className="px-2 py-3 font-semibold">Representative</TableHead>
                   <TableHead className="hidden px-2 py-3 font-semibold lg:table-cell">Location</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Tax paid</TableHead>
                   <TableHead className="hidden px-2 py-3 font-semibold xl:table-cell">Reg / Bank</TableHead>
@@ -210,21 +210,21 @@ export function SupplierTable({
                     <TableCell className="px-2 py-3 font-mono text-xs text-slate-600" title={row.id}>
                       {displaySupplierRef(row)}
                     </TableCell>
-                    <TableCell className="px-2 py-3 font-medium text-slate-800">
-                      {row.companyName}
-                    </TableCell>
-                    <TableCell className="px-2 py-3 text-slate-600">
-                      {row.companyPhone || '—'}
-                    </TableCell>
-                    <TableCell className="px-2 py-3 text-slate-600">
-                      <span className="block font-medium">{row.representativeName || '—'}</span>
-                      <span className="block text-xs text-slate-400">
-                        {row.representativePhone || '—'}
-                      </span>
-                      <span className="block text-xs text-slate-400">
-                        {row.representativeEmail || '—'}
-                      </span>
-                    </TableCell>
+                 <TableCell className="px-2 py-3 text-slate-600">
+                    <span className="block font-medium">{row.representativeName || '—'}</span>
+                    <span className="block text-xs text-slate-400">
+                      {row.representativePhone || '—'}
+                    </span>
+                    <span className="block text-xs text-slate-400">
+                      {row.representativeEmail || '—'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-2 py-3 font-medium text-slate-800">
+                    {row.companyName}
+                  </TableCell>
+                  <TableCell className="px-2 py-3 text-slate-600">
+                    {row.companyPhone || '—'}
+                  </TableCell>
                     <TableCell className="hidden px-2 py-3 text-slate-600 lg:table-cell">
                       {row.location || '—'}
                     </TableCell>

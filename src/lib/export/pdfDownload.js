@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { formatClockTime, formatDateTimeInline } from '@/lib/formatDateTime'
+import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
 
 function safeFilename(value, fallback = 'download') {
   const base = String(value || fallback)
@@ -151,8 +152,9 @@ export function downloadPurchaseOrderPdf(order) {
   return { filename }
 }
 
-// SaaS billing invoice receipt PDF (Subscription & Invoices).
-export function downloadBillingInvoicePdf(invoice, company = {}) {
+// SaaS billing invoice receipt PDF (Subscription & Invoices): company logo on top, enabled policies under the header.
+// company.policies = [{ name, detail }]
+export async function downloadBillingInvoicePdf(invoice, company = {}) {
   if (!invoice) throw new Error('Invoice is missing')
 
   const currency = normalizeCurrency(invoice.currency || company.currency || DEFAULT_CURRENCY)
@@ -162,6 +164,16 @@ export function downloadBillingInvoicePdf(invoice, company = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const margin = 16
   let y = 20
+
+  const logo = await imageUrlToPngDataUrl(company.logoUrl)
+  if (logo) {
+    const box = { w: 40, h: 18 }
+    const ratio = logo.width / logo.height
+    const w = Math.min(box.w, box.h * ratio)
+    const h = w / ratio
+    doc.addImage(logo.dataUrl, 'PNG', margin, 14, w, h)
+    y = 14 + h + 6
+  }
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(16)
@@ -190,6 +202,32 @@ export function downloadBillingInvoicePdf(invoice, company = {}) {
   doc.setDrawColor(200)
   doc.line(margin, y, 196 - margin, y)
   y += 8
+
+  const policies = Array.isArray(company.policies) ? company.policies : []
+  if (policies.length) {
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(10)
+    doc.text('Terms & Policies', margin, y)
+    y += 5
+    for (const policy of policies) {
+      const body = doc.splitTextToSize(String(policy.detail || ''), 196 - margin * 2)
+      y = ensurePageSpace(doc, y, 6 + body.length * 4, 20)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.text(String(policy.name || ''), margin, y)
+      y += 4
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(80)
+      doc.text(body, margin, y)
+      doc.setTextColor(0)
+      y += body.length * 4 + 2
+    }
+    y += 2
+    doc.setDrawColor(200)
+    doc.line(margin, y, 196 - margin, y)
+    y += 8
+  }
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)

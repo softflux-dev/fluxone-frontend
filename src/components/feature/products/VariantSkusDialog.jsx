@@ -23,6 +23,8 @@ import {
 import { ProductImageCell } from '@/components/feature/products/ProductStatusToggle'
 import { BRAND } from '@/lib/constants'
 import { useCurrency } from '@/hooks/shared/useCurrency'
+import { TaxCell } from '@/components/feature/products/TaxCell'
+import { getPricingBreakdown } from '@/lib/products/pricingBreakdown'
 import { finalPriceFromSelling } from '@/lib/products/pricing'
 import {
   EMPTY_DASH,
@@ -138,13 +140,14 @@ export function VariantSkusDialog({
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle">Variant</TableHead>
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle">SKU</TableHead>
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle">Barcode</TableHead>
-                    <TableGroupHead colSpan={4}>Price</TableGroupHead>
+                    <TableGroupHead colSpan={5}>Price</TableGroupHead>
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle">Stock</TableHead>
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle">Stock Status</TableHead>
                   </TableRow>
                   <TableRow className="text-xs">
                     <TableSubHead>Purchase</TableSubHead>
                     <TableSubHead>Selling</TableSubHead>
+                    <TableSubHead>Tax</TableSubHead>
                     <TableSubHead>Discount / Offer</TableSubHead>
                     <TableSubHead>Final</TableSubHead>
                   </TableRow>
@@ -194,6 +197,18 @@ export function VariantSkusDialog({
                         </TableCell>
                         <TableCell className="px-3 py-3 text-slate-800">
                           {formatPlain(sku.sellingPrice)}
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
+                          <TaxCell
+                            percent={taxPercent}
+                            amount={
+                              getPricingBreakdown({
+                                sellingPrice: sku.sellingPrice,
+                                discountPercent: disc,
+                                taxPercent,
+                              }).taxAmount
+                            }
+                          />
                         </TableCell>
                         <TableCell
                           className={`px-3 py-3 ${hasPromo ? 'text-slate-800' : 'text-slate-500'}`}

@@ -31,6 +31,8 @@ export const ROLES = {
   DELIVERY_STAFF: 'delivery_staff',
   WEBSITE_MANAGER: 'website_manager',
 }
+export const MAX_QUANTITY = 50000
+export const MAX_QUANTITY_MESSAGE = 'Quantity cannot exceed 50,000.'
 
 // Seeded demo accounts — commented out for production (re-enable locally if needed).
 export const DEMO_ACCOUNTS = [

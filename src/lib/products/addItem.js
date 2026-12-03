@@ -97,7 +97,7 @@ export function promoFromOfferId(offerId, offers = []) {
     offerId: id,
     discountPercent:
       selected?.percent != null && selected.percent !== ''
-        ? Math.round(Number(selected.percent))
+        ? Number(selected.percent)
         : null,
   }
 }
@@ -325,9 +325,9 @@ export function variantsToCombinationRows(variants = []) {
       offerName: v.offerName || '',
       discountPercent:
         v.discountPercent === 0 || v.discountPercent
-          ? String(Math.round(Number(v.discountPercent)))
+          ? String(Number(v.discountPercent))
           : v.offerPercent === 0 || v.offerPercent
-            ? String(Math.round(Number(v.offerPercent)))
+            ? String(Number(v.offerPercent))
             : '',
       status: v.status === 'inactive' ? 'inactive' : 'active',
       imageUrl: v.imageUrl || null,

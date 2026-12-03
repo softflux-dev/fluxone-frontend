@@ -6,7 +6,7 @@
 
 /** Normalize tenant default tax % to a whole number 0–100. */
 export function normalizeDefaultTaxPercent(defaultTaxPercent) {
-  const rate = Math.round(Number(defaultTaxPercent) || 0)
+  const rate = Math.round((Number(defaultTaxPercent) || 0) * 100) / 100
   if (!Number.isFinite(rate) || rate < 0) return 0
   return Math.min(100, rate)
 }

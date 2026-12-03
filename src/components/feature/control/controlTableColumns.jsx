@@ -45,6 +45,21 @@ function categoryCell(row) {
     </div>
   )
 }
+// Damaged / Expired always reduce stock, even though backend stores a positive qty
+const OUT_MOVEMENT_TYPES = [MOVEMENT_TYPES.DAMAGED, MOVEMENT_TYPES.EXPIRED]
+
+function signedQtyCell(row) {
+  const raw = Number(row.quantity || 0)
+  const isOut = OUT_MOVEMENT_TYPES.includes(row.movementType)
+  const q = isOut ? -Math.abs(raw) : raw
+  return (
+    <span
+      className={q >= 0 ? 'font-semibold text-emerald-700' : 'font-semibold text-red-600'}
+    >
+      {q >= 0 ? `+${q}` : `−${Math.abs(q)}`}
+    </span>
+  )
+}
 
 function variantTypeCell(row) {
   const label = row.variantLabel || '—'
@@ -180,22 +195,11 @@ export function controlColumnsForTab(tab) {
         ),
       },
       { key: 'type', label: 'Type', render: typeBadge },
-      {
-        key: 'qty',
-        label: 'Adjusted qty',
-        render: (row) => {
-          const q = Number(row.quantity || 0)
-          return (
-            <span
-              className={
-                q >= 0 ? 'font-semibold text-emerald-700' : 'font-semibold text-red-600'
-              }
-            >
-              {q >= 0 ? `+${q}` : q}
-            </span>
-          )
-        },
-      },
+     {
+  key: 'qty',
+  label: 'Adjusted qty',
+  render: signedQtyCell,
+},
       {
         key: 'reason',
         label: 'Reason',
@@ -267,21 +271,10 @@ export function controlColumnsForTab(tab) {
     return [
       ...shared,
       { key: 'type', label: 'Type', render: typeBadge },
-      {
+           {
         key: 'qty',
-        label: 'Qty',
-        render: (row) => {
-          const q = Number(row.quantity || 0)
-          return (
-            <span
-              className={
-                q >= 0 ? 'font-semibold text-emerald-700' : 'font-semibold text-red-600'
-              }
-            >
-              {q >= 0 ? `+${q}` : q}
-            </span>
-          )
-        },
+        label: 'Adjusted qty',
+        render: signedQtyCell,
       },
       {
         key: 'reason',

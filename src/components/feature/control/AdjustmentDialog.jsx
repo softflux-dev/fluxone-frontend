@@ -11,15 +11,15 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { NativeSelect } from '@/components/ui/select'
-import { DownwardSelect } from '@/components/shared/DownwardSelect'
-import { FieldError } from '@/components/shared/FieldError'
 import { WholeNumberInput } from '@/components/shared/WholeNumberInput'
-import { BRAND } from '@/lib/constants'
+import { ControlCatalogFilters } from '@/components/feature/control/ControlCatalogFilters'
+import { ProductStockPickerList } from '@/components/feature/control/ProductStockPickerList'
+import { NativeSelect } from '@/components/ui/select'
+import { FieldError } from '@/components/shared/FieldError'
+import { BRAND, MAX_QUANTITY } from '@/lib/constants'
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
 import { CONTROL_SOURCES } from '@/lib/control/controlTabs'
 import { DAMAGED_LOCATIONS, MOVEMENT_TYPES } from '@/lib/control/mapStockMovement'
-import { deriveVariantAxes } from '@/lib/products/variantAxes'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import {
@@ -41,6 +41,16 @@ const OUT_REASONS = {
   OTHER: MOVEMENT_TYPES.OTHER,
 }
 
+const emptyFilters = () => ({
+  q: '',
+  categoryId: '',
+  subcategoryId: '',
+  productId: '',
+  variantTypeId: '',
+  variantValueId: '',
+  type: '',
+})
+
 // Add Adjustment — catalog cascade, operation in/out, conditional stock-out reasons.
 export function AdjustmentDialog({
   open,
@@ -49,21 +59,25 @@ export function AdjustmentDialog({
   loading = false,
   onSubmit,
 }) {
-  const parents = catalog?.parents || []
-  const childrenByParent = catalog?.childrenByParent
 
-  const [categoryId, setCategoryId] = useState('')
-  const [subcategoryId, setSubcategoryId] = useState('')
   const [products, setProducts] = useState([])
-  const [variantSkus, setVariantSkus] = useState([])
-  const [productId, setProductId] = useState('')
-  const [variantTypeId, setVariantTypeId] = useState('')
-  const [variantValueId, setVariantValueId] = useState('')
+  const [filters, setFilters] = useState(emptyFilters())
+  const [productsLoading, setProductsLoading] = useState(false)
+  const [selected, setSelected] = useState({})
+  const [quantity, setQuantity] = useState('1')
+
+const lines = useMemo(
+    () =>
+      Object.values(selected).map((l) => ({
+        productId: l.productId,
+        qty: Number(quantity),
+      })),
+    [selected, quantity],
+  )
   const [operation, setOperation] = useState(OPERATIONS.IN)
   const [outReason, setOutReason] = useState(OUT_REASONS.DAMAGED)
-  const [quantity, setQuantity] = useState('1')
-  const [availableStock, setAvailableStock] = useState(null)
   const [notes, setNotes] = useState('')
+  
   const [damagedByUserId, setDamagedByUserId] = useState('')
   const [damagedLocation, setDamagedLocation] = useState('warehouse')
   const [employees, setEmployees] = useState([])
@@ -75,80 +89,23 @@ export function AdjustmentDialog({
   const { captureBaseline, isDirty } = useFormBaseline(open)
   const [saving, setSaving] = useState(false)
   const saveRef = useRef(null)
-
-  const subs = useMemo(() => {
-    if (!categoryId || !childrenByParent?.get) return []
-    return childrenByParent.get(categoryId) || []
-  }, [categoryId, childrenByParent])
-
-  const selectedParent = useMemo(
-    () => products.find((p) => p.id === productId) || null,
-    [products, productId],
-  )
-
-  const variantAxes = useMemo(() => deriveVariantAxes(variantSkus), [variantSkus])
-  const axisValues = useMemo(() => {
-    const axis = variantAxes.find((t) => t.id === variantTypeId)
-    return axis?.values || []
-  }, [variantAxes, variantTypeId])
-
-  const resolvedProductId = useMemo(() => {
-    if (!productId) return ''
-    if (selectedParent?.type !== PRODUCT_TYPES.VARIANT) return productId
-    if (!variantSkus.length) return ''
-    const match = variantSkus.find((sku) => {
-      const parts = sku.parts || []
-      const typeOk =
-        !variantTypeId || parts.some((p) => (p.variantTypeId || p.typeId) === variantTypeId)
-      const valueOk =
-        !variantValueId || parts.some((p) => (p.variantValueId || p.valueId) === variantValueId)
-      return typeOk && valueOk
-    })
-    return match?.id || variantSkus[0]?.id || ''
-  }, [productId, selectedParent, variantSkus, variantTypeId, variantValueId])
-
   const formSnapshot = useMemo(
-    () => ({
-      categoryId,
-      subcategoryId,
-      productId,
-      variantTypeId,
-      variantValueId,
-      operation,
-      outReason,
-      quantity,
-      notes,
-    }),
-    [
-      categoryId,
-      subcategoryId,
-      productId,
-      variantTypeId,
-      variantValueId,
-      operation,
-      outReason,
-      quantity,
-      notes,
-    ],
+    () => ({ filters, selected, operation, outReason, notes, quantity}),
+    [filters, selected, operation, outReason, notes,quantity],
   )
-
   useEffect(() => {
     if (!open) return
     resetErrors()
-    setCategoryId('')
-    setSubcategoryId('')
-    setProductId('')
-    setVariantTypeId('')
-    setVariantValueId('')
     setOperation(OPERATIONS.IN)
     setOutReason(OUT_REASONS.DAMAGED)
-    setQuantity('1')
     setNotes('')
+    setQuantity('1')       
     setDamagedByUserId('')
     setDamagedLocation('warehouse')
     setSupplierId('')
     setExpiresAt('')
-    setAvailableStock(null)
+    setFilters(emptyFilters())
+    setSelected({})
     captureBaseline(formSnapshot)
     void fetchEmployeeLookups().then((res) => {
       if (res.success) setEmployees(res.items)
@@ -159,65 +116,93 @@ export function AdjustmentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open
   }, [open])
 
-  useEffect(() => {
+ useEffect(() => {
     if (!open) return undefined
     let cancelled = false
-    void fetchControlProductOptions({
-      categoryId: categoryId || undefined,
-      subcategoryId: subcategoryId || undefined,
-      limit: 80,
-    }).then((res) => {
-      if (cancelled) return
-      setProducts(res.success ? res.items : [])
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [open, categoryId, subcategoryId])
+    setProductsLoading(true)
 
-  useEffect(() => {
-    if (!open || !productId) {
-      setVariantSkus([])
-      setAvailableStock(null)
-      return undefined
-    }
-    let cancelled = false
-    void fetchControlProductDetail(productId).then((res) => {
+    void (async () => {
+      const res = await fetchControlProductOptions({
+        categoryId: filters.categoryId || undefined,
+        subcategoryId: filters.subcategoryId || undefined,
+        q: filters.q || undefined,
+        limit: 100,
+      })
       if (cancelled) return
-      const data = res.success ? res.data : null
-      if (data?.type === PRODUCT_TYPES.VARIANT) {
-        setVariantSkus(Array.isArray(data.variants) ? data.variants : [])
-        setAvailableStock(null)
-      } else {
-        setVariantSkus([])
-        setAvailableStock(data?.quantity ?? 0)
+
+      const raw = res.success ? res.items : []
+      let items = raw.filter((p) => p.type !== PRODUCT_TYPES.VARIANT)
+      if (filters.type) items = items.filter((p) => p.type === filters.type)
+
+      if (filters.productId) {
+        const parent = raw.find((p) => p.id === filters.productId)
+        if (parent?.type === PRODUCT_TYPES.VARIANT) {
+          const detail = await fetchControlProductDetail(filters.productId)
+          if (cancelled) return
+          const variants =
+            detail.success && Array.isArray(detail.data?.variants) ? detail.data.variants : []
+          items = variants.map((v) => ({
+            id: v.id,
+            name: v.variantLabel || v.label || parent.name,
+            itemCode: v.itemCode || '',
+            type: PRODUCT_TYPES.SINGLE, 
+             imageUrl: v.imageUrl || parent.imageUrl,
+            parts: v.parts,
+            quantity: v.quantity ?? v.stock,
+          }))
+        } else {
+          items = items.filter((p) => p.id === filters.productId)
+        }
       }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [open, productId])
 
-  useEffect(() => {
-    if (!resolvedProductId || selectedParent?.type !== PRODUCT_TYPES.VARIANT) return undefined
-    let cancelled = false
-    void fetchControlProductDetail(resolvedProductId).then((res) => {
-      if (cancelled || !res.success) return
-      setAvailableStock(res.data?.quantity ?? 0)
-    })
+      if (filters.variantTypeId || filters.variantValueId) {
+        items = items.filter((p) => {
+          if (!p.parts?.length) return true
+          const typeOk =
+            !filters.variantTypeId ||
+            p.parts.some((x) => (x.variantTypeId || x.typeId) === filters.variantTypeId)
+          const valueOk =
+            !filters.variantValueId ||
+            p.parts.some((x) => (x.variantValueId || x.valueId) === filters.variantValueId)
+          return typeOk && valueOk
+        })
+      }
+
+      setProducts(items)
+      setProductsLoading(false)
+    })()
+
     return () => {
       cancelled = true
     }
-  }, [resolvedProductId, selectedParent?.type])
+  }, [open, filters])
+
+    const toggleProduct = (p) =>
+    setSelected((prev) => {
+      const next = { ...prev }
+      if (next[p.id]) delete next[p.id]
+      else
+        next[p.id] = {
+          productId: p.id,
+          productName: p.productName || p.name || 'Item',
+          quantity: '1',
+        }
+      return next
+    })
+
+  const patchLine = (id, patch) =>
+    setSelected((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))
 
   function validate() {
     const errors = {}
-    if (!resolvedProductId) errors.productId = 'Select a product (and variant if needed)'
-    const qty = Number(quantity)
+if (!lines.length) errors.items = 'Select at least one item'
+const qty = Number(quantity)
 if (!Number.isFinite(qty) || qty === 0) errors.quantity = 'Enter a non-zero quantity'
-if (operation === OPERATIONS.OUT && qty < 0) {
+else if (operation === OPERATIONS.OUT && qty < 0)
   errors.quantity = 'Stock out quantity must be positive'
-}
+
+else if (operation === OPERATIONS.OUT && lines.some((l) => l.qty < 0))
+  errors.items = 'Stock out quantity must be positive'
     if (!notes.trim() || notes.trim().length < 3) {
       errors.notes = 'Notes are required (min 3 characters)'
     }
@@ -241,74 +226,54 @@ if (operation === OPERATIONS.OUT && qty < 0) {
     resetErrors()
     saveRef.current = true
     setSaving(true)
-    const qty = Number(quantity)
     const reasonText = notes.trim()
-    let movementType = MOVEMENT_TYPES.ADJUSTMENT
-    let body = {
-      productId: resolvedProductId,
-      quantity: qty,
-      reason: reasonText,
+
+   // If one call fails, throw an error; it will show up in the catch block
+
+    const submit = async (payload) => {
+      const r = await onSubmit?.(payload)
+      if (!r?.success) throw new Error(r?.error || 'Save failed')
     }
+
     try {
-            // Negative quantity = signed adjustment (stock decreases)
-      if (operation === OPERATIONS.IN && qty < 0) {
-        const result = await onSubmit?.({
-          kind: 'movement',
-          movementType: MOVEMENT_TYPES.ADJUSTMENT,
-          body: {
-            productId: resolvedProductId,
-            quantity: qty,
-            reason: reasonText,
-          },
-        })
-        if (result?.success) onOpenChange?.(false)
-        else setFormError(result?.error || 'Save failed')
-        return
-      }
       if (operation === OPERATIONS.IN) {
-        // Stock-in path handled by parent via stock-in API.
-        // Stock In API + controlSource so row also appears on Adjustment tab
-        const result = await onSubmit?.({
-          kind: 'stock_in',
-          supplierId: supplierId || undefined,
-          lines: [
-            {
-              productId: resolvedProductId,
-              quantity: qty,
+        const positive = lines.filter((l) => l.qty > 0)
+        const negative = lines.filter((l) => l.qty < 0)
+
+        if (positive.length) {
+          await submit({
+            kind: 'stock_in',
+            supplierId: supplierId || undefined,
+            lines: positive.map((l) => ({
+              productId: l.productId,
+              quantity: l.qty,
               reason: reasonText,
               controlSource: CONTROL_SOURCES.ADJUSTMENT,
-            },
-          ],
-        })
-        if (result?.success) onOpenChange?.(false)
-        else setFormError(result?.error || 'Save failed')
-        return
-      }
-      movementType = outReason
-      if (outReason === OUT_REASONS.DAMAGED) {
-        body = {
-          ...body,
-          damagedByUserId,
-          damagedLocation,
-          reason: reasonText,
+            })),
+          })
         }
-      } else if (outReason === OUT_REASONS.EXPIRED) {
-        body = {
-          ...body,
-          expiresAt,
-          supplierId: supplierId || undefined,
-          reason: reasonText,
+
+        for (const l of negative) {
+          await submit({
+            kind: 'movement',
+            movementType: MOVEMENT_TYPES.ADJUSTMENT,
+            body: { productId: l.productId, quantity: l.qty, reason: reasonText },
+          })
         }
-      } else if (outReason === OUT_REASONS.OTHER) {
-        body = {
-          ...body,
-          quantity: -Math.abs(qty),
-          reason: reasonText,
+      } else {
+        for (const l of lines) {
+          let body = { productId: l.productId, quantity: l.qty, reason: reasonText }
+          if (outReason === OUT_REASONS.DAMAGED) {
+            body = { ...body, damagedByUserId, damagedLocation }
+          } else if (outReason === OUT_REASONS.EXPIRED) {
+            body = { ...body, expiresAt, supplierId: supplierId || undefined }
+          } else {
+            body = { ...body, quantity: -Math.abs(l.qty) }
+          }
+          await submit({ kind: 'movement', movementType: outReason, body })
         }
       }
-      const result = await onSubmit?.({ kind: 'movement', movementType, body })
-      if (result?.success) onOpenChange?.(false)
-      else setFormError(result?.error || 'Save failed')
+      onOpenChange?.(false)
     } catch (err) {
       setFormError(err?.message || 'Save failed')
     } finally {
@@ -316,11 +281,11 @@ if (operation === OPERATIONS.OUT && qty < 0) {
       setSaving(false)
     }
   }
-  const showVariantFields = selectedParent?.type === PRODUCT_TYPES.VARIANT
+  
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} dirty={isDirty(formSnapshot)}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add adjustment</DialogTitle>
           <DialogDescription>
@@ -333,105 +298,20 @@ if (operation === OPERATIONS.OUT && qty < 0) {
           <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Category</Label>
-            <NativeSelect
-              value={categoryId}
-              onChange={(e) => {
-                setCategoryId(e.target.value)
-                setSubcategoryId('')
-                setProductId('')
-              }}
-            >
-              <option value="">All</option>
-              {parents.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Sub category</Label>
-            <NativeSelect
-              value={subcategoryId}
-              disabled={!categoryId}
-              onChange={(e) => {
-                setSubcategoryId(e.target.value)
-                setProductId('')
-              }}
-            >
-              <option value="">All</option>
-              {subs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label>Product</Label>
-            {/* Custom list opens below — avoids native <select> flipping upward in modals */}
-            <DownwardSelect
-              value={productId}
-              placeholder="Select product"
-              aria-invalid={Boolean(fieldErrors.productId)}
-              buttonClassName={fieldErrorClass(fieldErrors.productId)}
-              options={products.map((p) => ({
-                value: p.id,
-                label: p.itemCode ? `${p.name} (${p.itemCode})` : p.name,
-              }))}
-              onChange={(next) => {
-                setProductId(next)
-                setVariantTypeId('')
-                setVariantValueId('')
-                clearField('productId')
-              }}
-            />
-            <p className="text-[11px] text-slate-400">
-              Showing active catalog products (including variants).
-            </p>
-            <FieldError message={fieldErrors.productId} />
-          </div>
+                 <div className="space-y-4">
+          <ControlCatalogFilters catalog={catalog} filters={filters} onChange={setFilters} />
+          <ProductStockPickerList
+            mode="adjustment"
+            products={products}
+            selected={selected}
+            onToggle={toggleProduct}
+            onLineChange={patchLine}
+            loading={productsLoading}
+          />
+          <FieldError message={fieldErrors.items} />
+        </div>
 
-          {showVariantFields ? (
-            <>
-              <div className="space-y-1.5">
-                <Label>Variant type</Label>
-                <NativeSelect
-                  value={variantTypeId}
-                  onChange={(e) => {
-                    setVariantTypeId(e.target.value)
-                    setVariantValueId('')
-                  }}
-                >
-                  <option value="">Select type</option>
-                  {variantAxes.map((axis) => (
-                    <option key={axis.id} value={axis.id}>
-                      {axis.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Variant value</Label>
-                <NativeSelect
-                  value={variantValueId}
-                  disabled={!variantTypeId}
-                  onChange={(e) => setVariantValueId(e.target.value)}
-                >
-                  <option value="">Select value</option>
-                  {axisValues.map((val) => (
-                    <option key={val.id} value={val.id}>
-                      {val.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-            </>
-          ) : null}
-
+                <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Operation</Label>
             <NativeSelect value={operation} onChange={(e) => setOperation(e.target.value)}>
@@ -450,30 +330,26 @@ if (operation === OPERATIONS.OUT && qty < 0) {
               </NativeSelect>
             </div>
           ) : null}
-          <div className="space-y-1.5">
+
+           <div className="space-y-1.5">
             <Label>Quantity</Label>
-           <WholeNumberInput
-            allowNegative={operation === OPERATIONS.IN}
-            min={operation === OPERATIONS.IN ? -1000000 : 1}
-            value={quantity}
-            onChange={(e) => {
-              setQuantity(e.target.value)
-              clearField('quantity')
-            }}
-            aria-invalid={Boolean(fieldErrors.quantity)}
-            className={fieldErrorClass(fieldErrors.quantity)}
-          />
+              <WholeNumberInput
+              allowNegative={operation === OPERATIONS.IN}
+              min={operation === OPERATIONS.IN ? -MAX_QUANTITY : 1}
+              max={MAX_QUANTITY}
+              value={quantity}
+              onChange={(e) => {
+                setQuantity(e.target.value)
+                clearField('quantity')
+              }}
+              aria-invalid={Boolean(fieldErrors.quantity)}
+              className={fieldErrorClass(fieldErrors.quantity)}
+            />
             <FieldError message={fieldErrors.quantity} />
           </div>
+  
 
-          {availableStock != null ? (
-            <div className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              Current available stock:{' '}
-              <span className="font-semibold text-slate-900">{availableStock}</span>
-            </div>
-          ) : null}
         </div>
-
         {operation === OPERATIONS.OUT && outReason === OUT_REASONS.DAMAGED ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">

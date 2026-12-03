@@ -9,10 +9,11 @@ import { displayNotification } from '@/lib/notificationDisplay'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { cn } from '@/lib/utils'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNotificationsInbox } from '@/hooks/shared/useNotifications'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useClientPagination } from '@/hooks/shared/useClientPagination'
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
 
-const PAGE_SIZE = 10
 
 // Outline buttons: keep border + text readable on dark surfaces
 const OUTLINE_DARK =
@@ -22,6 +23,9 @@ const OUTLINE_DARK =
 export function NotificationsPage() {
   const navigate = useNavigate()
   const [filter, setFilter] = useState('all') // all | unread
+  const [sortOrder, setSortOrder] = useState('newest') // newest | oldest
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const onLoadError = useCallback(
     (message) => toastError(message || 'Failed to load notifications'),
     [],
@@ -31,44 +35,46 @@ export function NotificationsPage() {
     onLoadError,
   })
 
-  // Pagination state and logic
-  const [page, setPage] = useState(1)
-  const listTopRef = useRef(null)
+ const listTopRef = useRef(null)
 
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+const dateError = Boolean(fromDate && toDate && fromDate > toDate)
+const hasActiveFilters = Boolean(fromDate || toDate || sortOrder !== 'newest')
 
-  // back to page 1 when switching All / Unread
-  useEffect(() => {
-    setPage(1)
-  }, [filter])
+const filteredItems = useMemo(() => {
+  const fromMs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null
+  const toMs = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null
 
-  // if items shrink (e.g. after mark read in Unread filter), don't stay on a missing page
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
-
-  const pageItems = useMemo(
-    () => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [items, page],
-  )
-
-  const goToPage = (p) => {
-    setPage(p)
-    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  // compact numbers like: 1 … 4 5 6 … 20
-  const pageNumbers = (() => {
-    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1)
-    const set = new Set([1, totalPages, page - 1, page, page + 1])
-    const sorted = [...set].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b)
-    const out = []
-    sorted.forEach((p, i) => {
-      if (i > 0 && p - sorted[i - 1] > 1) out.push('…')
-      out.push(p)
+  return [...items]
+    .filter((n) => {
+      const t = new Date(n.createdAt).getTime()
+      if (fromMs !== null && t < fromMs) return false
+      if (toMs !== null && t > toMs) return false
+      return true
     })
-    return out
-  })()
+    .sort((a, b) => {
+      const diff = new Date(a.createdAt) - new Date(b.createdAt)
+      return sortOrder === 'newest' ? -diff : diff
+    })
+}, [items, fromDate, toDate, sortOrder])
+
+const { page, setPage, pageSize, setPageSize, total, slice: pageItems } =
+  useClientPagination(filteredItems)
+
+const changeFilter = (next) => {
+  setFilter(next)
+  setPage(1)
+}
+const resetFilters = () => {
+  setFromDate('')
+  setToDate('')
+  setSortOrder('newest')
+  setPage(1)
+}
+const start = total === 0 ? 0 : (page - 1) * pageSize + 1
+const end = Math.min(page * pageSize, total)
+const isLast = page * pageSize >= total
+
+
 
   const handleMarkRead = async (id) => {
     const res = await markRead(id)
@@ -117,20 +123,75 @@ export function NotificationsPage() {
 
       <MotionReveal>
         <SurfaceCard title="Your notifications" description={`${unreadCount} unread`}>
+          <div className="mb-4 rounded-xl border border-border bg-white p-4 dark:border-slate-700 dark:bg-slate-900/70">
+  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+        From
+      </label>
+      <input
+        type="date"
+        value={fromDate}
+        max={toDate || undefined}
+        onChange={(e) => { setFromDate(e.target.value); setPage(1) }}
+        className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+      />
+    </div>
+
+    <div>
+      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+        To
+      </label>
+      <input
+        type="date"
+        value={toDate}
+        min={fromDate || undefined}
+        onChange={(e) => { setToDate(e.target.value); setPage(1) }}
+        className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+      />
+    </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                Sort
+              </label>
+              <select
+                value={sortOrder}
+                onChange={(e) => { setSortOrder(e.target.value); setPage(1) }}
+                className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="newest">Newest to oldest</option>
+                <option value="oldest">Oldest to newest</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              {hasActiveFilters ? (
+                <Button type="button" variant="outline" className={OUTLINE_DARK} onClick={resetFilters}>
+                  Clear filters
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          {dateError ? (
+            <p className="mt-2 text-xs text-red-600">"From" date cannot be after "To" date.</p>
+          ) : null}
+        </div>
           <div ref={listTopRef} className="mb-4 flex gap-2">
             <Button
               size="sm"
               variant={filter === 'all' ? 'brand' : 'outline'}
               className={filter === 'all' ? undefined : OUTLINE_DARK}
-              onClick={() => setFilter('all')}
-            >
+                 onClick={() => changeFilter('all')}           
+                  >
               All
             </Button>
             <Button
               size="sm"
               variant={filter === 'unread' ? 'brand' : 'outline'}
               className={filter === 'unread' ? undefined : OUTLINE_DARK}
-              onClick={() => setFilter('unread')}
+              onClick={() => changeFilter('unread')}
             >
               Unread
             </Button>
@@ -138,9 +199,11 @@ export function NotificationsPage() {
 
           {loading ? (
             <TableRowsSkeleton rows={4} className="px-1" />
-          ) : items.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400 dark:text-slate-300">
-              No notifications
+                  ) : filteredItems.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-300">
+              {fromDate || toDate
+                ? 'No notifications found for the selected filters.'
+                : 'No notifications'}
             </p>
           ) : (
             <>
@@ -219,58 +282,42 @@ export function NotificationsPage() {
                 })}
               </ul>
 
-              {/* Pagination bar */}
-              {items.length > PAGE_SIZE && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 dark:border-slate-700">
-                  <p className="text-xs text-slate-500 dark:text-slate-300">
-                    Showing {(page - 1) * PAGE_SIZE + 1}–
-                    {Math.min(page * PAGE_SIZE, items.length)} of {items.length}
-                  </p>
+             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm dark:border-slate-700">
+  <div className="flex items-center gap-3 text-slate-500 dark:text-slate-300">
+    <span>Rows per page:</span>
+    <select
+      value={pageSize}
+      onChange={(e) => setPageSize(e.target.value)}
+      className="rounded-md border border-border bg-white px-2 py-1 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+    >
+      {TABLE_PAGE_SIZE_OPTIONS.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+    <span>{start}–{end} of {total}</span>
+  </div>
 
-                  <div className="flex flex-wrap items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className={OUTLINE_DARK}
-                      disabled={page === 1}
-                      onClick={() => goToPage(page - 1)}
-                    >
-                      Previous
-                    </Button>
-
-                    {pageNumbers.map((p, i) =>
-                      p === '…' ? (
-                        <span
-                          key={`gap-${i}`}
-                          className="px-2 text-sm text-slate-400 dark:text-slate-300"
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <Button
-                          key={p}
-                          size="sm"
-                          variant={p === page ? 'brand' : 'outline'}
-                          className={p === page ? undefined : OUTLINE_DARK}
-                          onClick={() => goToPage(p)}
-                        >
-                          {p}
-                        </Button>
-                      ),
-                    )}
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className={OUTLINE_DARK}
-                      disabled={page === totalPages}
-                      onClick={() => goToPage(page + 1)}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              )}
+  <div className="flex gap-2">
+    <Button
+      size="sm"
+      variant="outline"
+      className={OUTLINE_DARK}
+      disabled={page === 1}
+      onClick={() => { setPage(page - 1); listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+    >
+      ‹ Prev
+    </Button>
+    <Button
+      size="sm"
+      variant="outline"
+      className={OUTLINE_DARK}
+      disabled={isLast}
+      onClick={() => { setPage(page + 1); listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+    >
+      Next ›
+    </Button>
+  </div>
+</div>
             </>
           )}
         </SurfaceCard>
