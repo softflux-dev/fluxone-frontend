@@ -35,7 +35,8 @@ export function ratingBadgeClass(labelOrScore) {
 
 // unit: '' | 'pts' | 'pp' — criteria compare uses pp (% of max), totals use pts
 export function trendDisplay(direction, delta, unit = '') {
-  const suffix = unit ? ` ${unit}` : ''
+ // '%' attaches directly to the number (5%), other units keep a space (5 pts)
+const suffix = unit === '%' ? '%' : unit ? ` ${unit}` : ''
   if (direction === 'none' || delta == null) {
     return { text: '—', className: 'text-slate-400' }
   }
@@ -46,10 +47,14 @@ export function trendDisplay(direction, delta, unit = '') {
     return { text: `— 0${suffix}`, className: 'text-slate-400' }
   }
   if (direction === 'up' || Number(delta) > 0) {
-    const n = Math.abs(Number(delta))
+    const n = unit === '%'
+  ? Number(Math.abs(Number(delta)).toFixed(1))
+  : Math.abs(Number(delta))
     return { text: `▲ +${n}${suffix}`, className: 'font-semibold text-emerald-600' }
   }
-  const n = Math.abs(Number(delta))
+  const n = unit === '%'
+  ? Number(Math.abs(Number(delta)).toFixed(1))
+  : Math.abs(Number(delta))
   return { text: `▼ −${n}${suffix}`, className: 'font-semibold text-rose-600' }
 }
 

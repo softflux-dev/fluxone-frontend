@@ -271,7 +271,7 @@ export function StaffPerformanceTab({
   }
 
   const renderTrend = (emp) => {
-    const t = trendDisplay(emp.trendDirection, emp.trendDelta)
+   const t = trendDisplay(emp.trendDirection, emp.trendDelta, '%')
     return <span className={`${t.className} whitespace-nowrap text-xs`}>{t.text}</span>
   }
 
@@ -416,7 +416,7 @@ export function StaffPerformanceTab({
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-sm font-bold text-slate-800">
-                        {emp.score == null ? '—' : `${Number(emp.score).toFixed(0)} / 100`}
+                    {emp.score == null ? '—' : `${Number(emp.score).toFixed(0)}%`}
                       </span>
                       {emp.ratingLabel ? (
                         <Badge variant="outline" className={ratingBadgeClass(emp.ratingLabel)}>
@@ -498,7 +498,7 @@ export function StaffPerformanceTab({
                             {renderStatusBadge(emp)}
                           </TableCell>
                           <TableCell className="px-2.5 py-2 text-xs font-semibold whitespace-nowrap text-slate-800">
-                            {emp.score == null ? '—' : `${Number(emp.score).toFixed(0)} / 100`}
+                            {emp.score == null ? '—' : `${Number(emp.score).toFixed(0)}%`}
                           </TableCell>
                           <TableCell className="px-2.5 py-2 whitespace-nowrap">
                             {renderTrend(emp)}
