@@ -1,42 +1,112 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, TagIcon, X } from 'lucide-react'
+import { ArrowRight, Check, TagIcon, X } from 'lucide-react'
+import {
+  ProductImageCell,
+  ProductTypePill,
+} from '@/components/feature/products/ProductStatusToggle'
+import { CatalogCascadeFilters } from '@/components/shared/CatalogCascadeFilters'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { SurfaceCard } from '@/components/shared/SurfaceCard'
+import { TruncatedText } from '@/components/shared/TruncatedText'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TablePagination,
+  TableRow,
+  TableScroll,
+  TableSelectCell,
+  TableSelectHead,
+} from '@/components/ui/table'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
+import { useProducts } from '@/hooks/inventory/useProducts'
+import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { useCurrency } from '@/hooks/shared/useCurrency'
+import { useDebouncedSearch } from '@/hooks/shared/useDebouncedSearch'
 import { usePermissions } from '@/hooks/shared/usePermissions'
 import { formatDateTime } from '@/lib/formatDateTime'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import { toastError, toastSuccess } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 
-const STATUSES = [
-  { key: 'pending', label: 'Pending' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'rejected', label: 'Rejected' },
-  { key: 'superseded', label: 'Overridden' },
+const STATUS_OPTIONS = [
+  { id: 'pending', label: 'Pending' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'rejected', label: 'Rejected' },
+  { id: 'superseded', label: 'Overridden' },
 ]
+
+const INITIAL_FILTERS = {
+  q: '',
+  from: '',
+  to: '',
+  categoryId: '',
+  subcategoryId: '',
+  productId: '',
+  variantTypeId: '',
+  variantValueId: '',
+  status: 'pending',
+}
+
+function productDisplayName(row) {
+  return [row.name, row.variantLabel].filter(Boolean).join(' - ') || 'Product'
+}
+
+function changedByRoleLabel(row) {
+  return row.changedByDesignation || row.changedByRole || row.deviceId || '—'
+}
 
 // IM reviews Local Admin (POS) price changes: product, old -> new price, units sold in the window.
 export function PricingApprovalsPage() {
   const { format } = useCurrency()
   const { can } = usePermissions()
   const canResolve = can('items:write')
-  const [status, setStatus] = useState('pending')
+
+  const { catalog } = useProducts(undefined, { skipList: true })
+  const [filters, setFilters] = useState(INITIAL_FILTERS)
+  const updateFilters = useCallback((patch) => {
+    setFilters((prev) => ({ ...prev, ...patch }))
+  }, [])
+  const { localQ, setLocalQ, onSearchChange } = useDebouncedSearch(updateFilters)
+
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(() => new Set())
   const [confirm, setConfirm] = useState(null) // 'approve' | 'reject'
   const [mutating, setMutating] = useState(false)
 
+  const categories = useMemo(
+    () => (catalog.parents || []).filter((row) => row.isActive !== false),
+    [catalog.parents],
+  )
+  const subcategories = useMemo(() => {
+    if (!filters.categoryId) return []
+    const subs = catalog.childrenByParent?.get(filters.categoryId) || []
+    return subs.filter((row) => row.isActive !== false)
+  }, [catalog.childrenByParent, filters.categoryId])
+
   const load = useCallback(async () => {
     setLoading(true)
-    const res = await apiClient.get(endpoints.pricingApprovals.list, { status })
+    const res = await apiClient.get(endpoints.pricingApprovals.list, {
+      status: filters.status || 'pending',
+      q: filters.q || undefined,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      categoryId: filters.categoryId || undefined,
+      subcategoryId: filters.subcategoryId || undefined,
+      productId: filters.productId || undefined,
+      variantTypeId: filters.variantTypeId || undefined,
+      variantValueId: filters.variantValueId || undefined,
+    })
     if (res.success && Array.isArray(res.data?.items)) {
       setItems(res.data.items)
     } else {
@@ -45,15 +115,24 @@ export function PricingApprovalsPage() {
     }
     setSelected(new Set())
     setLoading(false)
-  }, [status])
+  }, [filters])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
   }, [load])
 
+  const paging = useClientPagination(items)
+
+  const isPending = filters.status === 'pending'
+  const showSelection = isPending && canResolve
   const allSelected = items.length > 0 && selected.size === items.length
-  const selectedItems = useMemo(() => items.filter((i) => selected.has(i.id)), [items, selected])
+  const someSelected = selected.size > 0 && selected.size < items.length
+
+  const selectedItems = useMemo(
+    () => items.filter((i) => selected.has(i.id)),
+    [items, selected],
+  )
   const totals = useMemo(
     () => ({
       units: selectedItems.reduce((n, i) => n + Number(i.unitsSold || 0), 0),
@@ -69,6 +148,15 @@ export function PricingApprovalsPage() {
       else next.add(id)
       return next
     })
+  }
+
+  function handleSelectAll(checked) {
+    setSelected(checked ? new Set(items.map((i) => i.id)) : new Set())
+  }
+
+  function handleResetFilters() {
+    setLocalQ('')
+    setFilters(INITIAL_FILTERS)
   }
 
   async function resolve() {
@@ -93,7 +181,44 @@ export function PricingApprovalsPage() {
     load()
   }
 
-  const isPending = status === 'pending'
+  const selectAllCheckbox = (
+    <Checkbox
+      checked={allSelected}
+      ref={(el) => {
+        if (el) el.indeterminate = someSelected
+      }}
+      onChange={(e) => handleSelectAll(e.target.checked)}
+      aria-label="Select all"
+    />
+  )
+
+  const bulkActions = showSelection ? (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-slate-500">
+        {selected.size
+          ? `${selected.size} selected · ${totals.units} unit(s) in ${totals.sales} sale(s)`
+          : 'Select items to approve or reject'}
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!selected.size || mutating}
+        onClick={() => setConfirm('reject')}
+      >
+        <X className="size-4" />
+        Reject
+      </Button>
+      <Button
+        size="sm"
+        variant="brand"
+        disabled={!selected.size || mutating}
+        onClick={() => setConfirm('approve')}
+      >
+        <Check className="size-4" />
+        Approve
+      </Button>
+    </div>
+  ) : null
 
   return (
     <div className="space-y-6 pb-8">
@@ -106,125 +231,249 @@ export function PricingApprovalsPage() {
       </MotionHeader>
 
       <MotionReveal delay={0.04}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1 rounded-lg border bg-white p-1" role="tablist">
-            {STATUSES.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                role="tab"
-                aria-selected={status === s.key}
-                onClick={() => setStatus(s.key)}
-                className={cn(
-                  'cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium',
-                  status === s.key
-                    ? 'bg-purple-50 text-purple-800'
-                    : 'text-slate-600 hover:bg-slate-50',
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {isPending && canResolve && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500">
-                {selected.size
-                  ? `${selected.size} selected · ${totals.units} unit(s) sold in ${totals.sales} sale(s)`
-                  : 'Select items to approve or reject'}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!selected.size}
-                onClick={() => setConfirm('reject')}
-              >
-                <X className="size-4" /> Reject
-              </Button>
-              <Button size="sm" disabled={!selected.size} onClick={() => setConfirm('approve')}>
-                <Check className="size-4" /> Approve
-              </Button>
-            </div>
-          )}
-        </div>
+        <CatalogCascadeFilters
+          q={localQ}
+          from={filters.from}
+          to={filters.to}
+          categoryId={filters.categoryId}
+          subcategoryId={filters.subcategoryId}
+          productId={filters.productId}
+          variantTypeId={filters.variantTypeId}
+          variantValueId={filters.variantValueId}
+          status={filters.status}
+          showSearch
+          showDates
+          showStatus
+          statusOptions={STATUS_OPTIONS}
+          categories={categories}
+          subcategories={subcategories}
+          title="Filter pricing approvals"
+          description="Narrow price changes by date, category, product, variant, or approval status."
+          idPrefix="pricing-approval"
+          searchPlaceholder="Search name, code, barcode, user…"
+          onSearchChange={onSearchChange}
+          onChange={updateFilters}
+          onReset={handleResetFilters}
+        />
       </MotionReveal>
 
       <MotionReveal delay={0.06}>
-        {loading ? (
-          <TableRowsSkeleton rows={5} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={TagIcon}
-            title={isPending ? 'No price changes waiting' : 'Nothing to show'}
-            description={
-              isPending ? 'POS price changes will appear here for your approval.' : undefined
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-xl border bg-white">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr>
-                  {isPending && canResolve && (
-                    <th className="w-10 p-3">
-                      <Checkbox
-                        checked={allSelected}
-                        onChange={(e) =>
-                          setSelected(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())
-                        }
-                        aria-label="Select all"
-                      />
-                    </th>
-                  )}
-                  <th className="p-3">Product</th>
-                  <th className="p-3">Price change</th>
-                  <th className="p-3">Changed by</th>
-                  <th className="p-3">When</th>
-                  <th className="p-3 text-right">Sold at new price</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {items.map((row) => (
-                  <tr key={row.id}>
-                    {isPending && canResolve && (
-                      <td className="p-3">
-                        <Checkbox
-                          checked={selected.has(row.id)}
-                          onChange={() => toggle(row.id)}
-                          aria-label={`Select ${row.name}`}
+        <SurfaceCard
+          title="Pricing Approval"
+          description="POS price updates awaiting review or previously resolved"
+          actions={bulkActions}
+        >
+          {loading ? (
+            <TableRowsSkeleton rows={5} />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={TagIcon}
+              title={isPending ? 'No price changes waiting' : 'Nothing to show'}
+              description={
+                isPending ? 'POS price changes will appear here for your approval.' : undefined
+              }
+            />
+          ) : (
+            <>
+              {/* Mobile cards */}
+              <div className="space-y-3 md:hidden">
+                {showSelection && (
+                  <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2">
+                    {selectAllCheckbox}
+                    <span className="text-xs text-slate-500">Select all ({items.length})</span>
+                  </div>
+                )}
+                {paging.slice.map((row) => {
+                  const fullName = productDisplayName(row)
+                  const code = displayItemCode({ ...row, id: row.productId })
+                  return (
+                    <article
+                      key={row.id}
+                      className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        {showSelection && (
+                          <Checkbox
+                            className="mt-1"
+                            checked={selected.has(row.id)}
+                            onChange={() => toggle(row.id)}
+                            aria-label={`Select ${fullName}`}
+                          />
+                        )}
+                        <ProductImageCell
+                          src={row.imageUrl}
+                          name={fullName}
+                          type={row.productType}
                         />
-                      </td>
-                    )}
-                    <td className="p-3">
-                      <p className="font-semibold text-slate-800">
-                        {[row.name, row.variantLabel].filter(Boolean).join(' - ')}
-                      </p>
-                      {row.itemCode && <p className="text-xs text-slate-500">{row.itemCode}</p>}
-                    </td>
-                    <td className="p-3">
-                      <span className="text-slate-500 line-through">{format(row.oldPrice)}</span>{' '}
-                      <span className="font-bold text-slate-900">{format(row.newPrice)}</span>
-                      {row.changeCount > 1 && (
-                        <p className="text-xs text-slate-500">
-                          {row.changeCount} changes combined
-                        </p>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <p>{row.changedBy || 'POS user'}</p>
-                      <p className="text-xs text-slate-500">{row.deviceId || 'Unknown device'}</p>
-                    </td>
-                    <td className="p-3 text-slate-600">{formatDateTime(row.changedAt)}</td>
-                    <td className="p-3 text-right">
-                      <p className="font-semibold">{Number(row.unitsSold)} unit(s)</p>
-                      <p className="text-xs text-slate-500">{row.salesCount} sale(s)</p>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div>
+                            <TruncatedText
+                              text={fullName}
+                              lines={2}
+                              className="text-sm font-semibold text-slate-900"
+                            />
+                            <p className="font-mono text-[11px] text-slate-400">{code}</p>
+                            {row.productType ? (
+                              <ProductTypePill type={row.productType} className="mt-1" />
+                            ) : null}
+                          </div>
+
+                          <div className="text-xs">
+                            <span className="text-slate-500">Previous: </span>
+                            <span className="text-slate-500 line-through">
+                              {format(row.oldPrice)}
+                            </span>
+                            <ArrowRight className="mx-1 inline size-3 text-slate-400" />
+                            <span className="text-slate-500">New: </span>
+                            <span className="font-bold text-slate-900">
+                              {format(row.newPrice)}
+                            </span>
+                            {row.changeCount > 1 && (
+                              <div className="mt-1">
+                                <Badge variant="warning">
+                                  {row.changeCount} changes combined
+                                </Badge>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                            <div>
+                              <span className="font-medium text-slate-800">
+                                {row.changedBy || 'POS user'}
+                              </span>{' '}
+                              <span className="text-slate-400">· {changedByRoleLabel(row)}</span>
+                            </div>
+                            <span className="text-slate-500">{formatDateTime(row.changedAt)}</span>
+                          </div>
+
+                          <p className="text-xs font-medium text-slate-700">
+                            {Number(row.unitsSold || 0)} unit(s) | {Number(row.salesCount || 0)}{' '}
+                            sale(s)
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
+                <TableScroll className="rounded-lg">
+                  <Table scroll={false} className="w-full border-separate border-spacing-0 text-sm">
+                    <TableHeader>
+                      <TableRow className="text-[11px] tracking-wide text-slate-500 uppercase">
+                        {showSelection && (
+                          <TableSelectHead className="w-11 align-middle">
+                            {selectAllCheckbox}
+                          </TableSelectHead>
+                        )}
+                        <TableHead className="align-middle font-semibold">Product</TableHead>
+                        <TableHead className="align-middle font-semibold">Price change</TableHead>
+                        <TableHead className="align-middle font-semibold">Changed by</TableHead>
+                        <TableHead className="align-middle font-semibold">When</TableHead>
+                        <TableHead className="text-right align-middle font-semibold">
+                          Sold at new price
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paging.slice.map((row) => {
+                        const fullName = productDisplayName(row)
+                        const code = displayItemCode({ ...row, id: row.productId })
+                        return (
+                          <TableRow key={row.id} className="hover:bg-slate-50">
+                            {showSelection && (
+                              <TableSelectCell>
+                                <Checkbox
+                                  checked={selected.has(row.id)}
+                                  onChange={() => toggle(row.id)}
+                                  aria-label={`Select ${fullName}`}
+                                />
+                              </TableSelectCell>
+                            )}
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <ProductImageCell
+                                  src={row.imageUrl}
+                                  name={fullName}
+                                  type={row.productType}
+                                />
+                                <div className="min-w-0">
+                                  <TruncatedText
+                                    text={fullName}
+                                    lines={2}
+                                    className="font-semibold text-slate-900"
+                                  />
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                    <span className="font-mono text-[11px] text-slate-400">
+                                      {code}
+                                    </span>
+                                    {row.productType ? (
+                                      <ProductTypePill type={row.productType} />
+                                    ) : null}
+                                  </div>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
+                                <span className="text-xs text-slate-500">Previous:</span>
+                                <span className="text-slate-500 line-through">
+                                  {format(row.oldPrice)}
+                                </span>
+                                <ArrowRight className="size-3.5 text-slate-400" />
+                                <span className="text-xs text-slate-500">New:</span>
+                                <span className="text-base font-bold text-slate-900">
+                                  {format(row.newPrice)}
+                                </span>
+                              </div>
+                              {row.changeCount > 1 && (
+                                <div className="mt-1">
+                                  <Badge variant="warning">
+                                    {row.changeCount} changes combined
+                                  </Badge>
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-medium text-slate-800">
+                                {row.changedBy || 'POS user'}
+                              </p>
+                              <p className="text-xs text-slate-500">{changedByRoleLabel(row)}</p>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-slate-600">
+                              {formatDateTime(row.changedAt)}
+                            </TableCell>
+                            <TableCell className="text-right whitespace-nowrap">
+                              <span className="font-semibold text-slate-900">
+                                {Number(row.unitsSold || 0)} unit(s)
+                              </span>
+                              <span className="mx-1.5 text-slate-300">|</span>
+                              <span className="text-slate-600">
+                                {Number(row.salesCount || 0)} sale(s)
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableScroll>
+              </div>
+
+              <TablePagination
+                page={paging.page}
+                pageCount={paging.pageCount}
+                totalItems={paging.total}
+                pageSize={paging.pageSize}
+                onPageChange={paging.setPage}
+                onPageSizeChange={paging.setPageSize}
+              />
+            </>
+          )}
+        </SurfaceCard>
       </MotionReveal>
 
       <ConfirmDialog
