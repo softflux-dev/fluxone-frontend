@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Layers, Plus, Trash2, Edit3, Monitor, Search, Ban, CheckCircle2 } from 'lucide-react'
+import { Layers, Plus, Trash2, Edit3, Monitor, Search, Ban, CheckCircle2, ImageOff } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -44,6 +44,32 @@ import { TableRowsSkeleton } from '@/components/ui/skeleton'
 const actionBtnClass =
   'cursor-pointer text-slate-500 transition-colors hover:text-slate-900 active:scale-95'
 
+function HardwareThumb({ src, name }) {
+  const [failed, setFailed] = useState(false)
+
+  if (!src || failed) {
+    return (
+      <div
+        className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
+        title="No Image Available"
+      >
+        <ImageOff className="size-4" />
+        <span className="mt-0.5 text-center text-[8px] leading-tight font-semibold">
+          No Image Available
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name ? `${name} image` : 'Hardware image'}
+      onError={() => setFailed(true)}
+      className="size-12 shrink-0 rounded-lg border border-slate-200 object-cover"
+    />
+  )
+}
 export function ResourcesPage() {
   const [activeTab, setActiveTab] = useState('hardware')
   const [saving, setSaving] = useState(false)
@@ -411,17 +437,8 @@ export function ResourcesPage() {
                         className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                       >
                         <div className="flex items-start gap-3">
-                          {hw.image ? (
-                            <img
-                              src={hw.image}
-                              alt={hw.name}
-                              className="size-12 shrink-0 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-400 uppercase">
-                              HW
-                            </div>
-                          )}
+                      
+                        <HardwareThumb src={hw.image || hw.imageUrl} name={hw.name} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
@@ -493,6 +510,7 @@ export function ResourcesPage() {
                       <TableHeader>
                         <TableRow className="text-xs text-slate-500 uppercase">
                           <TableHead className="px-2 py-3">ID</TableHead>
+                          <TableHead className="w-[72px] px-2 py-3">Image</TableHead>
                           <TableHead className="px-2 py-3">Name</TableHead>
                           <TableHead className="px-2 py-3">Company</TableHead>
                           <TableHead className="px-2 py-3">Type</TableHead>
@@ -507,18 +525,10 @@ export function ResourcesPage() {
                             <TableCell className="px-2 py-3 font-mono font-bold text-slate-900">
                               {displayCode(hw)}
                             </TableCell>
-                            <TableCell className="px-2 py-3">
-                              <div className="flex items-center gap-2">
-                                {hw.image ? (
-                                  <img
-                                    src={hw.image}
-                                    alt=""
-                                    className="size-8 rounded object-cover"
-                                  />
-                                ) : null}
-                                <span className="font-semibold text-slate-800">{hw.name}</span>
-                              </div>
-                            </TableCell>
+                          <TableCell className="w-[72px] px-2 py-3">
+                            <HardwareThumb src={hw.image || hw.imageUrl} name={hw.name} />
+                          </TableCell>
+                          <TableCell className="px-2 py-3 font-semibold text-slate-800">{hw.name}</TableCell>
                             <TableCell className="px-2 py-3 text-slate-600">
                               {hw.companyName}
                             </TableCell>

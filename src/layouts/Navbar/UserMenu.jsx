@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, LogOut, Moon, ScrollText, Settings, Sun, UserRound } from 'lucide-react'
 import {
@@ -15,11 +16,14 @@ import { ROLES } from '@/lib/constants'
 import { roleDisplayName } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { PATHS, profilePathForRole } from '@/router/paths'
+import { LogoutDialog } from './LogoutDialog'
 
 export function UserMenu({ className }) {
   const navigate = useNavigate()
   const { user, role, logout, logoutAll } = useAuthSession()
   const { theme, toggleTheme } = useTheme()
+  // Controls the "Logout" choice pop-up (this device / all devices)
+ const [logoutOpen, setLogoutOpen] = useState(false)
   const name = user?.name || 'User'
   const roleLabel = roleDisplayName(role)
   const branchName = user?.branchName || null
@@ -119,27 +123,32 @@ export function UserMenu({ className }) {
             )}
             <DropdownMenuItem
               className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-              onClick={() => {
-                logout()
-                navigate(PATHS.login, { replace: true })
-              }}
+            onClick={() => setLogoutOpen(true)}
             >
               <LogOut className="size-4" />
               Logout
             </DropdownMenuItem>
-            <DropdownMenuItem
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-slate-700 dark:text-slate-200"
-              onClick={() => {
-                logoutAll()
-                navigate(PATHS.login, { replace: true })
-              }}
-            >
-              <LogOut className="size-4" />
-              Logout from all devices
-            </DropdownMenuItem>
+      
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
+            
+
+      <LogoutDialog
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
+        onLogout={() => {
+          setLogoutOpen(false)
+          logout()
+          navigate(PATHS.login, { replace: true })
+        }}
+        onLogoutAll={() => {
+          setLogoutOpen(false)
+          logoutAll()
+          navigate(PATHS.login, { replace: true })
+        }}
+      />
     </div>
   )
 }
+    

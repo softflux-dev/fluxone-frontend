@@ -64,6 +64,12 @@ const PROFILE_FIELD_ORDER = [
   'confirmPassword',
 ]
 
+const PROFILE_TABS = [
+  { key: 'profile', label: 'Profile details' },
+  { key: 'security', label: 'Security' },
+]
+const SECURITY_FIELDS = ['currentPassword', 'password', 'confirmPassword']
+
 // Shared edit profile modal (Admin / BM / IM / etc.).
 // View card never shows password — only this dialog does.
 // Fields: Photo, Name, User ID or Email, Current Password (when changing), Password, Confirm.
@@ -75,8 +81,10 @@ export function ProfileEditDialog({
   initialImageUrl = null,
   onSubmit,
   loading = false,
-}) {
+}) 
+{
   const [name, setName] = useState('')
+  const [activeTab, setActiveTab] = useState('profile')
   const [loginId, setLoginId] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [password, setPassword] = useState('')
@@ -96,6 +104,7 @@ export function ProfileEditDialog({
       confirmPassword: '',
       image: null,
     }
+    setActiveTab('profile')
     setName(snapshot.name)
     setLoginId(snapshot.loginId)
     setCurrentPassword('')
@@ -151,10 +160,12 @@ if (!nextId) {
     event.preventDefault()
     const { errors, nextName, nextId, nextCurrent, nextPassword, changingPassword } =
       validateProfileForm()
-    if (Object.keys(errors).length) {
-      applyErrors(errors, PROFILE_FIELD_IDS, PROFILE_FIELD_ORDER)
-      return
-    }
+   if (Object.keys(errors).length) {
+  const firstKey = PROFILE_FIELD_ORDER.find((k) => errors[k])
+  setActiveTab(SECURITY_FIELDS.includes(firstKey) ? 'security' : 'profile')
+  applyErrors(errors, PROFILE_FIELD_IDS, PROFILE_FIELD_ORDER)
+  return
+}
     resetErrors()
 
     const payload = { name: nextName, id: nextId }
@@ -171,7 +182,6 @@ if (!nextId) {
     }
     onOpenChange?.(false)
   }
-
   const dirty = isDirty({ name, loginId, currentPassword, password, confirmPassword, image })
 
   return (
@@ -186,6 +196,26 @@ if (!nextId) {
           </DialogDescription>
         </DialogHeader>
 
+        <div role="tablist" className="flex gap-1 border-b">
+          {PROFILE_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                activeTab === tab.key
+                  ? 'border-purple-700 text-purple-800'
+                  : 'border-transparent text-slate-600 hover:text-slate-900',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {formError ? (
           <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
             {formError}
@@ -193,102 +223,106 @@ if (!nextId) {
         ) : null}
 
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-          <ImageUploadField
-            id="profile-image"
-            label="Profile photo"
-            optionalLabel="(optional)"
-            value={image}
-            existingImageUrl={initialImageUrl}
-            onChange={setImage}
-          />
+          <div className={cn('space-y-4', activeTab !== 'profile' && 'hidden')}>
+              <ImageUploadField
+                id="profile-image"
+                label="Profile photo"
+                optionalLabel="(optional)"
+                value={image}
+                existingImageUrl={initialImageUrl}
+                onChange={setImage}
+              />
 
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-name">Name</Label>
-            <Input
-              id="profile-name"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value)
-                clearField('name')
-              }}
-              placeholder="Full name"
-              autoComplete="name"
-              aria-invalid={Boolean(fieldErrors.name)}
-              className={fieldErrorClass(fieldErrors.name)}
-            />
-            <FieldError message={fieldErrors.name} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-login-id">Email</Label>
-            <Input
-              id="profile-login-id"
-              type="email"
-              value={loginId}
-              onChange={(e) => {
-                setLoginId(e.target.value)
-                clearField('loginId')
-              }}
-              placeholder="name@example.com"
-              autoComplete="email"
-              aria-invalid={Boolean(fieldErrors.loginId)}
-              className={fieldErrorClass(fieldErrors.loginId)}
-            />
-            <p className="text-xs text-slate-500">Used with your password at login.</p>
-            <FieldError message={fieldErrors.loginId} />
-          </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-name">Name</Label>
+                <Input
+                  id="profile-name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    clearField('name')
+                  }}
+                  placeholder="Full name"
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  className={fieldErrorClass(fieldErrors.name)}
+                />
+                <FieldError message={fieldErrors.name} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-login-id">Email</Label>
+                <Input
+                  id="profile-login-id"
+                  type="email"
+                  value={loginId}
+                  onChange={(e) => {
+                    setLoginId(e.target.value)
+                    clearField('loginId')
+                  }}
+                  placeholder="name@example.com"
+                  autoComplete="email"
+                  aria-invalid={Boolean(fieldErrors.loginId)}
+                  className={fieldErrorClass(fieldErrors.loginId)}
+                />
+                <p className="text-xs text-slate-500">Used with your password at login.</p>
+                <FieldError message={fieldErrors.loginId} />
+              </div>
+           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-current-password">Current Password</Label>
-              <PasswordInput
-              id="profile-current-password"
-              value={currentPassword}
-              onChange={(e) => {
-                setCurrentPassword(e.target.value)
-                clearField('currentPassword')
-              }}
-              placeholder="Required only when setting a new password"
-              autoComplete="current-password"
-              invalid={Boolean(fieldErrors.currentPassword)}
-              className={fieldErrorClass(fieldErrors.currentPassword)}
-            />
-            <FieldError message={fieldErrors.currentPassword} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-password">New Password</Label>
-            <PasswordInput
-              id="profile-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                clearField('password')
-                clearField('confirmPassword')
-              }}
-              placeholder="Leave blank to keep current"
-              autoComplete="new-password"
-              invalid={Boolean(fieldErrors.password)}
-              className={fieldErrorClass(fieldErrors.password)}
-            />
-            <FieldError message={fieldErrors.password} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-confirm-password">Confirm New Password</Label>
-          <PasswordInput
-              id="profile-confirm-password"
-              value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value)
-                clearField('confirmPassword')
-              }}
-              placeholder="Repeat new password"
-              autoComplete="new-password"
-              invalid={Boolean(fieldErrors.confirmPassword)}
-              className={fieldErrorClass(fieldErrors.confirmPassword)}
-            />
-            <p className="text-xs text-slate-500">
-              After a temporary password from email, set your own password here.
-            </p>
-            <FieldError message={fieldErrors.confirmPassword} />
-          </div>
+        <div className={cn('space-y-4', activeTab !== 'security' && 'hidden')}>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-current-password">Current Password</Label>
+                <PasswordInput
+                  id="profile-current-password"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value)
+                    clearField('currentPassword')
+                  }}
+                  placeholder="Required only when setting a new password"
+                  autoComplete="new-password"  // "new-password" stops Chrome/Google from autofilling the saved password in this field
+                  invalid={Boolean(fieldErrors.currentPassword)}
+                  className={fieldErrorClass(fieldErrors.currentPassword)}
+                />
+                <FieldError message={fieldErrors.currentPassword} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-password">New Password</Label>
+                <PasswordInput
+                  id="profile-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    clearField('password')
+                    clearField('confirmPassword')
+                  }}
+                  placeholder="Leave blank to keep current"
+                  autoComplete="new-password"
+                  invalid={Boolean(fieldErrors.password)}
+                  className={fieldErrorClass(fieldErrors.password)}
+                />
+                <FieldError message={fieldErrors.password} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-confirm-password">Confirm New Password</Label>
+                <PasswordInput
+                  id="profile-confirm-password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value)
+                    clearField('confirmPassword')
+                  }}
+                  placeholder="Repeat new password"
+                  autoComplete="new-password"
+                  invalid={Boolean(fieldErrors.confirmPassword)}
+                  className={fieldErrorClass(fieldErrors.confirmPassword)}
+                />
+                <p className="text-xs text-slate-500">
+                  After a temporary password from email, set your own password here.
+                </p>
+                <FieldError message={fieldErrors.confirmPassword} />
+              </div>
+           </div>
 
           <DialogFooter>
             <DialogCancelButton disabled={loading} className="w-full sm:w-auto" />
