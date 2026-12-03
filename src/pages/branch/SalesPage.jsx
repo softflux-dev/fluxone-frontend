@@ -3,9 +3,12 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { ProductCatalogFilters } from '@/components/shared/ProductCatalogFilters'
 import { SalesTable } from '@/components/feature/branch/sales/SalesTable'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
+  DialogCancelButton,
 } from '@/components/ui/dialog'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
@@ -103,11 +106,14 @@ export function SalesPage() {
     setFilterVariantValue('')
   }
 
-  const handlePrint = (sale) => {
+  const handleView = (sale) => {
     setInvoiceTarget(sale)
+  }
+
+  const handlePrint = () => {
     setTimeout(() => {
       window.print()
-    }, 500)
+    }, 300)
   }
 
   const money = (val, cur) => format(val, cur || tenantCurrency)
@@ -158,7 +164,7 @@ export function SalesPage() {
           pageSize={pageSize}
           onPageChange={setPage}
           onPageSizeChange={setPageSize}
-          onPrint={handlePrint}
+          onView={handleView}
           filterFrom={filterFrom}
           filterTo={filterTo}
         />
@@ -173,7 +179,8 @@ export function SalesPage() {
       >
         <DialogContent className="max-w-sm rounded-none border border-slate-300 bg-white p-6 font-mono text-xs shadow-none print:border-none print:p-0 print:shadow-none">
           {invoiceTarget && (
-            <div className="space-y-4">
+            <>
+              <div className="space-y-4">
               <div className="border-b border-dashed border-slate-400 pb-3 text-center">
                 {user?.tenantLogoUrl ? (
                   <img
@@ -248,7 +255,18 @@ export function SalesPage() {
               <div className="border-t border-dashed border-slate-400 pt-3 text-center text-[10px]">
                 Thank you for your business!
               </div>
-            </div>
+              </div>
+              <DialogFooter className="pt-4 flex justify-between items-center">
+                <DialogCancelButton>Close</DialogCancelButton>
+                <Button
+                  type="button"
+                  variant="brand"
+                  onClick={handlePrint}
+                >
+                  Print Invoice
+                </Button>
+              </DialogFooter>
+            </>
           )}
         </DialogContent>
       </Dialog>
