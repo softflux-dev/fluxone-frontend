@@ -71,6 +71,59 @@ export function invoiceAmounts(sale) {
   return { subtotal, tax, discount, final: total, rounding: r2(total - subtotal - tax) }
 }
 
+const invoiceStatusStyles = {
+  void: {
+    label: 'Void',
+    className: 'bg-slate-100 text-slate-700',
+    iconClassName: 'bg-slate-500',
+    backgroundColor: [241, 245, 249],
+    textColor: [71, 85, 105],
+  },
+  refunded: {
+    label: 'Refunded',
+    className: 'bg-rose-100 text-rose-700',
+    iconClassName: 'bg-rose-600',
+    backgroundColor: [255, 228, 230],
+    textColor: [190, 18, 60],
+  },
+  partialRefund: {
+    label: 'Partially Refunded',
+    className: 'bg-orange-100 text-orange-800',
+    iconClassName: 'bg-orange-600',
+    backgroundColor: [255, 237, 213],
+    textColor: [194, 65, 12],
+  },
+  pending: {
+    label: 'Pending',
+    className: 'bg-amber-100 text-amber-800',
+    iconClassName: 'bg-amber-500',
+    backgroundColor: [254, 243, 199],
+    textColor: [146, 64, 14],
+  },
+  paid: {
+    label: 'Paid',
+    className: 'bg-emerald-100 text-emerald-700',
+    iconClassName: 'bg-emerald-600',
+    backgroundColor: [209, 250, 229],
+    textColor: [4, 120, 87],
+  },
+}
+
+export function invoiceStatus(sale) {
+  const status = String(sale?.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (status === 'void') return invoiceStatusStyles.void
+  if (status === 'refunded') return invoiceStatusStyles.refunded
+  if (status === 'partial_refund' || status === 'partially_refunded') {
+    return invoiceStatusStyles.partialRefund
+  }
+  if (status === 'pending') return invoiceStatusStyles.pending
+
+  const total = invoiceAmounts(sale).final
+  const paidValue = sale?.paidAmount ?? sale?.paid_amount
+  const paid = paidValue == null ? total : moneyNum(paidValue)
+  return paid < total ? invoiceStatusStyles.pending : invoiceStatusStyles.paid
+}
+
 // Actions pill: Refunded | Change (cash back) | Completed
 export function saleActionStatus(sale) {
   const { refunded, changeAmount } = splitReturnAndChange(sale)

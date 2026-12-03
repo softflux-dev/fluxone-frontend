@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
+import { invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 import JsBarcode from 'jsbarcode'
 
 function safeFilename(value, fallback = 'download') {
@@ -574,7 +575,8 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   const tax2 = 0
   const rounding = moneyNum(amounts.rounding)
   const finalTotal = moneyNum(amounts.final)
-  const paid = moneyNum(sale.paidAmount ?? finalTotal)
+  const paid = moneyNum(sale.paidAmount ?? sale.paid_amount ?? finalTotal)
+  const paymentStatus = invoiceStatus(sale)
 
   const W = 80
   const H = 297
@@ -673,7 +675,7 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
 
   for (const item of items) {
     const itemName = item.name || 'Item'
-    const variant = item.variant || item.variantLabel || ''
+    const variant = item.variant || item.variantLabel || item.variant_label || ''
     const nameLines = doc.splitTextToSize(itemName, qtyX - margin - 8)
     const h = nameLines.length * 4 + (variant ? 4 : 0) + 2
     need(h)
@@ -721,18 +723,17 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   dashed()
 
   // Payment status pill
-  const isPaid = sale.status === 'completed' || paid >= finalTotal
   need(9)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
   doc.text('Payment Status', margin, y + 1)
-  const pillW = 20
-  doc.setFillColor(235, 235, 235)
-  doc.roundedRect(R - pillW, y - 3.2, pillW, 6.4, 3.2, 3.2, 'F')
   doc.setFont('helvetica', 'bold')
+  const pillW = Math.max(20, doc.getTextWidth(paymentStatus.label) + 6)
+  doc.setFillColor(...paymentStatus.backgroundColor)
+  doc.roundedRect(R - pillW, y - 3.2, pillW, 6.4, 3.2, 3.2, 'F')
   doc.setFontSize(8.5)
-  doc.setTextColor(isPaid ? 0 : 130)
-  doc.text(isPaid ? 'Paid' : 'Pending', R - pillW / 2 + 1.5, y + 1, { align: 'center' })
+  doc.setTextColor(...paymentStatus.textColor)
+  doc.text(paymentStatus.label, R - pillW / 2, y + 1, { align: 'center' })
   doc.setTextColor(0)
   y += 8
   dashed()

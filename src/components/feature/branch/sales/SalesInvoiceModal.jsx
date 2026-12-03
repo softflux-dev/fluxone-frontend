@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { formatMoneyExact } from '@/lib/currency'
 import { formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
-import { invoiceAmounts } from '@/components/feature/branch/sales/salesTableUtils'
+import { invoiceAmounts, invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 
 const num = (v) => {
   const n = parseFloat(v)
@@ -80,8 +80,8 @@ export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onC
   const tax1 = num(amounts?.tax)
   const rounding = num(amounts?.rounding)
   const finalTotal = num(amounts?.final)
-  const paid = num(sale?.paidAmount ?? finalTotal)
-  const isPaid = sale?.status === 'completed' || paid >= finalTotal
+  const paid = num(sale?.paidAmount ?? sale?.paid_amount ?? finalTotal)
+  const paymentStatus = invoiceStatus(sale)
   const activePolicies = (Array.isArray(policies) ? policies : []).filter(
     (p) => p.is_active !== false,
   )
@@ -213,15 +213,15 @@ export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onC
 
               <div className="flex items-center justify-between text-[12px]">
                 <span className="text-slate-800">Payment Status</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-900">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${paymentStatus.className}`}
+                >
                   <span
-                    className={`flex size-4 items-center justify-center rounded-full text-white ${
-                      isPaid ? 'bg-slate-600' : 'bg-slate-400'
-                    }`}
+                    className={`flex size-4 items-center justify-center rounded-full text-white ${paymentStatus.iconClassName}`}
                   >
                     <Check className="size-3" strokeWidth={3} />
                   </span>
-                  {isPaid ? 'Paid' : 'Pending'}
+                  {paymentStatus.label}
                 </span>
               </div>
 
