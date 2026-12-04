@@ -233,19 +233,18 @@ export function BranchFormDialog({
                         type="email"
                         placeholder="e.g. bm.wah@softwareflux.com"
                         value={formData.managerEmail}
-                        disabled={Boolean(editingBranch)}
                         onChange={(e) => {
-                          if (editingBranch) return
                           setFormData({ ...formData, managerEmail: e.target.value })
                           clearField('managerEmail')
                         }}
                         aria-invalid={Boolean(fieldErrors.managerEmail)}
-                        className={
-                          editingBranch
-                            ? 'bg-slate-50 text-slate-600 text-xs'
-                            : fieldErrorClass(fieldErrors.managerEmail)
-                        }
+                        className={fieldErrorClass(fieldErrors.managerEmail)}
                       />
+                      {editingBranch ? (
+                        <p className="text-[11px] text-slate-500">
+                          Changing this updates the manager's login. Password stays the same; they are emailed at both addresses.
+                        </p>
+                      ) : null}
                       <FieldError message={fieldErrors.managerEmail} />
                     </div>
 
