@@ -1,9 +1,9 @@
-import { FileText, Printer, RotateCcw, CalendarDays } from 'lucide-react'
+import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDataShell'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
-import { Button } from '@/components/ui/button'
+import { ActionIconButton } from '@/components/shared/ActionIconButton'
 import {
   Table,
   TableHeader,
@@ -30,15 +30,15 @@ import {
   splitReturnAndChange,
 } from './salesTableUtils'
 
-// Purple Sale ID pill (SAL-INV-…)
+// Purple Sale ID 
+
 function SaleIdBadge({ sale }) {
   return (
-    <span className="inline-flex max-w-full items-center truncate rounded-md bg-purple-50 px-2 py-0.5 font-mono text-xs font-bold text-purple-800 select-all ring-1 ring-inset ring-purple-100">
+    <span className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
       {displaySaleRef(sale)}
     </span>
   )
 }
-
 // Item name (full, wraps up to 2 lines) + "N items". No icon.
 function SaleItemsCell({ sale }) {
   const items = soldLines(sale)
@@ -99,21 +99,6 @@ function PriceDisputeTag({ sale }) {
   )
 }
 
-function PrintButton({ sale, onPrint }) {
-  return (
-    <Button
-      type="button"
-      size="icon"
-      variant="ghost"
-      className="size-8 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-      title="Print invoice"
-      aria-label="Print invoice"
-      onClick={() => onPrint?.(sale)}
-    >
-      <Printer className="size-4" />
-    </Button>
-  )
-}
 
 function ReturnCell({ sale, money }) {
   const { refunded, returnAmount } = splitReturnAndChange(sale)
@@ -137,7 +122,7 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleMobileCard({ sale, index, money, onPrint }) {
+function SaleMobileCard({ sale, index, money, onView }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -199,7 +184,7 @@ function SaleMobileCard({ sale, index, money, onPrint }) {
       </div>
 
       <div className="mt-3 flex justify-end">
-        <PrintButton sale={sale} onPrint={onPrint} />
+        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
       </div>
     </DataCard>
   )
@@ -215,7 +200,7 @@ export function SalesTable({
   pageSize = 8,
   onPageChange,
   onPageSizeChange,
-  onPrint,
+  onView,
   filterFrom = '',
   filterTo = '',
   className,
@@ -260,7 +245,7 @@ export function SalesTable({
               sale={sale}
               index={rowOffset + i + 1}
               money={money}
-              onPrint={onPrint}
+              onView={onView}
             />
           ))}
           desktop={
@@ -272,7 +257,7 @@ export function SalesTable({
                   <TableHead rowSpan={2} className="w-[13rem] align-middle">Sale Items</TableHead>
                   <TableGroupHead colSpan={6}>Amount</TableGroupHead>
                   <TableHead rowSpan={2} className="w-[12rem] align-middle">Status</TableHead>
-                  <TableHead rowSpan={2} className="w-[4rem] align-middle">Print</TableHead>
+                  <TableHead rowSpan={2} className="w-[4rem] align-middle">Actions</TableHead>
                 </TableRow>
                 <TableRow>
                   <TableSubHead className="w-[6.5rem]">Tax</TableSubHead>
@@ -344,7 +329,7 @@ export function SalesTable({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <PrintButton sale={sale} onPrint={onPrint} />
+                        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
                       </TableCell>
                     </TableRow>
                   )

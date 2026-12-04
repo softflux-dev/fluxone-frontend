@@ -93,9 +93,13 @@ export function NotificationBell({ className }) {
       await markNotificationRead(n.id)
     }
     setOpen(false)
-    // Dynamic redirect — linkPath drives destination (future notification types)
-    const target = n.linkPath || notificationsPath
-    navigate(target)
+    // Restrict approval-flow redirection to Inventory Manager only
+    const isApprovalLink = n.linkPath?.includes('pricing-approvals')
+    const canOpen = !(isApprovalLink && role !== ROLES.INVENTORY_MANAGER)
+    if (canOpen) {
+      const target = n.linkPath || notificationsPath
+      navigate(target)
+    }
     void refresh()
   }
 

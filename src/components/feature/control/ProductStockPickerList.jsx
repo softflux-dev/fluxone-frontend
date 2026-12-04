@@ -2,14 +2,17 @@ import { Package } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { ProductImageCell } from '@/components/feature/products/ProductStatusToggle'
-import { WholeNumberInput } from '@/components/shared/WholeNumberInput'
+import { WholeNumberInput, QuantityInput } from '@/components/shared/WholeNumberInput'
+import { MAX_QUANTITY } from '@/lib/constants'
 import { money, PRODUCT_TYPES } from '@/lib/products/mapProduct'
 import { cn } from '@/lib/utils'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 
+
 function productLabel(product) {
   return product.productName || product.name || 'Item'
 }
+const stockOf = (p) => Number(p.quantity ?? p.stock ?? p.availableStock ?? 0)
 
 // One-line row: Select · Image · Name · Purchase · Selling · Qty
 export function ProductStockPickerList({
@@ -20,8 +23,10 @@ export function ProductStockPickerList({
   bundleInfo = {},
   loading = false,
   className,
+  mode = 'stock-in', 
 }) {
   const list = Array.isArray(products) ? products : []
+  const isAdjustment = mode === 'adjustment'
 
   if (loading) {
     return <TableRowsSkeleton rows={4} className={className} />
@@ -67,45 +72,54 @@ export function ProductStockPickerList({
               <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900" title={name}>
                 {name}
               </p>
+          
+             {/* NEW: stock badge (just for adjustment mode ) */}
+              {isAdjustment ? (
+                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                  Stock: <b className="text-slate-900">{stockOf(product)}</b>
+                </span>
+              ) : null}
 
-              {checked ? (
-                <div className="flex shrink-0 items-end gap-2">
-                  <div className="w-[4.5rem] space-y-0.5">
-                    <Label className="text-[10px] text-slate-400">Purchase</Label>
-                    <WholeNumberInput
-                      value={line.purchasePrice ?? ''}
-                      placeholder={money(product.purchasePrice)}
-                      className="h-8 w-full"
-                      onChange={(e) =>
-                        onLineChange?.(product.id, { purchasePrice: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="w-[4.5rem] space-y-0.5">
-                    <Label className="text-[10px] text-slate-400">Selling</Label>
-                    <WholeNumberInput
-                      value={line.sellingPrice ?? ''}
-                      placeholder={money(product.sellingPrice)}
-                      className="h-8 w-full"
-                      onChange={(e) =>
-                        onLineChange?.(product.id, { sellingPrice: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="w-14 space-y-0.5">
-                    <Label className="text-[10px] text-slate-400">Qty</Label>
-                    <WholeNumberInput
+                          {checked ? (
+                isAdjustment ? null : (
+                  <div className="flex shrink-0 items-end gap-2">
+                    <div className="w-[4.5rem] space-y-0.5">
+                      <Label className="text-[10px] text-slate-400">Purchase</Label>
+                      <WholeNumberInput
+                        value={line.purchasePrice ?? ''}
+                        placeholder={money(product.purchasePrice)}
+                        className="h-8 w-full"
+                        onChange={(e) =>
+                          onLineChange?.(product.id, { purchasePrice: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="w-[4.5rem] space-y-0.5">
+                      <Label className="text-[10px] text-slate-400">Selling</Label>
+                      <WholeNumberInput
+                        value={line.sellingPrice ?? ''}
+                        placeholder={money(product.sellingPrice)}
+                        className="h-8 w-full"
+                        onChange={(e) =>
+                          onLineChange?.(product.id, { sellingPrice: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="w-14 space-y-0.5">
+                      <Label className="text-[10px] text-slate-400">Qty</Label>
+                     <QuantityInput
                       min={1}
-                      max={isBundle && info ? info.max : undefined}
+                      max={isBundle && info ? Math.min(info.max, MAX_QUANTITY) : MAX_QUANTITY}
                       value={line.quantity ?? '1'}
                       className="h-8 w-full"
                       onChange={(e) => onLineChange?.(product.id, { quantity: e.target.value })}
                     />
+                    </div>
                   </div>
-                </div>
+                )
               ) : null}
-
-              {checked && isBundle ? (
+              
+             {checked && isBundle && !isAdjustment ? (
                 <div className="w-full rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
                   {info ? (
                     <>
@@ -139,8 +153,9 @@ export function ProductStockPickerList({
       <p className="flex items-center gap-1.5 text-xs text-slate-500">
         <Package className="size-3.5 shrink-0" />
         {/* Bundles assemble on Stock In — component qty is deducted server-side */}
-        Choose individual items, bundles, or variant SKUs. Bundle stock-in deducts recipe
-        components. Previous prices show as placeholders.
+         {isAdjustment
+    ? 'Select items and enter the quantity to adjust. Stock shows the current quantity.'
+    : 'Choose individual items, bundles, or variant SKUs. Bundle stock-in deducts recipe components. Previous prices show as placeholders.'}
       </p>
     </div>
   )

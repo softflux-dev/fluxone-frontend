@@ -1,7 +1,9 @@
 import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
-import { formatClockTime, formatDateTimeInline } from '@/lib/formatDateTime'
+import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
+import { invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
+import JsBarcode from 'jsbarcode'
 
 function safeFilename(value, fallback = 'download') {
   const base = String(value || fallback)
@@ -514,6 +516,301 @@ export function downloadBranchDashboardPdf({
   )
 
   const filename = `${safeFilename(`${company}_${branch}_Report_${reportFrom === reportTo ? reportFrom : `${reportFrom}_to_${reportTo}`}`)}.pdf`
+  doc.save(filename)
+  return { filename }
+}
+
+/** Generate a Code128 barcode as a PNG data URL for the given value. */
+async function generateBarcodeDataUrl(value) {
+  const canvas = document.createElement('canvas')
+  try {
+    JsBarcode(canvas, String(value), {
+      format: 'CODE128',
+      width: 2,
+      height: 45,
+      displayValue: true,
+      fontSize: 10,
+      textMargin: 2,
+      background: '#ffffff',
+      lineColor: '#000000',
+      margin: 10,
+    })
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
+  }
+}
+
+function moneyNum(value) {
+  const n = parseFloat(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+// Narrow receipt layout (80 mm) matching the approved design.
+export async function downloadSalesReceiptPdf(sale, company = {}, policies = []) {
+  if (!sale) throw new Error('Sale is missing')
+  const currency = normalizeCurrency(sale.currency || DEFAULT_CURRENCY)
+  const money0 = (amount) => formatMoney(amount, currency)
+
+  const items = Array.isArray(sale.items) ? sale.items : []
+  const amounts = sale.invoiceAmounts
+    ? sale.invoiceAmounts
+    : {
+        subtotal: moneyNum(sale.subtotal ?? 0),
+        tax: moneyNum(sale.taxAmount ?? 0),
+        discount: moneyNum(sale.discountAmount ?? 0),
+        final: moneyNum(sale.finalAmount ?? 0),
+        rounding: 0,
+      }
+
+  // Actual Amount = items before discount. Sub Total = Actual - Discount.
+  const linesTotal = items.reduce(
+    (sum, i) => sum + (moneyNum(i.lineTotal ?? i.line_total) || 0),
+    0,
+  )
+  const discount = moneyNum(amounts.discount)
+  const actualAmount = linesTotal || moneyNum(amounts.subtotal) + discount
+  const subTotal = actualAmount - discount
+  const tax1 = moneyNum(amounts.tax)
+  const tax2 = 0
+  const rounding = moneyNum(amounts.rounding)
+  const finalTotal = moneyNum(amounts.final)
+  const paid = moneyNum(sale.paidAmount ?? sale.paid_amount ?? finalTotal)
+  const paymentStatus = invoiceStatus(sale)
+
+  const W = 80
+  const H = 297
+  const margin = 6
+  const R = W - margin
+  const cx = W / 2
+  const doc = new jsPDF({ unit: 'mm', format: [W, H] })
+  let y = 10
+
+  const need = (h) => {
+    if (y + h > H - 8) {
+      doc.addPage([W, H])
+      y = 10
+    }
+  }
+  const dashed = () => {
+    need(4)
+    doc.setDrawColor(150)
+    doc.setLineWidth(0.2)
+    doc.setLineDashPattern([1, 1], 0)
+    doc.line(margin, y, R, y)
+    doc.setLineDashPattern([], 0)
+    y += 4
+  }
+  const row = (label, value, { bold = false, size = 8.5, gap = 4.6 } = {}) => {
+    need(gap)
+    doc.setFont('helvetica', bold ? 'bold' : 'normal')
+    doc.setFontSize(size)
+    doc.setTextColor(0)
+    doc.text(String(label), margin, y)
+    doc.text(String(value), R, y, { align: 'right' })
+    y += gap
+  }
+
+  // ---- Logo ----
+  const logo = await imageUrlToPngDataUrl(company.logoUrl || null)
+  if (logo) {
+    const box = { w: 26, h: 24 }
+    const ratio = logo.width / logo.height
+    let w = box.w
+    let h = w / ratio
+    if (h > box.h) {
+      h = box.h
+      w = h * ratio
+    }
+    doc.addImage(logo.dataUrl, 'PNG', cx - w / 2, y, w, h)
+    y += h + 4
+  }
+
+  // ---- Header ----
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(14)
+  doc.setTextColor(0)
+  doc.text(company.name || 'Company', cx, y, { align: 'center' })
+  y += 5
+  if (company.contactPhone) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8)
+    doc.setTextColor(110)
+    doc.text(`Tel:${company.contactPhone}`, cx, y, { align: 'center' })
+    y += 6
+  } else {
+    y += 2
+  }
+  doc.setTextColor(0)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text('Cash Receipt', cx, y, { align: 'center' })
+  y += 4
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
+  doc.setTextColor(110)
+  doc.text('******', cx, y, { align: 'center' })
+  doc.setTextColor(0)
+  y += 7
+
+  // ---- Meta ----
+  const parts = formatDateTimeParts(sale.soldAt)
+  row('# Transaction', sale.saleNumber || '—')
+  row('Date', formatDateTimeInline(sale.soldAt) || parts.date)
+  row('Time', parts.time)
+  row('Cashier', sale.cashierName || '—')
+  y += 1
+  dashed()
+
+  // ---- Items ----
+  const qtyX = R - 28
+  row('Item', '', { bold: true, size: 9 })
+  y -= 4.6
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(9)
+  doc.text('Qty', qtyX, y, { align: 'center' })
+  doc.text('Amount', R, y, { align: 'right' })
+  y += 4.6
+  dashed()
+
+  for (const item of items) {
+    const itemName = item.name || 'Item'
+    const variant = item.variant || item.variantLabel || item.variant_label || ''
+    const nameLines = doc.splitTextToSize(itemName, qtyX - margin - 8)
+    const h = nameLines.length * 4 + (variant ? 4 : 0) + 2
+    need(h)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(0)
+    doc.text(nameLines, margin, y)
+    doc.text(String(Number(item.quantity || 0)), qtyX, y, { align: 'center' })
+    doc.text(money0(item.lineTotal ?? item.line_total ?? 0), R, y, { align: 'right' })
+    y += nameLines.length * 4
+    if (variant) {
+      doc.setFontSize(7.5)
+      doc.setTextColor(110)
+      doc.text(`(${variant})`, margin, y)
+      doc.setTextColor(0)
+      y += 4
+    }
+    y += 2
+  }
+  dashed()
+
+  // ---- Totals ----
+  row('Actual Amount', money0(actualAmount))
+  row('Discount', money0(discount))
+  row('Sub Total', money0(subTotal))
+  row('Tax 1', money0(tax1))
+  row('Tax 2', money0(tax2))
+  row('Rounding', money0(rounding))
+  y += 1
+
+  // Total band
+  need(10)
+  doc.setFillColor(230, 230, 230)
+  doc.rect(margin, y - 4.5, R - margin, 8, 'F')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(10.5)
+  doc.setTextColor(0)
+  doc.text('Total', margin + 2, y + 0.8)
+  doc.text(money0(finalTotal), R - 2, y + 0.8, { align: 'right' })
+  y += 9
+
+  // ---- Payment ----
+  row('Payment', '', { bold: true, size: 9.5, gap: 5 })
+  row('Cash', money0(paid), { gap: 5 })
+  dashed()
+
+  // Payment status pill
+  need(9)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.text('Payment Status', margin, y + 1)
+  doc.setFont('helvetica', 'bold')
+  const pillW = Math.max(20, doc.getTextWidth(paymentStatus.label) + 6)
+  doc.setFillColor(...paymentStatus.backgroundColor)
+  doc.roundedRect(R - pillW, y - 3.2, pillW, 6.4, 3.2, 3.2, 'F')
+  doc.setFontSize(8.5)
+  doc.setTextColor(...paymentStatus.textColor)
+  doc.text(paymentStatus.label, R - pillW / 2, y + 1, { align: 'center' })
+  doc.setTextColor(0)
+  y += 8
+  dashed()
+
+  // ---- Policies ----
+  const activePolicies = Array.isArray(policies)
+    ? policies.filter((p) => p.is_active !== false)
+    : []
+  if (activePolicies.length > 0) {
+    need(8)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.text('POLICIES', margin, y)
+    y += 5
+    for (const policy of activePolicies) {
+      const body = doc.splitTextToSize(String(policy.detail || ''), R - margin)
+      need(5 + body.length * 3.4)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(0)
+      doc.text(String(policy.name || ''), margin, y)
+      y += 4
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7.5)
+      doc.setTextColor(100)
+      doc.text(body, margin, y)
+      doc.setTextColor(0)
+      y += body.length * 3.4 + 2
+    }
+    y += 2
+  }
+
+  // ---- Thank you ----
+  need(14)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12)
+  doc.setTextColor(0)
+  doc.text('THANK YOU!', cx, y, { align: 'center' })
+  y += 5
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(100)
+  doc.text('For your purchase and trust.', cx, y, { align: 'center' })
+  doc.setTextColor(0)
+  y += 5
+
+  // ---- Barcode ----
+  const barcodeValue = sale.saleNumber || sale.id || ''
+  if (barcodeValue) {
+    const barcodeDataUrl = await generateBarcodeDataUrl(barcodeValue)
+    if (barcodeDataUrl) {
+      const props = doc.getImageProperties(barcodeDataUrl)
+      const ratio = props.width / props.height
+      let imgW = 46
+      let imgH = imgW / ratio
+      if (imgH > 16) {
+        imgH = 16
+        imgW = imgH * ratio
+      }
+      need(imgH + 12)
+      doc.addImage(barcodeDataUrl, 'PNG', cx - imgW / 2, y, imgW, imgH)
+      y += imgH + 4
+    }
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.5)
+    doc.text(`Receipt No: ${barcodeValue}`, cx, y, { align: 'center' })
+    y += 4.5
+    doc.setFontSize(7.5)
+    doc.setTextColor(130)
+    const kind = sale.type || sale.saleType || (sale.refunded ? 'Refund' : 'Sale')
+    doc.text(`Type: ${String(kind).replace(/^./, (c) => c.toUpperCase())}`, cx, y, {
+      align: 'center',
+    })
+    doc.setTextColor(0)
+  }
+
+  const filename = `receipt-${safeFilename(sale.saleNumber || 'sale')}.pdf`
   doc.save(filename)
   return { filename }
 }
