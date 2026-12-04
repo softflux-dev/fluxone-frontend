@@ -10,6 +10,8 @@ import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { cn } from '@/lib/utils'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { useNotificationsInbox } from '@/hooks/shared/useNotifications'
+import { useAuthSession } from '@/hooks/shared/useAuthSession'
+import { ROLES } from '@/lib/constants'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
@@ -22,6 +24,7 @@ const OUTLINE_DARK =
 // Full notification inbox — mark as read only (no wipe / delete from inbox)
 export function NotificationsPage() {
   const navigate = useNavigate()
+  const { role } = useAuthSession()
   const [filter, setFilter] = useState('all') // all | unread
   const [sortOrder, setSortOrder] = useState('newest') // newest | oldest
   const [fromDate, setFromDate] = useState('')
@@ -95,7 +98,9 @@ const isLast = page * pageSize >= total
 
   const openItem = async (n) => {
     if (!n.isRead) await handleMarkRead(n.id)
-    if (n.linkPath) navigate(n.linkPath)
+    const isApprovalLink = n.linkPath?.includes('pricing-approvals')
+    const canOpen = !(isApprovalLink && role !== ROLES.INVENTORY_MANAGER)
+    if (n.linkPath && canOpen) navigate(n.linkPath)
   }
 
   return (
@@ -257,7 +262,7 @@ const isLast = page * pageSize >= total
                             timeClassName="text-[11px] text-slate-500 dark:text-slate-400"
                           />
 
-                          {n.linkPath ? (
+                          {n.linkPath && !(n.linkPath.includes('pricing-approvals') && role !== ROLES.INVENTORY_MANAGER) ? (
                             <span className="mt-1 block text-xs font-medium text-[#8E238F] underline-offset-2 hover:underline dark:text-purple-300">
                               Click to open
                             </span>
