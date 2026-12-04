@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Check, TagIcon, X } from 'lucide-react'
+import { ArrowRight, Check, ListChecks, TagIcon, X } from 'lucide-react'
 import {
   ProductImageCell,
   ProductTypePill,
@@ -38,12 +38,27 @@ import { formatDateTime } from '@/lib/formatDateTime'
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { toastError, toastSuccess } from '@/lib/toast'
 
+const ALL_STATUS = 'all'
+
 const STATUS_OPTIONS = [
+  { id: ALL_STATUS, label: 'All Status' },
   { id: 'pending', label: 'Pending' },
   { id: 'approved', label: 'Approved' },
   { id: 'rejected', label: 'Rejected' },
   { id: 'superseded', label: 'Overridden' },
 ]
+
+// Real statuses (everything except "All Status") — used when "All Status" is selected
+const REAL_STATUSES = STATUS_OPTIONS.filter((s) => s.id !== ALL_STATUS).map((s) => s.id)
+
+const STATUS_LABELS = Object.fromEntries(STATUS_OPTIONS.map((s) => [s.id, s.label]))
+
+const STATUS_STYLES = {
+  pending: 'border-amber-200 bg-amber-50 text-amber-700',
+  approved: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  rejected: 'border-red-200 bg-red-50 text-red-700',
+  superseded: 'border-slate-200 bg-slate-100 text-slate-600',
+}
 
 const INITIAL_FILTERS = {
   q: '',
@@ -54,7 +69,7 @@ const INITIAL_FILTERS = {
   productId: '',
   variantTypeId: '',
   variantValueId: '',
-  status: 'pending',
+  status: ALL_STATUS,
 }
 
 function productDisplayName(row) {
@@ -63,6 +78,77 @@ function productDisplayName(row) {
 
 function changedByRoleLabel(row) {
   return row.changedByDesignation || row.changedByRole || row.deviceId || '—'
+}
+
+function StatusPill({ status }) {
+  const label = STATUS_LABELS[status] || status || '—'
+  const style = STATUS_STYLES[status] || 'border-slate-200 bg-slate-100 text-slate-600'
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style}`}
+    >
+      {label}
+    </span>
+  )
+}
+
+function PriceChangeDisplay({ oldPrice, newPrice, changeCount, format }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs leading-none">
+        <span className="inline-flex items-center gap-1 text-slate-500">
+          <span>Previous:</span>
+          <span className="line-through">{format(oldPrice)}</span>
+        </span>
+        <ArrowRight className="size-3 shrink-0 text-slate-400" />
+        <span className="inline-flex items-center gap-1 text-slate-500">
+          <span>New:</span>
+          <span className="text-sm font-bold text-slate-900">{format(newPrice)}</span>
+        </span>
+      </div>
+
+      {changeCount > 1 && (
+        <Badge
+          variant="warning"
+          className="!px-1.5 !py-0.5 !text-[10px] !font-medium !leading-none"
+        >
+          {changeCount} changes combined
+        </Badge>
+      )}
+    </div>
+  )
+}
+
+// Per-row Reject (cross) / Approve (check) icon buttons. They open the same confirm dialog as the bulk buttons.
+function PricingRowActions({ row, name, disabled, onApprove, onReject }) {
+  return (
+    <div className="flex items-center justify-center gap-1">
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        className="size-8 cursor-pointer text-red-600 hover:bg-red-50 hover:text-red-700"
+        title="Reject price change"
+        aria-label={`Reject price change for ${name}`}
+        disabled={disabled}
+        onClick={() => onReject?.(row)}
+      >
+        <X className="size-4" />
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        className="size-8 cursor-pointer text-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
+        title="Approve price change"
+        aria-label={`Approve price change for ${name}`}
+        disabled={disabled}
+        onClick={() => onApprove?.(row)}
+      >
+        <Check className="size-4" />
+      </Button>
+    </div>
+  )
 }
 
 // IM reviews Local Admin (POS) price changes: product, old -> new price, units sold in the window.
@@ -81,7 +167,9 @@ export function PricingApprovalsPage() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(() => new Set())
+  const [bulkMode, setBulkMode] = useState(false) // checkboxes + top Approve/Reject only show in bulk mode
   const [confirm, setConfirm] = useState(null) // 'approve' | 'reject'
+  const [target, setTarget] = useState(null) // null = bulk (selected rows) | [id] = single row
   const [mutating, setMutating] = useState(false)
 
   const categories = useMemo(
@@ -96,8 +184,7 @@ export function PricingApprovalsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const res = await apiClient.get(endpoints.pricingApprovals.list, {
-      status: filters.status || 'pending',
+    const params = {
       q: filters.q || undefined,
       from: filters.from || undefined,
       to: filters.to || undefined,
@@ -106,12 +193,33 @@ export function PricingApprovalsPage() {
       productId: filters.productId || undefined,
       variantTypeId: filters.variantTypeId || undefined,
       variantValueId: filters.variantValueId || undefined,
-    })
-    if (res.success && Array.isArray(res.data?.items)) {
-      setItems(res.data.items)
+    }
+    const isAll = !filters.status || filters.status === ALL_STATUS
+    const statuses = isAll ? REAL_STATUSES : [filters.status]
+
+    const results = await Promise.all(
+      statuses.map((status) =>
+        apiClient.get(endpoints.pricingApprovals.list, { status, ...params }),
+      ),
+    )
+    const okCount = results.filter((r) => r.success && Array.isArray(r.data?.items)).length
+
+    if (okCount > 0) {
+      const merged = results.flatMap((res, idx) =>
+        res.success && Array.isArray(res.data?.items)
+          ? res.data.items.map((it) => ({ ...it, status: it.status || statuses[idx] }))
+          : [],
+      )
+      if (statuses.length > 1) {
+        merged.sort(
+          (a, b) => (new Date(b.changedAt).getTime() || 0) - (new Date(a.changedAt).getTime() || 0),
+        )
+      }
+      setItems(merged)
+      if (okCount < results.length) toastError('Some price approvals could not be loaded')
     } else {
       setItems([])
-      toastError(res.error || 'Failed to load price approvals')
+      toastError(results[0]?.error || 'Failed to load price approvals')
     }
     setSelected(new Set())
     setLoading(false)
@@ -125,13 +233,19 @@ export function PricingApprovalsPage() {
   const paging = useClientPagination(items)
 
   const isPending = filters.status === 'pending'
-  const showSelection = isPending && canResolve
-  const allSelected = items.length > 0 && selected.size === items.length
-  const someSelected = selected.size > 0 && selected.size < items.length
+
+  // Only pending rows can be approved / rejected
+  const pendingItems = useMemo(() => items.filter((i) => i.status === 'pending'), [items])
+  const canBulk = canResolve && pendingItems.length > 0
+  const showSelection = bulkMode && canBulk
+  const showActionColumn = canResolve && pendingItems.length > 0
+
+  const allSelected = pendingItems.length > 0 && selected.size === pendingItems.length
+  const someSelected = selected.size > 0 && selected.size < pendingItems.length
 
   const selectedItems = useMemo(
-    () => items.filter((i) => selected.has(i.id)),
-    [items, selected],
+    () => pendingItems.filter((i) => selected.has(i.id)),
+    [pendingItems, selected],
   )
   const totals = useMemo(
     () => ({
@@ -139,6 +253,16 @@ export function PricingApprovalsPage() {
       sales: selectedItems.reduce((n, i) => n + Number(i.salesCount || 0), 0),
     }),
     [selectedItems],
+  )
+
+  // Rows the confirm dialog / resolve() act on: the clicked row, or the bulk selection.
+  const targetItems = useMemo(
+    () => (target ? items.filter((i) => target.includes(i.id)) : selectedItems),
+    [target, items, selectedItems],
+  )
+  const targetUnits = useMemo(
+    () => targetItems.reduce((n, i) => n + Number(i.unitsSold || 0), 0),
+    [targetItems],
   )
 
   function toggle(id) {
@@ -151,7 +275,7 @@ export function PricingApprovalsPage() {
   }
 
   function handleSelectAll(checked) {
-    setSelected(checked ? new Set(items.map((i) => i.id)) : new Set())
+    setSelected(checked ? new Set(pendingItems.map((i) => i.id)) : new Set())
   }
 
   function handleResetFilters() {
@@ -159,25 +283,48 @@ export function PricingApprovalsPage() {
     setFilters(INITIAL_FILTERS)
   }
 
+  function startBulk() {
+    setSelected(new Set())
+    setBulkMode(true)
+  }
+
+  function cancelBulk() {
+    setSelected(new Set())
+    setBulkMode(false)
+  }
+
+  // row omitted = bulk action on the selected rows; row passed = action on that single row
+  function openConfirm(action, row) {
+    setTarget(row ? [row.id] : null)
+    setConfirm(action)
+  }
+
+  function closeConfirm() {
+    setConfirm(null)
+    setTarget(null)
+  }
+
   async function resolve() {
     const action = confirm
+    const wasBulk = !target
     setMutating(true)
     const res = await apiClient.post(endpoints.pricingApprovals.resolve, {
       action,
-      ids: selectedItems.map((i) => i.id),
+      ids: targetItems.map((i) => i.id),
     })
     setMutating(false)
     if (!res.success) {
       toastError(res.error || 'Could not update prices')
       return
     }
-    const count = res.data?.count ?? selectedItems.length
+    const count = res.data?.count ?? targetItems.length
     toastSuccess(
       action === 'approve'
         ? `${count} price(s) approved`
         : `${count} price(s) rejected and reverted`,
     )
-    setConfirm(null)
+    closeConfirm()
+    if (wasBulk) setBulkMode(false)
     load()
   }
 
@@ -188,37 +335,48 @@ export function PricingApprovalsPage() {
         if (el) el.indeterminate = someSelected
       }}
       onChange={(e) => handleSelectAll(e.target.checked)}
-      aria-label="Select all"
+      aria-label="Select all pending"
     />
   )
 
-  const bulkActions = showSelection ? (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-slate-500">
-        {selected.size
-          ? `${selected.size} selected · ${totals.units} unit(s) in ${totals.sales} sale(s)`
-          : 'Select items to approve or reject'}
-      </span>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!selected.size || mutating}
-        onClick={() => setConfirm('reject')}
-      >
-        <X className="size-4" />
-        Reject
+  let bulkActions = null
+  if (canBulk) {
+    bulkActions = showSelection ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-slate-500">
+          {selected.size
+            ? `${selected.size} selected · ${totals.units} unit(s) in ${totals.sales} sale(s)`
+            : 'Select items to approve or reject'}
+        </span>
+        <Button size="sm" variant="ghost" disabled={mutating} onClick={cancelBulk}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!selected.size || mutating}
+          onClick={() => openConfirm('reject')}
+        >
+          <X className="size-4" />
+          Reject
+        </Button>
+        <Button
+          size="sm"
+          variant="brand"
+          disabled={!selected.size || mutating}
+          onClick={() => openConfirm('approve')}
+        >
+          <Check className="size-4" />
+          Approve
+        </Button>
+      </div>
+    ) : (
+      <Button size="sm" variant="outline" onClick={startBulk}>
+        <ListChecks className="size-4" />
+        Bulk action
       </Button>
-      <Button
-        size="sm"
-        variant="brand"
-        disabled={!selected.size || mutating}
-        onClick={() => setConfirm('approve')}
-      >
-        <Check className="size-4" />
-        Approve
-      </Button>
-    </div>
-  ) : null
+    )
+  }
 
   return (
     <div className="space-y-6 pb-8">
@@ -280,19 +438,22 @@ export function PricingApprovalsPage() {
                 {showSelection && (
                   <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2">
                     {selectAllCheckbox}
-                    <span className="text-xs text-slate-500">Select all ({items.length})</span>
+                    <span className="text-xs text-slate-500">
+                      Select all pending ({pendingItems.length})
+                    </span>
                   </div>
                 )}
                 {paging.slice.map((row) => {
                   const fullName = productDisplayName(row)
                   const code = displayItemCode({ ...row, id: row.productId })
+                  const rowPending = row.status === 'pending'
                   return (
                     <article
                       key={row.id}
                       className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                     >
                       <div className="flex items-start gap-3">
-                        {showSelection && (
+                        {showSelection && rowPending && (
                           <Checkbox
                             className="mt-1"
                             checked={selected.has(row.id)}
@@ -313,29 +474,18 @@ export function PricingApprovalsPage() {
                               className="text-sm font-semibold text-slate-900"
                             />
                             <p className="font-mono text-[11px] text-slate-400">{code}</p>
-                            {row.productType ? (
-                              <ProductTypePill type={row.productType} className="mt-1" />
-                            ) : null}
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {row.productType ? <ProductTypePill type={row.productType} /> : null}
+                              <StatusPill status={row.status} />
+                            </div>
                           </div>
 
-                          <div className="text-xs">
-                            <span className="text-slate-500">Previous: </span>
-                            <span className="text-slate-500 line-through">
-                              {format(row.oldPrice)}
-                            </span>
-                            <ArrowRight className="mx-1 inline size-3 text-slate-400" />
-                            <span className="text-slate-500">New: </span>
-                            <span className="font-bold text-slate-900">
-                              {format(row.newPrice)}
-                            </span>
-                            {row.changeCount > 1 && (
-                              <div className="mt-1">
-                                <Badge variant="warning">
-                                  {row.changeCount} changes combined
-                                </Badge>
-                              </div>
-                            )}
-                          </div>
+                          <PriceChangeDisplay
+                            oldPrice={row.oldPrice}
+                            newPrice={row.newPrice}
+                            changeCount={row.changeCount}
+                            format={format}
+                          />
 
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                             <div>
@@ -351,6 +501,31 @@ export function PricingApprovalsPage() {
                             {Number(row.unitsSold || 0)} unit(s) | {Number(row.salesCount || 0)}{' '}
                             sale(s)
                           </p>
+
+                          {canResolve && rowPending && (
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={mutating}
+                                onClick={() => openConfirm('reject', row)}
+                                aria-label={`Reject price change for ${fullName}`}
+                              >
+                                <X className="size-4" />
+                                Reject
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="brand"
+                                disabled={mutating}
+                                onClick={() => openConfirm('approve', row)}
+                                aria-label={`Approve price change for ${fullName}`}
+                              >
+                                <Check className="size-4" />
+                                Approve
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </article>
@@ -372,25 +547,34 @@ export function PricingApprovalsPage() {
                         <TableHead className="align-middle font-semibold">Product</TableHead>
                         <TableHead className="align-middle font-semibold">Price change</TableHead>
                         <TableHead className="align-middle font-semibold">Changed by</TableHead>
-                        <TableHead className="align-middle font-semibold">When</TableHead>
+                        <TableHead className="align-middle font-semibold">Date &amp; Time</TableHead>
                         <TableHead className="text-right align-middle font-semibold">
-                          Sold at new price
+                          Sold Units
                         </TableHead>
+                        <TableHead className="align-middle font-semibold">Status</TableHead>
+                        {showActionColumn && (
+                          <TableHead className="w-28 text-center align-middle font-semibold">
+                            Action
+                          </TableHead>
+                        )}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {paging.slice.map((row) => {
                         const fullName = productDisplayName(row)
                         const code = displayItemCode({ ...row, id: row.productId })
+                        const rowPending = row.status === 'pending'
                         return (
                           <TableRow key={row.id} className="hover:bg-slate-50">
                             {showSelection && (
                               <TableSelectCell>
-                                <Checkbox
-                                  checked={selected.has(row.id)}
-                                  onChange={() => toggle(row.id)}
-                                  aria-label={`Select ${fullName}`}
-                                />
+                                {rowPending ? (
+                                  <Checkbox
+                                    checked={selected.has(row.id)}
+                                    onChange={() => toggle(row.id)}
+                                    aria-label={`Select ${fullName}`}
+                                  />
+                                ) : null}
                               </TableSelectCell>
                             )}
                             <TableCell>
@@ -418,24 +602,12 @@ export function PricingApprovalsPage() {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
-                                <span className="text-xs text-slate-500">Previous:</span>
-                                <span className="text-slate-500 line-through">
-                                  {format(row.oldPrice)}
-                                </span>
-                                <ArrowRight className="size-3.5 text-slate-400" />
-                                <span className="text-xs text-slate-500">New:</span>
-                                <span className="text-base font-bold text-slate-900">
-                                  {format(row.newPrice)}
-                                </span>
-                              </div>
-                              {row.changeCount > 1 && (
-                                <div className="mt-1">
-                                  <Badge variant="warning">
-                                    {row.changeCount} changes combined
-                                  </Badge>
-                                </div>
-                              )}
+                              <PriceChangeDisplay
+                                oldPrice={row.oldPrice}
+                                newPrice={row.newPrice}
+                                changeCount={row.changeCount}
+                                format={format}
+                              />
                             </TableCell>
                             <TableCell>
                               <p className="font-medium text-slate-800">
@@ -455,6 +627,24 @@ export function PricingApprovalsPage() {
                                 {Number(row.salesCount || 0)} sale(s)
                               </span>
                             </TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              <StatusPill status={row.status} />
+                            </TableCell>
+                            {showActionColumn && (
+                              <TableCell className="text-center">
+                                {rowPending ? (
+                                  <PricingRowActions
+                                    row={row}
+                                    name={fullName}
+                                    disabled={mutating}
+                                    onApprove={(r) => openConfirm('approve', r)}
+                                    onReject={(r) => openConfirm('reject', r)}
+                                  />
+                                ) : (
+                                  <span className="text-slate-300">—</span>
+                                )}
+                              </TableCell>
+                            )}
                           </TableRow>
                         )
                       })}
@@ -478,13 +668,13 @@ export function PricingApprovalsPage() {
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={(open) => !open && closeConfirm()}
         variant={confirm === 'approve' ? 'success' : 'destructive'}
         title={confirm === 'approve' ? 'Approve POS prices?' : 'Reject POS prices?'}
         description={
           confirm === 'approve'
-            ? `${selected.size} price change(s) become the official price.`
-            : `${selected.size} price(s) go back to the previous price right away. ${totals.units} unit(s) already sold at the POS price stay on record and are tagged as price disputes.`
+            ? `${targetItems.length} price change(s) become the official price.`
+            : `${targetItems.length} price(s) go back to the previous price right away. ${targetUnits} unit(s) already sold at the POS price stay on record and are tagged as price disputes.`
         }
         confirmLabel={confirm === 'approve' ? 'Approve' : 'Reject'}
         onConfirm={resolve}
