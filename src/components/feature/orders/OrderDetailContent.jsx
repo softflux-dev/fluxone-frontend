@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
   Table,
   TableHeader,
@@ -17,6 +17,7 @@ import { OrderInvoicesSection } from '@/components/feature/orders/OrderInvoicesS
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { money } from '@/lib/products/mapProduct'
 import { OrderStatusBadge } from '@/components/feature/orders/OrderStatusBadge'
+
 
 // QA TC-ORDER-003A — rejected orders must show "Rejected" per line, not "Not received"
 function lineReceivedLabel(line, orderStatus) {
@@ -42,7 +43,35 @@ function lineReceivedClass(line, orderStatus) {
 function remainingOf(line) {
   return Math.max(0, Number(line.quantity) - Number(line.receivedQuantity || 0))
 }
+// Line still has stock to receive but user chose 0 / empty
+function isZeroReceive(line, draft) {
+  const remaining = remainingOf(line)
+  if (remaining <= 0) return false
+  const q = draft?.quantity ?? remaining
+  return q === '' || Number(q) === 0
+}
 
+function ReasonField({ lineId, value, showError, loading, onChange }) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={`reason-${lineId}`} className="text-xs text-slate-500">
+        Reason for not receiving *
+      </Label>
+      <Textarea
+        id={`reason-${lineId}`}
+        value={value || ''}
+        onChange={(e) => onChange?.(lineId, e.target.value)}
+        placeholder="e.g. Delivery not received, supplier delay, wrong item"
+        className="min-h-16"
+        maxLength={500}
+        disabled={loading}
+      />
+      {showError && !value?.trim() ? (
+        <p className="text-xs text-red-600">Reason is required when Receive now is 0</p>
+      ) : null}
+    </div>
+  )
+}
 function LineStatusPill({ line, orderStatus }) {
   return (
     <span
@@ -136,6 +165,8 @@ function ReceivalEditableTable({
   draftById = {},
   loading = false,
   onPatch,
+  onReasonChange,
+  showReasonErrors = false,
 }) {
   if (!lines.length) {
     return <p className="text-sm text-slate-500">No items in this company block.</p>
@@ -150,6 +181,8 @@ function ReceivalEditableTable({
           const draft = draftById[line.id]
           const receiveNow = draft?.quantity ?? (remaining > 0 ? remaining : 0)
           const editable = remaining > 0
+          
+          const zero = isZeroReceive(line, draft)
           return (
             <li
               key={line.id || line.productId}
@@ -195,6 +228,18 @@ function ReceivalEditableTable({
                   <span className="text-sm tabular-nums text-slate-500">0</span>
                 )}
               </div>
+               {zero ? (
+                <div className="mt-2">
+                  <ReasonField
+                    lineId={line.id}
+                    value={draft?.reason}
+                    showError={showReasonErrors}
+                    loading={loading}
+                    onChange={onReasonChange}
+                  />
+                </div>
+              ) : null}
+
               <div className="mt-2">
                 <LineStatusPill line={line} orderStatus={orderStatus} />
               </div>
@@ -222,8 +267,10 @@ function ReceivalEditableTable({
               const draft = draftById[line.id]
               const receiveNow = draft?.quantity ?? (remaining > 0 ? remaining : 0)
               const editable = remaining > 0
+              const zero = isZeroReceive(line, draft)
               return (
-                <TableRow key={line.id || line.productId}>
+                <Fragment key={line.id || line.productId}>
+                <TableRow>
                   <TableCell className="px-3 py-2.5">
                     <span className="font-medium text-slate-900">{line.name}</span>
                     <span className="mt-0.5 block font-mono text-[11px] text-slate-400">
@@ -263,11 +310,26 @@ function ReceivalEditableTable({
                   <TableCell className="px-2 py-2.5 text-right tabular-nums text-slate-600">
                     {money(line.lastPurchasePrice)}
                   </TableCell>
-                  <TableCell className="px-2 py-2.5 whitespace-nowrap">
-                    <LineStatusPill line={line} orderStatus={orderStatus} />
-                  </TableCell>
-                </TableRow>
-              )
+                   <TableCell className="px-2 py-2.5 whitespace-nowrap">
+      <LineStatusPill line={line} orderStatus={orderStatus} />
+    </TableCell>
+  </TableRow>
+
+  {zero ? (
+    <TableRow>
+      <TableCell colSpan={6} className="px-3 pb-3 pt-0">
+        <ReasonField
+          lineId={line.id}
+          value={draft?.reason}
+          showError={showReasonErrors}
+          loading={loading}
+          onChange={onReasonChange}
+        />
+      </TableCell>
+    </TableRow>
+  ) : null}
+  </Fragment>
+)
             })}
           </TableBody>
         </Table>
@@ -318,7 +380,7 @@ export function OrderDetailContent({
   const [invoiceBusy, setInvoiceBusy] = useState(false)
   const [draftById, setDraftById] = useState({})
   const [notes, setNotes] = useState('')
-
+ const [showReasonErrors, setShowReasonErrors] = useState(false)
   // Rebuild draft whenever server lines/remaining change (incl. force-refetch after race)
   const receivalSyncKey = useMemo(() => {
     if (!order?.id || !receivalEnabled) return ''
@@ -332,10 +394,12 @@ export function OrderDetailContent({
     if (!order || !receivalEnabled) {
       setDraftById({})
       setNotes('')
+      setShowReasonErrors(false)
       return
     }
     setDraftById(buildReceivalDraft(order))
     setNotes('')
+    setShowReasonErrors(false)
   }, [receivalSyncKey, order, receivalEnabled])
 
   const linesToReceive = useMemo(() => {
@@ -350,13 +414,50 @@ export function OrderDetailContent({
 
   const canSubmitReceival = linesToReceive.length > 0
 
-  function patchReceival(lineId, quantity) {
-    setDraftById((prev) => ({
-      ...prev,
-      [lineId]: { quantity },
-    }))
-  }
+function patchReceival(lineId, quantity) {
+  setDraftById((prev) => ({
+    ...prev,
+    [lineId]: {
+      ...prev[lineId],
+      quantity,
+      reason: Number(quantity) > 0 ? '' : prev[lineId]?.reason || '',
+    },
+  }))
+}
 
+function patchReason(lineId, reason) {
+  setDraftById((prev) => ({
+    ...prev,
+    [lineId]: { ...prev[lineId], reason },
+  }))
+}
+
+const missingReasonIds = useMemo(
+  () =>
+    (order?.lines || [])
+      .filter((l) => isZeroReceive(l, draftById[l.id]) && !draftById[l.id]?.reason?.trim())
+      .map((l) => l.id),
+  [order, draftById],
+)
+
+function handleRecordStockIn() {
+  if (missingReasonIds.length > 0) {
+    setShowReasonErrors(true)
+    return
+  }
+  const notReceived = (order.lines || [])
+    .filter((l) => isZeroReceive(l, draftById[l.id]))
+    .map((l) => ({
+      purchaseOrderItemId: l.id,
+      reason: draftById[l.id].reason.trim(),
+    }))
+
+  onSubmitReceival?.({
+    lines: linesToReceive,
+    notReceived: notReceived.length ? notReceived : undefined,
+    notes: notes.trim() || undefined,
+  })
+}
   if (!order) return null
 
   const lines = order.lines || []
@@ -480,11 +581,13 @@ export function OrderDetailContent({
             </div>
             {receivalEnabled ? (
               <ReceivalEditableTable
-                lines={company.lines || []}
+               lines={company.lines || []}
                 orderStatus={order.status}
                 draftById={draftById}
                 loading={loading}
                 onPatch={patchReceival}
+                onReasonChange={patchReason}
+                showReasonErrors={showReasonErrors}
               />
             ) : (
               <CompanyLinesTable lines={company.lines || []} orderStatus={order.status} />
@@ -514,12 +617,7 @@ export function OrderDetailContent({
               className="cursor-pointer"
               loading={loading}
               disabled={!canSubmitReceival || loading}
-              onClick={() =>
-                onSubmitReceival?.({
-                  lines: linesToReceive,
-                  notes: notes.trim() || undefined,
-                })
-              }
+            onClick={handleRecordStockIn}
             >
               Record Stock In
             </Button>
