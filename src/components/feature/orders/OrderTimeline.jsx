@@ -9,17 +9,49 @@ const EVENT_LABELS = {
   receival_recorded: 'Receival recorded (stock in)',
   completed: 'Marked complete (received)',
 }
+function NotReceivedList({ items }) {
+  if (!Array.isArray(items) || !items.length) return null
 
+  const totalUnits = items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)
+
+  return (
+    <div className="mt-2">
+      <p className="text-xs font-medium text-slate-700">
+        Not received: {items.length} {items.length === 1 ? 'item' : 'items'}
+        {totalUnits > 0 && ` (${totalUnits} ${totalUnits === 1 ? 'unit' : 'units'})`}
+      </p>
+      <ul className="mt-1 space-y-1.5">
+        {items.map((item, idx) => (
+          <li key={item.productId || item.id || idx} className="text-xs text-slate-600">
+            <p>
+              • {item.name || 'Item'}
+              {item.quantity != null &&
+                `: ${item.quantity} ${item.quantity === 1 ? 'unit' : 'units'} not received`}
+            </p>
+            {item.reason ? (
+              <p className="ml-3 text-slate-500">Reason: {item.reason}</p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 function eventSummary(event) {
   const payload = event?.payload || {}
   const parts = []
   if (event.eventType === 'rejected' && payload.rejectionNotes) {
     parts.push(payload.rejectionNotes)
   }
-  if (event.eventType === 'receival_recorded') {
-    if (payload.lineCount != null) parts.push(`${payload.lineCount} line(s)`)
-    if (payload.totalUnits != null) parts.push(`${payload.totalUnits} unit(s)`)
-    if (payload.notes) parts.push(payload.notes)
+if (event.eventType === 'receival_recorded') {
+  if (payload.lineCount != null) {
+    parts.push(`${payload.lineCount} ${payload.lineCount === 1 ? 'item' : 'items'}`)
+  }
+  if (payload.totalUnits != null) {
+    parts.push(`${payload.totalUnits} ${payload.totalUnits === 1 ? 'unit' : 'units'}`)
+  }
+  if (payload.notes) parts.push(payload.notes)
+  
   }
   if (event.eventType === 'edited_by_bm') {
     if (payload.action === 'cancelled') parts.push('Cancelled')
@@ -78,9 +110,12 @@ export function OrderTimeline({ events = [], className }) {
                 {event.actorName ? (
                   <p className="mt-0.5 text-xs text-slate-500">by {event.actorName}</p>
                 ) : null}
-                {summary ? (
-                  <p className="mt-1 text-xs text-slate-600">{summary}</p>
-                ) : null}
+               {summary ? (
+                <p className="mt-1 text-xs text-slate-600">{summary}</p>
+              ) : null}
+              {event.eventType === 'receival_recorded' ? (
+                <NotReceivedList items={event.payload?.notReceived} />
+              ) : null}
               </div>
             </li>
           )
