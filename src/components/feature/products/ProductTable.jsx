@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { Package, Printer, PackagePlus, Trash2 } from 'lucide-react'
 import { BarcodeCell } from '@/components/feature/products/BarcodeCell'
 import { priceOrDash, PricingColumns } from '@/components/feature/products/PricingColumns'
-import { ProductImageCell, ProductStatusToggle } from '@/components/feature/products/ProductStatusToggle'
+import { ProductImageCell, ProductStatusToggle, ProductTypePill } from '@/components/feature/products/ProductStatusToggle'
+import { ProfitCell, TaxCell } from '@/components/feature/products/TaxCell'
+import { getPricingBreakdown } from '@/lib/products/pricingBreakdown'
 import { PromotionColumns } from '@/components/feature/products/PromotionColumns'
 import { RowActionButtons } from '@/components/shared/ActionIconButton'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -39,6 +41,7 @@ import { BRAND } from '@/lib/constants'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import {
   FINAL_PRICE_FORMULA,
+  MARGIN_FORMULA,
   SELLING_PRICE_FORMULA,
   TAX_PCT_FORMULA,
 } from '@/lib/products/pricingFormulaCopy'
@@ -246,11 +249,11 @@ export function ProductTable({
                 <div className="flex items-start gap-3">
                   <Checkbox
                     className="mt-1"
-                  checked={!!isRowSelected?.(row.id)}
-onChange={() => onToggleRow?.(row.id)}
+                    checked={!!isRowSelected?.(row.id)}
+                    onChange={() => onToggleRow?.(row.id)}
                     aria-label={`Select ${row.name || 'product'}`}
                   />
-                  <ProductImageCell src={row.imageUrl} name={row.name} />
+                  <ProductImageCell src={row.imageUrl} name={row.name} type={row.type} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -260,7 +263,7 @@ onChange={() => onToggleRow?.(row.id)}
                           className="text-sm font-semibold text-slate-900"
                         />
                         <p className="font-mono text-[11px] text-slate-400">{displayItemCode(row)}</p>
-                        <p className="text-[11px] capitalize text-slate-400">{row.type}</p>
+                        <ProductTypePill type={row.type} className="mt-1" />
                       </div>
                       <ProductStatusToggle
                         status={row.status}
@@ -326,7 +329,7 @@ onChange={() => onToggleRow?.(row.id)}
             <TableScroll className="rounded-lg">
               <Table
                 scroll={false}
-                className="min-w-[1980px] table-fixed border-separate border-spacing-0 text-left text-sm"
+                className="min-w-[2004px] table-fixed border-separate border-spacing-0 text-left text-sm"
               >
                 <colgroup>
                   {/* Left pins */}
@@ -340,6 +343,9 @@ onChange={() => onToggleRow?.(row.id)}
                   <col style={{ width: 72 }} />
                   <col style={{ width: 100 }} />
                   <col style={{ width: 148 }} />
+                  <col style={{ width: 90 }} />
+                  {/* Discount & Offers — slightly wider; long text wraps instead of overflowing */}
+                  <col style={{ width: 132 }} />
                   <col style={{ width: 90 }} />
                   <col style={{ width: 108 }} />
                   <col style={{ width: 90 }} />
@@ -407,10 +413,10 @@ onChange={() => onToggleRow?.(row.id)}
                   <TableRow className="text-[10px] tracking-wide text-slate-500 uppercase">
                     <TableSubHead>Purchase</TableSubHead>
                     <TableSubHead title={SELLING_PRICE_FORMULA}>Selling</TableSubHead>
-                    <TableSubHead title={TAX_PCT_FORMULA}>Tax %</TableSubHead>
+                    <TableSubHead title={TAX_PCT_FORMULA}>Tax</TableSubHead>
                     <TableSubHead>Discount %</TableSubHead>
                     <TableSubHead title={FINAL_PRICE_FORMULA}>Final</TableSubHead>
-                    <TableSubHead>Profit %</TableSubHead>
+                    <TableSubHead title={MARGIN_FORMULA}>Profit</TableSubHead>
                     <TableSubHead>Price</TableSubHead>
                     <TableSubHead>Vendor</TableSubHead>
                     <TableSubHead>Price</TableSubHead>
@@ -435,7 +441,7 @@ onChange={() => onToggleRow?.(row.id)}
                           style={{ width: TABLE_PIN.identity - 16 }}
                         >
                           <div className="shrink-0">
-                            <ProductImageCell src={row.imageUrl} name={row.name} />
+                            <ProductImageCell src={row.imageUrl} name={row.name} type={row.type} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <TruncatedText
@@ -443,7 +449,7 @@ onChange={() => onToggleRow?.(row.id)}
                               lines={2}
                               className="font-medium text-slate-900"
                             />
-                            <p className="text-[11px] capitalize text-slate-400">{row.type}</p>
+                            <ProductTypePill type={row.type} className="mt-1" />
                           </div>
                         </div>
                       </TableIdentityCell>
@@ -462,9 +468,11 @@ onChange={() => onToggleRow?.(row.id)}
                         {priceOrDash(row, row.sellingPrice)}
                       </TableCell>
                       <TableCell className="px-2 py-3 whitespace-nowrap">
-                        <span className="inline-flex rounded-md bg-violet-50 px-1.5 py-0.5 text-xs font-medium text-violet-800">
-                          {Number(row.taxPercent || 0)}%
-                        </span>
+                        <TaxCell
+                          percent={row.taxPercent}
+                          amount={getPricingBreakdown(row).taxAmount}
+                          empty={row.type === PRODUCT_TYPES.VARIANT}
+                        />
                       </TableCell>
                       <TableCell className="px-2 py-3 text-xs tabular-nums text-slate-800 whitespace-nowrap">
                         {row.type === PRODUCT_TYPES.VARIANT ? EMPTY_DASH : `${Number(row.discountPercent || 0)}%`}
@@ -475,11 +483,18 @@ onChange={() => onToggleRow?.(row.id)}
                       >
                         {priceOrDash(row, row.finalPrice)}
                       </TableCell>
-                      <TableCell className="px-2 py-3 text-xs tabular-nums text-slate-800 whitespace-nowrap">
-                        {row.type === PRODUCT_TYPES.VARIANT ? EMPTY_DASH : `${Number(row.profitPercent || 0)}%`}
+                      <TableCell className="px-2 py-3 whitespace-nowrap">
+                        <ProfitCell
+                          percent={row.profitPercent}
+                          amount={getPricingBreakdown(row).final - getPricingBreakdown(row).purchase}
+                          empty={row.type === PRODUCT_TYPES.VARIANT}
+                        />
                       </TableCell>
-                      <TableCell className="px-2 py-3">
-                        <PromotionColumns row={row} />
+                      {/* Discount & Offers — text wraps inside the column, never spills into neighbours */}
+                      <TableCell className="px-2 py-3 align-middle">
+                        <div className="min-w-0 max-w-full text-xs leading-snug break-words whitespace-normal [&_*]:max-w-full [&_*]:break-words [&_*]:whitespace-normal">
+                          <PromotionColumns row={row} />
+                        </div>
                       </TableCell>
                       <TableCell className="px-2 py-3 text-xs tabular-nums font-medium text-slate-800 whitespace-nowrap">
                         {priceOrDash(row, row.lastPurchasePrice)}

@@ -1,18 +1,9 @@
-import {
-  Banknote,
-  Check,
-  FileText,
-  Package,
-  Printer,
-  RotateCcw,
-  CalendarDays,
-} from 'lucide-react'
+import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDataShell'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
-import { TruncatedText } from '@/components/shared/TruncatedText'
-import { Button } from '@/components/ui/button'
+import { ActionIconButton } from '@/components/shared/ActionIconButton'
 import {
   Table,
   TableHeader,
@@ -39,16 +30,16 @@ import {
   splitReturnAndChange,
 } from './salesTableUtils'
 
-// Purple Sale ID pill (SAL-INV-…)
+// Purple Sale ID 
+
 function SaleIdBadge({ sale }) {
   return (
-    <span className="inline-flex max-w-full items-center truncate rounded-md bg-purple-50 px-2 py-0.5 font-mono text-xs font-bold text-purple-800 select-all ring-1 ring-inset ring-purple-100">
+    <span className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
       {displaySaleRef(sale)}
     </span>
   )
 }
-
-// Icon + name + “N items” (exchange lines excluded)
+// Item name (full, wraps up to 2 lines) + "N items". No icon.
 function SaleItemsCell({ sale }) {
   const items = soldLines(sale)
   const qty = itemQtyTotal(items)
@@ -56,54 +47,58 @@ function SaleItemsCell({ sale }) {
   const title = items.map((i) => i.name).filter(Boolean).join(', ') || name
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100">
-        <Package className="size-4" strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <TruncatedText
-          text={title}
-          maxChars={10}
-          className="text-sm font-semibold text-slate-800"
-        />
-        <p className="truncate text-xs text-slate-500">{itemsLabel(qty)}</p>
-      </div>
+    <div className="min-w-0 w-full">
+      <p
+        title={title}
+        className="line-clamp-2 break-words text-sm font-semibold leading-snug text-slate-800"
+      >
+        {title}
+      </p>
+      <p className="mt-0.5 truncate text-xs text-slate-500">{itemsLabel(qty)}</p>
     </div>
   )
 }
 
 function StatusPill({ sale }) {
   const status = saleActionStatus(sale)
-  const Icon =
-    status.key === 'refunded' ? RotateCcw : status.key === 'change' ? Banknote : Check
-  const className = cn(
-    'inline-flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset',
-    status.className,
-  )
-  const tooltip = status.label ?? status.key
-
   return (
-    <span className={className} title={tooltip} aria-label={tooltip}>
-      <Icon className="size-4 shrink-0" strokeWidth={2} />
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
+        status.className,
+      )}
+    >
+      {status.label ?? status.key}
     </span>
   )
 }
 
-function PrintButton({ sale, onPrint }) {
+// BM sees sales made at a Local Admin (POS) price the IM has not approved / has rejected
+const DISPUTE_TAGS = {
+  pending: { label: 'Pending', className: 'border-amber-200 bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
+  approved: { label: 'Approved', className: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
+  rejected: { label: 'Rejected', className: 'border-red-200 bg-red-50 text-red-800', dot: 'bg-red-500' },
+  superseded: { label: 'Overridden', className: 'border-slate-200 bg-slate-100 text-slate-700', dot: 'bg-slate-400' },
+}
+
+function PriceDisputeTag({ sale }) {
+  const tag = DISPUTE_TAGS[sale.priceDispute]
+  if (!tag) return null
   return (
-    <Button
-      type="button"
-      size="icon"
-      variant="ghost"
-      className="size-8 shrink-0 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-      title="Print invoice"
-      aria-label="Print invoice"
-      onClick={() => onPrint?.(sale)}
+    <span
+      className={cn(
+        'mt-1.5 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium leading-none',
+        tag.className,
+      )}
+      title="Sold at a price changed on the POS and reviewed by the Inventory Manager"
     >
-      <Printer className="size-4" />
-    </Button>
+      <span className={cn('size-1.5 rounded-full', tag.dot)} />
+      <span className="text-slate-600">Price dispute</span>
+      <span className="font-bold">{tag.label}</span>
+    </span>
   )
 }
+
 
 function ReturnCell({ sale, money }) {
   const { refunded, returnAmount } = splitReturnAndChange(sale)
@@ -127,7 +122,7 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleMobileCard({ sale, index, money, onPrint }) {
+function SaleMobileCard({ sale, index, money, onView }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -143,11 +138,14 @@ function SaleMobileCard({ sale, index, money, onPrint }) {
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-slate-400">#{index}</p>
           <SaleIdBadge sale={sale} />
-          <div className="pt-0.5 text-slate-600">
-            <DateTimeLines value={sale.soldAt} />
+          <div className="pt-0.5 text-xs text-slate-600">
+            <DateTimeLines value={sale.soldAt} className="text-xs" />
           </div>
         </div>
-        <StatusPill sale={sale} />
+        <div className="flex flex-col items-end">
+          <StatusPill sale={sale} />
+          <PriceDisputeTag sale={sale} />
+        </div>
       </div>
 
       <div className="mt-3">
@@ -186,7 +184,7 @@ function SaleMobileCard({ sale, index, money, onPrint }) {
       </div>
 
       <div className="mt-3 flex justify-end">
-        <PrintButton sale={sale} onPrint={onPrint} />
+        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
       </div>
     </DataCard>
   )
@@ -202,7 +200,7 @@ export function SalesTable({
   pageSize = 8,
   onPageChange,
   onPageSizeChange,
-  onPrint,
+  onView,
   filterFrom = '',
   filterTo = '',
   className,
@@ -215,14 +213,7 @@ export function SalesTable({
   const rangeLabel = formatFilterDateRange(filterFrom, filterTo)
   const rowOffset = Math.max(0, (page - 1) * pageSize)
 
-  const titleNode = (
-    <span className="flex items-center gap-2.5">
-      {/* <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100">
-        <FileText className="size-4" strokeWidth={1.75} />
-      </span> */}
-      <span>Sales Transactions</span>
-    </span>
-  )
+  const titleNode = <span>Sales Transactions</span>
 
   const rangeAction = rangeLabel ? (
     <span className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-xs">
@@ -254,19 +245,19 @@ export function SalesTable({
               sale={sale}
               index={rowOffset + i + 1}
               money={money}
-              onPrint={onPrint}
+              onView={onView}
             />
           ))}
           desktop={
-            <Table className="table-fixed min-w-[76rem]">
+            <Table className="table-fixed min-w-[80rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead rowSpan={2} className="w-[9rem] align-middle">Sale ID</TableHead>
-                  <TableHead rowSpan={2} className="w-[7.5rem] align-middle">Date &amp; Time</TableHead>
-                  <TableHead rowSpan={2} className="w-[12rem] align-middle">Sale Items</TableHead>
+                  <TableHead rowSpan={2} className="w-[10rem] align-middle">Date &amp; Time</TableHead>
+                  <TableHead rowSpan={2} className="w-[13rem] align-middle">Sale Items</TableHead>
                   <TableGroupHead colSpan={6}>Amount</TableGroupHead>
-                  <TableHead rowSpan={2} className="w-[8rem] align-middle">Status</TableHead>
-                  <TableHead rowSpan={2} className="w-[4rem] align-middle">Print</TableHead>
+                  <TableHead rowSpan={2} className="w-[12rem] align-middle">Status</TableHead>
+                  <TableHead rowSpan={2} className="w-[4rem] align-middle">Actions</TableHead>
                 </TableRow>
                 <TableRow>
                   <TableSubHead className="w-[6.5rem]">Tax</TableSubHead>
@@ -292,10 +283,13 @@ export function SalesTable({
                       <TableCell className="overflow-hidden">
                         <SaleIdBadge sale={sale} />
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-slate-600">
-                        <DateTimeLines value={sale.soldAt} className="whitespace-nowrap" />
+                      <TableCell className="overflow-hidden whitespace-nowrap text-xs text-slate-600">
+                        <DateTimeLines
+                          value={sale.soldAt}
+                          className="whitespace-nowrap text-xs"
+                        />
                       </TableCell>
-                      <TableCell className="max-w-[12rem] overflow-hidden">
+                      <TableCell className="overflow-hidden">
                         <SaleItemsCell sale={sale} />
                       </TableCell>
                       <TableCell
@@ -329,10 +323,13 @@ export function SalesTable({
                         <ChangeCell sale={sale} money={money} />
                       </TableCell>
                       <TableCell>
-                        <StatusPill sale={sale} />
+                        <div className="flex flex-col items-start">
+                          <StatusPill sale={sale} />
+                          <PriceDisputeTag sale={sale} />
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <PrintButton sale={sale} onPrint={onPrint} />
+                        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
                       </TableCell>
                     </TableRow>
                   )

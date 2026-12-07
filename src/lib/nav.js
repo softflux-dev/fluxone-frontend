@@ -43,6 +43,7 @@ const INVENTORY_SIDE_NAV = [
   { to: PATHS.inventory.notifications, label: 'Notifications', end: false },
   { to: PATHS.inventory.suppliers, label: 'Suppliers', end: false },
   { to: PATHS.inventory.orders, label: 'Orders', end: false },
+  { to: PATHS.inventory.pricingApprovals, label: 'Price Conflicts', end: false },
 ]
 
 const BRANCH_SIDE_NAV = [

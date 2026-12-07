@@ -24,7 +24,7 @@ import {
   fetchControlSuppliers,
 } from '@/hooks/inventory/useInventoryControl'
 import { cn } from '@/lib/utils'
-
+import { QuantityInput } from '@/components/shared/WholeNumberInput'
 // Review is the final step — Save runs here (no separate Confirm).
 const STEPS = [
   { id: 1, label: '1. Add items' },
@@ -58,6 +58,38 @@ function lineFromProduct(product) {
   }
 }
 
+// Recipe + component stock → how many complete bundles can be assembled right now.
+function bundleInfoFromDetail(detail) {
+  const items = (detail?.bundleItems || []).map((c) => {
+    const need = Number(c.quantity) || 1
+    const have = Number(c.itemStock) || 0
+    return {
+      itemId: c.itemId,
+      name: [c.itemName, c.variantLabel].filter(Boolean).join(' - ') || 'Item',
+      need,
+      have,
+      canMake: Math.floor(have / need),
+    }
+  })
+  return { items, max: items.length ? Math.min(...items.map((i) => i.canMake)) : 0 }
+}
+
+// Per-line max, plus components shared by several selected bundles.
+function bundleStockError(lines, info) {
+  const used = new Map()
+  for (const row of lines) {
+    const b = info[row.productId]
+    if (row.type !== PRODUCT_TYPES.BUNDLE || !b) continue
+    const qty = Number(row.quantity) || 1
+    if (qty > b.max) return `${row.productName}: only ${b.max} bundle(s) can be assembled from current component stock.`
+    for (const c of b.items) used.set(c.itemId, { ...c, total: (used.get(c.itemId)?.total || 0) + c.need * qty })
+  }
+  for (const c of used.values()) {
+    if (c.total > c.have) return `Not enough ${c.name}: selected bundles need ${c.total}, only ${c.have} in stock.`
+  }
+  return ''
+}
+
 // Multi-item stock-in — supplier + checkbox product table → review & save.
 export function AddStockInDialog({
   open,
@@ -77,6 +109,7 @@ export function AddStockInDialog({
   const [selected, setSelected] = useState({})
   const [suppliers, setSuppliers] = useState([])
   const [supplierId, setSupplierId] = useState('')
+  const [bundleInfo, setBundleInfo] = useState({})
   const { formError, setFormError, resetErrors } = useFieldErrors()
 
   const selectedLines = useMemo(() => Object.values(selected), [selected])
@@ -89,6 +122,7 @@ export function AddStockInDialog({
     setFilters(emptyFilters())
     setSelected({})
     setSupplierId('')
+    setBundleInfo({})
 
     const seed = seedRow || initialProduct
     if (seed?.productId || seed?.id) {
@@ -116,13 +150,24 @@ export function AddStockInDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open reset
   }, [open, initialProduct?.id, seedRow?.productId])
 
-  // Load selectable SKUs from catalog filters.
+  // Selected bundles: load recipe + component stock to show / enforce the max quantity.
   useEffect(() => {
-    if (!open) return undefined
-    let cancelled = false
-    setProductsLoading(true)
+    if (!open) return
+    for (const row of selectedLines) {
+      if (row.type !== PRODUCT_TYPES.BUNDLE || bundleInfo[row.productId]) continue
+      void fetchControlProductDetail(row.productId).then((res) => {
+        if (res.success) setBundleInfo((prev) => ({ ...prev, [row.productId]: bundleInfoFromDetail(res.data) }))
+      })
+    }
+  }, [open, selectedLines, bundleInfo])
 
-    void (async () => {
+useEffect(() => {
+  if (!open) return undefined
+  let cancelled = false
+  setProductsLoading(true)
+
+  void (async () => {
+    try {
       const res = await fetchControlProductOptions({
         categoryId: filters.categoryId || undefined,
         subcategoryId: filters.subcategoryId || undefined,
@@ -131,57 +176,69 @@ export function AddStockInDialog({
       })
       if (cancelled) return
 
-      let items = res.success ? res.items : []
-      items = items.filter((p) => p.type !== PRODUCT_TYPES.VARIANT)
+      const raw = res.success ? res.items : []
+      const wantsVariants = filters.type === PRODUCT_TYPES.VARIANT
 
-      if (filters.type) {
-        items = items.filter((p) => p.type === filters.type)
-      }
+      // normal + bundle products
+      let items = wantsVariants ? [] : raw.filter((p) => p.type !== PRODUCT_TYPES.VARIANT)
+      if (filters.type && !wantsVariants) items = items.filter((p) => p.type === filters.type)
+      if (filters.productId) items = items.filter((p) => p.id === filters.productId)
 
-      if (filters.productId) {
-        const parent = items.find((p) => p.id === filters.productId)
-        if (parent?.type === PRODUCT_TYPES.VARIANT) {
-          const detail = await fetchControlProductDetail(filters.productId)
-          const variants = detail.success && Array.isArray(detail.data?.variants)
-            ? detail.data.variants
-            : []
-          items = variants.map((v) => ({
-            id: v.id,
-            name: v.variantLabel || v.label || parent.name,
-            itemCode: v.itemCode || '',
-            scale: v.scale || parent.scale || 'unit',
-            type: PRODUCT_TYPES.VARIANT,
-            purchasePrice: v.purchasePrice ?? parent.purchasePrice,
-            sellingPrice: v.sellingPrice ?? parent.sellingPrice,
-            imageUrl: v.imageUrl || parent.imageUrl,
-          }))
-        } else {
-          items = items.filter((p) => p.id === filters.productId)
-        }
+      // variant parents → expand into individual selectable SKUs
+      const variantParents = raw.filter(
+        (p) =>
+          p.type === PRODUCT_TYPES.VARIANT &&
+          (!filters.productId || p.id === filters.productId) &&
+          (!filters.type || wantsVariants),
+      )
+
+if (variantParents.length) {
+        const groups = await Promise.all(
+          variantParents.map(async (parent) => {
+            const detail = await fetchControlProductDetail(parent.id)
+            const variants =
+              detail.success && Array.isArray(detail.data?.variants) ? detail.data.variants : []
+            return variants.map((v) => ({
+              id: v.id,
+              name: [parent.name, v.variantLabel || v.label].filter(Boolean).join(' - '),
+              itemCode: v.itemCode || '',
+              scale: v.scale || parent.scale || 'unit',
+              type: PRODUCT_TYPES.SINGLE, // Adjustment bhi yahi use karta hai
+              purchasePrice: v.purchasePrice ?? parent.purchasePrice,
+              sellingPrice: v.sellingPrice ?? parent.sellingPrice,
+              imageUrl: v.imageUrl || parent.imageUrl,
+              parts: v.parts,
+              quantity: v.quantity ?? v.stock,
+            }))
+          }),
+        )
+        if (cancelled) return
+        items = [...items, ...groups.flat()]
       }
 
       if (filters.variantTypeId || filters.variantValueId) {
         items = items.filter((p) => {
-          if (!p.parts?.length) return true
+          if (!p.parts?.length) return false
           const typeOk =
             !filters.variantTypeId ||
-            p.parts.some((part) => (part.variantTypeId || part.typeId) === filters.variantTypeId)
+            p.parts.some((x) => (x.variantTypeId || x.typeId) === filters.variantTypeId)
           const valueOk =
             !filters.variantValueId ||
-            p.parts.some((part) => (part.variantValueId || part.valueId) === filters.variantValueId)
+            p.parts.some((x) => (x.variantValueId || x.valueId) === filters.variantValueId)
           return typeOk && valueOk
         })
       }
 
       setProducts(items)
-      setProductsLoading(false)
-    })()
-
-    return () => {
-      cancelled = true
+    } finally {
+      if (!cancelled) setProductsLoading(false)
     }
-  }, [open, filters])
+  })()
 
+  return () => {
+    cancelled = true
+  }
+}, [open, filters])
   function toggleProduct(product) {
     setSelected((prev) => {
       const next = { ...prev }
@@ -209,6 +266,11 @@ export function AddStockInDialog({
       setFormError('Select at least one item')
       return
     }
+    const stockError = bundleStockError(selectedLines, bundleInfo)
+    if (stockError) {
+      setFormError(stockError)
+      return
+    }
     resetErrors()
     setStep(2)
   }
@@ -221,6 +283,12 @@ export function AddStockInDialog({
   async function handleSave() {
     if (!selectedLines.length) {
       setFormError('Select at least one item')
+      setStep(1)
+      return
+    }
+    const stockError = bundleStockError(selectedLines, bundleInfo)
+    if (stockError) {
+      setFormError(stockError)
       setStep(1)
       return
     }
@@ -318,6 +386,7 @@ export function AddStockInDialog({
               selected={selected}
               onToggle={toggleProduct}
               onLineChange={patchLine}
+              bundleInfo={bundleInfo}
               loading={productsLoading && !isUpdate}
             />
           </div>
@@ -353,6 +422,14 @@ export function AddStockInDialog({
                 const formatPrice = (v) =>
                   v == null || !Number.isFinite(v) ? '--' : money(v)
 
+                // Show current price whenever it exists (even 0), or when a new price was typed
+                const showPurchase =
+                  (row.prevPurchase != null && Number.isFinite(row.prevPurchase)) ||
+                  purchaseChanged
+                const showSelling =
+                  (row.prevSelling != null && Number.isFinite(row.prevSelling)) ||
+                  sellingChanged
+
                 return (
                   <li
                     key={row.productId}
@@ -369,9 +446,7 @@ export function AddStockInDialog({
                           <span>· Bundle (assembles components)</span>
                         )}
                       </p>
-                      {(row.prevPurchase != null &&
-                        Number.isFinite(row.prevPurchase) &&
-                        row.prevPurchase > 0) && (
+                      {showPurchase ? (
                         <p className="text-xs text-slate-500">
                           Current purchase price: {formatPrice(row.prevPurchase)}
                           {purchaseChanged ? (
@@ -380,10 +455,8 @@ export function AddStockInDialog({
                             </span>
                           ) : null}
                         </p>
-                      )}
-                      {(row.prevSelling != null &&
-                        Number.isFinite(row.prevSelling) &&
-                        row.prevSelling > 0) && (
+                      ) : null}
+                      {showSelling ? (
                         <p className="text-xs text-slate-500">
                           Current selling price: {formatPrice(row.prevSelling)}
                           {sellingChanged ? (
@@ -392,7 +465,7 @@ export function AddStockInDialog({
                             </span>
                           ) : null}
                         </p>
-                      )}
+                      ) : null}
                     </div>
                   </li>
                 )

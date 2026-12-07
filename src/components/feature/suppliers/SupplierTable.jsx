@@ -1,4 +1,5 @@
-import { Building2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Building2, Truck } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { RowActionButtons } from '@/components/shared/ActionIconButton'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -18,15 +19,31 @@ import { BRAND } from '@/lib/constants'
 import { displaySupplierRef } from '@/lib/formatDisplayId'
 
 function SupplierAvatar({ row }) {
-  if (row.imageUrl) {
-    return <img src={row.imageUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [row.imageUrl])
+
+  if (row.imageUrl && !failed) {
+    return (
+      <img
+        src={row.imageUrl}
+        alt={row.companyName || ''}
+        onError={() => setFailed(true)}
+        className="size-10 shrink-0 rounded-xl bg-white object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-700"
+      />
+    )
   }
+
   return (
     <div
-      className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
       style={{ background: `linear-gradient(145deg, ${BRAND.purple}, ${BRAND.deep})` }}
+      role="img"
+      aria-label={row.companyName || 'No supplier image'}
     >
-      {(row.companyName || '?').slice(0, 1).toUpperCase()}
+      <Truck className="size-5" />
     </div>
   )
 }
@@ -174,9 +191,9 @@ export function SupplierTable({
                 <TableRow className="text-xs uppercase tracking-wide text-slate-400">
                   <TableHead className="px-2 py-3 font-semibold">Image</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Supplier ID</TableHead>
+                  <TableHead className="px-2 py-3 font-semibold">Representative</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Company</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Company phone</TableHead>
-                  <TableHead className="px-2 py-3 font-semibold">Representative</TableHead>
                   <TableHead className="hidden px-2 py-3 font-semibold lg:table-cell">Location</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Tax paid</TableHead>
                   <TableHead className="hidden px-2 py-3 font-semibold xl:table-cell">Reg / Bank</TableHead>
@@ -193,21 +210,21 @@ export function SupplierTable({
                     <TableCell className="px-2 py-3 font-mono text-xs text-slate-600" title={row.id}>
                       {displaySupplierRef(row)}
                     </TableCell>
-                    <TableCell className="px-2 py-3 font-medium text-slate-800">
-                      {row.companyName}
-                    </TableCell>
-                    <TableCell className="px-2 py-3 text-slate-600">
-                      {row.companyPhone || '—'}
-                    </TableCell>
-                    <TableCell className="px-2 py-3 text-slate-600">
-                      <span className="block font-medium">{row.representativeName || '—'}</span>
-                      <span className="block text-xs text-slate-400">
-                        {row.representativePhone || '—'}
-                      </span>
-                      <span className="block text-xs text-slate-400">
-                        {row.representativeEmail || '—'}
-                      </span>
-                    </TableCell>
+                 <TableCell className="px-2 py-3 text-slate-600">
+                    <span className="block font-medium">{row.representativeName || '—'}</span>
+                    <span className="block text-xs text-slate-400">
+                      {row.representativePhone || '—'}
+                    </span>
+                    <span className="block text-xs text-slate-400">
+                      {row.representativeEmail || '—'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-2 py-3 font-medium text-slate-800">
+                    {row.companyName}
+                  </TableCell>
+                  <TableCell className="px-2 py-3 text-slate-600">
+                    {row.companyPhone || '—'}
+                  </TableCell>
                     <TableCell className="hidden px-2 py-3 text-slate-600 lg:table-cell">
                       {row.location || '—'}
                     </TableCell>

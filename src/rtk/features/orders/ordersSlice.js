@@ -204,10 +204,12 @@ export const rejectOrder = createAsyncThunk(
 
 export const recordOrderReceival = createAsyncThunk(
   'orders/recordReceival',
-  async ({ id, lines, notes }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, lines, notes, notReceived  }, { getState, dispatch, rejectWithValue }) => {
     const result = await apiClient.post(endpoints.orders.receivals(id), {
       lines,
       notes: notes || undefined,
+      notReceived: notReceived?.length ? notReceived : undefined,
+
     })
     if (!result.success) {
       // Backend is source of truth — pull fresh remaining after validation failure

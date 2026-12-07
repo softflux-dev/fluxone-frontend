@@ -80,7 +80,7 @@ async function mockRequest(method, path, body) {
     )
     if (!matches.length) return fail('Invalid id or password')
     if (matches.length > 1) {
-      return fail('This User ID exists in more than one company. Contact your administrator.')
+      return fail('This Email exists in more than one company. Contact your administrator.')
     }
     const account = matches[0]
     const user = {

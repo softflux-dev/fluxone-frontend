@@ -48,6 +48,82 @@ export function splitReturnAndChange(sale) {
   }
 }
 
+const r2 = (n) => Math.round(n * 100) / 100
+
+// Numbers for the invoice dialog. The POS/cloud zero the header of a fully returned sale (so revenue
+// stays net) and older rows had subtotal 0 — rebuild from the sale lines instead of showing $0.
+export function invoiceAmounts(sale) {
+  const final = moneyNum(sale?.finalAmount)
+  if (final > 0) {
+    const tax = moneyNum(sale?.taxAmount ?? sale?.tax_amount)
+    const discount = moneyNum(sale?.discountAmount ?? sale?.discount_amount)
+    const head = moneyNum(sale?.subtotal)
+    const subtotal = head > 0 ? head : r2(final - tax)
+    return { subtotal, tax, discount, final, rounding: r2(final - subtotal - tax) }
+  }
+  const lines = sale?.items || []
+  const sum = (pick) => r2(lines.reduce((s, i) => s + pick(i), 0))
+  const gross = sum((i) => moneyNum(i.quantity) * moneyNum(i.unitPrice))
+  const discount = sum((i) => moneyNum(i.discountAmount))
+  const tax = sum((i) => moneyNum(i.taxAmount))
+  const total = sum((i) => moneyNum(i.lineTotal))
+  const subtotal = r2(gross - discount)
+  return { subtotal, tax, discount, final: total, rounding: r2(total - subtotal - tax) }
+}
+
+const invoiceStatusStyles = {
+  void: {
+    label: 'Void',
+    className: 'bg-slate-100 text-slate-700',
+    iconClassName: 'bg-slate-500',
+    backgroundColor: [241, 245, 249],
+    textColor: [71, 85, 105],
+  },
+  refunded: {
+    label: 'Refunded',
+    className: 'bg-rose-100 text-rose-700',
+    iconClassName: 'bg-rose-600',
+    backgroundColor: [255, 228, 230],
+    textColor: [190, 18, 60],
+  },
+  partialRefund: {
+    label: 'Partially Refunded',
+    className: 'bg-orange-100 text-orange-800',
+    iconClassName: 'bg-orange-600',
+    backgroundColor: [255, 237, 213],
+    textColor: [194, 65, 12],
+  },
+  pending: {
+    label: 'Pending',
+    className: 'bg-amber-100 text-amber-800',
+    iconClassName: 'bg-amber-500',
+    backgroundColor: [254, 243, 199],
+    textColor: [146, 64, 14],
+  },
+  paid: {
+    label: 'Paid',
+    className: 'bg-emerald-100 text-emerald-700',
+    iconClassName: 'bg-emerald-600',
+    backgroundColor: [209, 250, 229],
+    textColor: [4, 120, 87],
+  },
+}
+
+export function invoiceStatus(sale) {
+  const status = String(sale?.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (status === 'void') return invoiceStatusStyles.void
+  if (status === 'refunded') return invoiceStatusStyles.refunded
+  if (status === 'partial_refund' || status === 'partially_refunded') {
+    return invoiceStatusStyles.partialRefund
+  }
+  if (status === 'pending') return invoiceStatusStyles.pending
+
+  const total = invoiceAmounts(sale).final
+  const paidValue = sale?.paidAmount ?? sale?.paid_amount
+  const paid = paidValue == null ? total : moneyNum(paidValue)
+  return paid < total ? invoiceStatusStyles.pending : invoiceStatusStyles.paid
+}
+
 // Actions pill: Refunded | Change (cash back) | Completed
 export function saleActionStatus(sale) {
   const { refunded, changeAmount } = splitReturnAndChange(sale)

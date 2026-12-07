@@ -18,6 +18,7 @@ import {
   formatActivityLine,
   formatActivityRelative,
   formatActivityTime,
+  formatActivityExactTime,
 } from '@/lib/branch/activityLogLabels'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { roleDisplayName } from '@/lib/nav'
@@ -37,7 +38,7 @@ function ActivityWhen({ value, className = '' }) {
 
 function LogMessage({ log, includeTime = true }) {
   const line = formatActivityLine(log)
-  const time = formatActivityTime(log.createdAt)
+ const time = formatActivityExactTime(log.createdAt)
   return (
     <p className="text-sm text-slate-800">
       <span className="font-medium">{line}</span>
@@ -121,10 +122,11 @@ export function ActivityLogsList({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Activity</TableHead>
-                <TableHead className="w-36">Role</TableHead>
-                <TableHead className="w-28">Source</TableHead>
-                <TableHead className="w-40 text-right">When</TableHead>
+               <TableHead>Activity</TableHead>
+              <TableHead className="w-36">Role</TableHead>
+              <TableHead className="w-28">Source</TableHead>
+              <TableHead className="w-32 text-center">Timestamp</TableHead>
+              <TableHead className="w-40 text-right">When</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,6 +148,10 @@ export function ActivityLogsList({
                       {activitySourceLabel(log.source)}
                     </Badge>
                   </TableCell>
+                 <TableCell className="text-center text-sm font-medium text-slate-700">
+  {formatActivityExactTime(log.createdAt)}
+</TableCell>
+
                   <TableCell className="text-right text-sm text-slate-600" title={log.createdAt}>
                     <ActivityWhen value={log.createdAt} className="items-end" />
                   </TableCell>

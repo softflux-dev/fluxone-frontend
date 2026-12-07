@@ -31,6 +31,7 @@ import {
   useAdminInvoices,
 } from '@/hooks/admin/useAdminInvoices'
 import { useAdminCompany } from '@/hooks/admin/useAdminCompany'
+import { useAdminPolicies } from '@/hooks/admin/useAdminPolicies'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { BRAND, UI_RADIUS } from '@/lib/constants'
@@ -111,6 +112,12 @@ export function InvoicesPage() {
   })
 
   const { company } = useAdminCompany()
+  // Enabled policies marked "print on slip" go on every invoice (preview + PDF)
+  const { items: allPolicies } = useAdminPolicies({ limit: 100 })
+  const slipPolicies = useMemo(
+    () => allPolicies.filter((p) => p.isActive && p.printOnSlip),
+    [allPolicies],
+  )
   const slowHint = useSlowLoadingHint(loading)
   const hasFilters =
     Boolean(debouncedQ) || selectedMonth !== 'all' || selectedYear !== 'all'
@@ -125,13 +132,15 @@ export function InvoicesPage() {
     setPreviewOpen(true)
   }
 
-  function handleDownloadPDF(inv = selectedInvoice) {
+  async function handleDownloadPDF(inv = selectedInvoice) {
     if (!inv) return
     try {
-      downloadBillingInvoicePdf(inv, {
+      await downloadBillingInvoicePdf(inv, {
         name: company?.name,
         supportEmail: company?.supportEmail,
         registrationTaxId: company?.registrationTaxId,
+        logoUrl: company?.logoUrl,
+        policies: slipPolicies,
       })
       toastSuccess(`Downloaded PDF for ${inv.trackingId}`)
     } catch (err) {
@@ -546,6 +555,16 @@ export function InvoicesPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs text-xs">
               <div className="flex items-start justify-between border-b border-slate-200 pb-3">
                 <div>
+                  {company?.logoUrl ? (
+                    <img
+                      src={company.logoUrl}
+                      alt={`${company?.name || 'Company'} logo`}
+                      className="mb-2 max-h-12 max-w-[10rem] object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                    />
+                  ) : null}
                   <h4 className="font-extrabold text-slate-900 text-sm">
                     {company?.name || 'FluxOne'}
                   </h4>
@@ -569,6 +588,18 @@ export function InvoicesPage() {
                   </p>
                 </div>
               </div>
+
+              {slipPolicies.length ? (
+                <div className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px]">
+                  <p className="font-bold uppercase tracking-wide text-slate-500">Terms &amp; Policies</p>
+                  {slipPolicies.map((p) => (
+                    <p key={p.id} className="text-slate-600">
+                      <span className="font-semibold text-slate-800">{p.name}: </span>
+                      {p.detail}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
 
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div>

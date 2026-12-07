@@ -61,7 +61,7 @@ export function ComingSoonPage() {
               </p>
               <p className="text-sm leading-relaxed text-slate-600">
                 {isCashier
-                  ? 'Open the FluxOne desktop / POS application with the same User ID and password to start selling. You can safely log out of the web panel now.'
+                  ? 'Open the FluxOne desktop / POS application with the same Email and password to start selling. You can safely log out of the web panel now.'
                   : 'Production kitchen flows, delivery routes, and related dashboards will appear here when Phase 2 ships. Nothing is broken — this account is ready and waiting for those modules.'}
               </p>
             </div>
