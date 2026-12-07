@@ -116,10 +116,25 @@ export function mapProduct(row = {}) {
       : Array.isArray(row.bundle_items)
         ? row.bundle_items
         : [],
-    // Child SKUs from product detail (variant parents only)
+     // Child SKUs from product detail (variant parents only)
     variants: Array.isArray(row.variants)
       ? row.variants.map((child) => ({
-          ...mapProduct({ ...child, variants: [] }),
+          ...mapProduct({
+            ...child,
+            categoryId:
+              child.categoryId ??
+              child.category_id ??
+              row.categoryId ??
+              row.category_id ??
+              null,
+            subcategoryId:
+              child.subcategoryId ??
+              child.subcategory_id ??
+              row.subcategoryId ??
+              row.subcategory_id ??
+              null,
+            variants: [],
+          }),
           parts: Array.isArray(child.parts) ? child.parts : [],
         }))
       : [],
