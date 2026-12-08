@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 function Input({ className, type, name, id, onChange, onKeyDown, allowNumbers, allowNegative, ...props }) {
   // Is it a normal text box or a number box?
   const isText = !type || type === 'text'
@@ -11,6 +11,12 @@ function Input({ className, type, name, id, onChange, onKeyDown, allowNumbers, a
   isText && !allowNumbers && label.includes('name') && !label.includes('user')
 
   function handleChange(event) {
+    const field = event.target
+
+if (['text', 'search', 'email', 'url', 'tel', 'password'].includes(field.type)) {
+  const filtered = removeArabicScript(field.value)
+  if (filtered !== field.value) field.value = filtered
+}
     const value = event.target.value
 
     if (isNameField) {

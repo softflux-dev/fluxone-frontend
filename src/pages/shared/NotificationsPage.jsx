@@ -15,8 +15,12 @@ import { ROLES } from '@/lib/constants'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
+import { DateRangeFields } from '@/components/shared/DateRangeFields'
+import { Calendar, ChevronDown } from 'lucide-react'
+import { formatDateLine } from '@/lib/formatDateTime'
 
-
+const FILTER_CONTROL_CLASS =
+  'h-9 rounded-md border border-border bg-white px-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
 // Outline buttons: keep border + text readable on dark surfaces
 const OUTLINE_DARK =
   'dark:border-slate-600 dark:bg-transparent dark:text-slate-100 dark:hover:bg-slate-800 dark:disabled:text-slate-500'
@@ -29,6 +33,7 @@ export function NotificationsPage() {
   const [sortOrder, setSortOrder] = useState('newest') // newest | oldest
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [showDateRange, setShowDateRange] = useState(false)
   const onLoadError = useCallback(
     (message) => toastError(message || 'Failed to load notifications'),
     [],
@@ -41,7 +46,12 @@ export function NotificationsPage() {
  const listTopRef = useRef(null)
 
 const dateError = Boolean(fromDate && toDate && fromDate > toDate)
-const hasActiveFilters = Boolean(fromDate || toDate || sortOrder !== 'newest')
+const dateRangeLabel =
+  fromDate || toDate
+    ? `${fromDate ? formatDateLine(`${fromDate}T00:00:00`) : 'Any start'} – ${
+        toDate ? formatDateLine(`${toDate}T00:00:00`) : 'Any end'
+      }`
+    : 'All time'
 
 const filteredItems = useMemo(() => {
   const fromMs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null
@@ -127,81 +137,105 @@ const isLast = page * pageSize >= total
       </MotionHeader>
 
       <MotionReveal>
-        <SurfaceCard title="Your notifications" description={`${unreadCount} unread`}>
-          <div className="mb-4 rounded-xl border border-border bg-white p-4 dark:border-slate-700 dark:bg-slate-900/70">
-  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <div>
-      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-        From
-      </label>
-      <input
-        type="date"
-        value={fromDate}
-        max={toDate || undefined}
-        onChange={(e) => { setFromDate(e.target.value); setPage(1) }}
-        className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-      />
-    </div>
-
-    <div>
-      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-        To
-      </label>
-      <input
-        type="date"
-        value={toDate}
-        min={fromDate || undefined}
-        onChange={(e) => { setToDate(e.target.value); setPage(1) }}
-        className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-      />
-    </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
-                Sort
-              </label>
-              <select
-                value={sortOrder}
-                onChange={(e) => { setSortOrder(e.target.value); setPage(1) }}
-                className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-              >
-                <option value="newest">Newest to oldest</option>
-                <option value="oldest">Oldest to newest</option>
-              </select>
-            </div>
-
-            <div className="flex items-end">
-              {hasActiveFilters ? (
-                <Button type="button" variant="outline" className={OUTLINE_DARK} onClick={resetFilters}>
-                  Clear filters
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          {dateError ? (
-            <p className="mt-2 text-xs text-red-600">"From" date cannot be after "To" date.</p>
-          ) : null}
-        </div>
-          <div ref={listTopRef} className="mb-4 flex gap-2">
-            <Button
-              size="sm"
-              variant={filter === 'all' ? 'brand' : 'outline'}
-              className={filter === 'all' ? undefined : OUTLINE_DARK}
-                 onClick={() => changeFilter('all')}           
-                  >
-              All
-            </Button>
-            <Button
-              size="sm"
-              variant={filter === 'unread' ? 'brand' : 'outline'}
-              className={filter === 'unread' ? undefined : OUTLINE_DARK}
-              onClick={() => changeFilter('unread')}
+   + <SurfaceCard title="Your notifications">
+   
+  <div ref={listTopRef} className="mb-4">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex shrink-0 items-center gap-2">
+      {['all', 'unread'].map((tab) => (
+        <Button
+          key={tab}
+          type="button"
+          variant={filter === tab ? 'brand' : 'outline'}
+          className={cn(
+            'h-11 rounded-xl px-4',
+            filter !== tab && OUTLINE_DARK,
+          )}
+          aria-pressed={filter === tab}
+          onClick={() => changeFilter(tab)}
+        >
+          {tab === 'all' ? 'All' : 'Unread'}
+          {tab === 'unread' && (
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs tabular-nums',
+                filter === tab
+                  ? 'bg-white/20'
+                  : 'bg-slate-100 dark:bg-white/10',
+              )}
             >
-              Unread
-            </Button>
-          </div>
+              {unreadCount}
+            </span>
+          )}
+        </Button>
+      ))}
+    </div>
 
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+      <Button
+        type="button"
+        variant="outline"
+        className={cn('h-11 max-w-full justify-start rounded-xl', OUTLINE_DARK)}
+        aria-expanded={showDateRange}
+        aria-controls="notification-date-range"
+        onClick={() => setShowDateRange((open) => !open)}
+      >
+        <Calendar className="size-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">Date range: {dateRangeLabel}</span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+      </Button>
+
+      <div className="relative max-w-full">
+        <select
+          aria-label="Sort notifications"
+          value={sortOrder}
+          onChange={(e) => {
+            setSortOrder(e.target.value)
+            setPage(1)
+          }}
+          className={cn(
+            FILTER_CONTROL_CLASS,
+            'h-11 w-52 max-w-full appearance-none rounded-xl pl-4 pr-9 dark:bg-transparent',
+          )}
+        >
+          <option value="newest">Newest to oldest</option>
+          <option value="oldest">Oldest to newest</option>
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-600 dark:text-slate-200"
+          aria-hidden="true"
+        />
+      </div>
+
+      <button
+        type="button"
+className="h-11 rounded-md px-2 text-sm font-medium text-[#8E238F] hover:underline focus-visible:outline focus-visible:outline-2 dark:text-purple-300"        onClick={resetFilters}
+      >
+        Clear filters
+      </button>
+    </div>
+  </div>
+
+  <div id="notification-date-range" hidden={!showDateRange}>
+    <DateRangeFields
+      idPrefix="notification-date"
+      from={fromDate}
+      to={toDate}
+      className="pt-2 sm:justify-end"
+      onChange={({ from, to }) => {
+        setFromDate(from)
+        setToDate(to)
+        setPage(1)
+      }}
+    />
+  </div>
+
+  {dateError && (
+    <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+      “From” date cannot be after “To” date.
+    </p>
+  )}
+</div>
           {loading ? (
             <TableRowsSkeleton rows={4} className="px-1" />
                   ) : filteredItems.length === 0 ? (

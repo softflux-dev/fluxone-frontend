@@ -20,7 +20,7 @@ import {
 } from '@/lib/branch/performanceScales'
 import { ratingBadgeClass, ratingLabelFromScore } from '@/lib/branch/performanceRatings'
 import { toastError, toastSuccess } from '@/lib/toast'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 // Shared Score Employee panel (roster + detail page)
 export function ScoreEmployeeDialog({
   open,
@@ -147,7 +147,7 @@ export function ScoreEmployeeDialog({
                 id="eval-remarks"
                 rows={2}
                 value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
+                onChange={(e) => setRemarks(removeArabicScript(e.target.value))}
                 placeholder="Notes for this evaluation…"
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-purple-400"
               />

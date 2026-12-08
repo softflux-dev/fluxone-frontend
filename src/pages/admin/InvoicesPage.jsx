@@ -58,7 +58,7 @@ import {
   Building,
   ReceiptText,
 } from 'lucide-react'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 const MONTHS_OPTIONS = [
   { value: 'all', label: 'All Months' },
   { value: '01', label: 'January' },
@@ -276,7 +276,7 @@ export function InvoicesPage() {
               type="text"
               placeholder="Search by Tracking ID or Source..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(removeArabicScript(e.target.value))}
               className={cn(
                 'w-full border border-border bg-muted/70 py-2 pl-9 pr-4 text-xs sm:text-sm text-foreground outline-none focus:border-primary focus:bg-card focus:ring-1 focus:ring-primary',
                 UI_RADIUS,

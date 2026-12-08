@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { normalizeSearchQuery } from '@/lib/formatDisplayId'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 export function BranchesFilters({
   searchQuery,
   setSearchQuery,
@@ -15,16 +15,16 @@ export function BranchesFilters({
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
-          placeholder="Search by Branch Name, ID, Location, or Manager..."
-          value={searchQuery}
+            placeholder="Search by branch name, ID, location, manager name or email"       
+               value={searchQuery}
           onChange={(e) => {
-            setSearchQuery(e.target.value)
+            setSearchQuery(removeArabicScript(e.target.value))
             setPage(1)
           }}
           onPaste={(e) => {
             e.preventDefault()
             const pasted = e.clipboardData?.getData('text') || ''
-            setSearchQuery(normalizeSearchQuery(pasted))
+            setSearchQuery(normalizeSearchQuery(removeArabicScript(pasted)))
             setPage(1)
           }}
           className="w-full rounded-xl border border-border bg-muted/70 py-2 pl-9 pr-4 text-xs sm:text-sm text-foreground outline-none focus:border-primary focus:bg-card focus:ring-1 focus:ring-primary"
