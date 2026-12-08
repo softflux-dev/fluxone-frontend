@@ -16,7 +16,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
 import { DateRangeFields } from '@/components/shared/DateRangeFields'
-import { Calendar, ChevronDown } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpWideNarrow, Calendar, ChevronDown } from 'lucide-react'
 import { formatDateLine } from '@/lib/formatDateTime'
 
 const FILTER_CONTROL_CLASS =
@@ -31,6 +31,7 @@ export function NotificationsPage() {
   const { role } = useAuthSession()
   const [filter, setFilter] = useState('all') // all | unread
   const [sortOrder, setSortOrder] = useState('newest') // newest | oldest
+  const SortIcon = sortOrder === 'newest' ? ArrowDownNarrowWide : ArrowUpWideNarrow
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [showDateRange, setShowDateRange] = useState(false)
@@ -186,6 +187,10 @@ const isLast = page * pageSize >= total
       </Button>
 
       <div className="relative max-w-full">
+        <SortIcon
+  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-600 dark:text-slate-200"
+  aria-hidden="true"
+/>
         <select
           aria-label="Sort notifications"
           value={sortOrder}
@@ -193,10 +198,7 @@ const isLast = page * pageSize >= total
             setSortOrder(e.target.value)
             setPage(1)
           }}
-          className={cn(
-            FILTER_CONTROL_CLASS,
-            'h-11 w-52 max-w-full appearance-none rounded-xl pl-4 pr-9 dark:bg-transparent',
-          )}
+         className="h-11 w-52 max-w-full appearance-none rounded-xl border border-border bg-white pl-9 pr-9 text-sm text-slate-900 outline-hidden dark:border-slate-600 dark:bg-transparent dark:text-slate-100"
         >
           <option value="newest">Newest to oldest</option>
           <option value="oldest">Oldest to newest</option>
@@ -209,7 +211,8 @@ const isLast = page * pageSize >= total
 
       <button
         type="button"
-className="h-11 rounded-md px-2 text-sm font-medium text-[#8E238F] hover:underline focus-visible:outline focus-visible:outline-2 dark:text-purple-300"        onClick={resetFilters}
+        className="h-11 rounded-md px-2 text-sm font-medium text-[#8E238F] hover:underline focus-visible:outline focus-visible:outline-2 dark:text-purple-300"     
+        onClick={resetFilters}
       >
         Clear filters
       </button>
