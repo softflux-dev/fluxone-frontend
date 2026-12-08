@@ -53,7 +53,7 @@ import {
   Coins,
   Building2,
 } from 'lucide-react'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 const PASSWORD_FIELD_IDS = {
   currentPassword: 'admin-current-password',
   newPassword: 'admin-new-password',
@@ -664,7 +664,7 @@ export function SettingsPage() {
                   type="text"
                   placeholder="Search by Hardware ID, Name, Branch, or Employee..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => setSearchQuery(removeArabicScript(e.target.value))}
                   className="w-full rounded-xl border border-border bg-slate-50/70 py-2 pl-9 pr-4 text-xs sm:text-sm text-slate-900 outline-none focus:border-purple-300 focus:bg-white focus:ring-1 focus:ring-purple-300"
                 />
               </div>

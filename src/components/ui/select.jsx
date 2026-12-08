@@ -56,7 +56,7 @@ function NativeSelect({ className, children, style, ...props }) {   // CHANGE 1:
     <select
       className={cn(
         // CHANGE 2: `px-3` remove; `appearance-none bg-no-repeat pl-3 pr-9` attach
-        'flex h-10 w-full appearance-none rounded-md border border-input bg-background bg-no-repeat py-2 pl-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:disabled:bg-muted',
+        'flex h-10 w-full appearance-none rounded-md border border-input bg-background bg-no-repeat py-1 pl-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:disabled:bg-muted',
         className,
       )}
       // CHANGE 3: custom arrow and its position 

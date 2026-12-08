@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { TruncatedText } from '@/components/shared/TruncatedText'
 import { cn } from '@/lib/utils'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 // Combobox select — type in the field to filter; list opens below (image-2 pattern)
 export function SearchableSelect({
   id,
@@ -118,7 +118,7 @@ export function SearchableSelect({
           onClick={openPanel}
           onChange={(event) => {
             if (disabled) return
-            setQuery(event.target.value)
+           setQuery(removeArabicScript(event.target.value))
             if (!open) setOpen(true)
           }}
           className={cn(

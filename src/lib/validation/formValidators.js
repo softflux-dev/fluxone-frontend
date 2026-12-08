@@ -24,6 +24,9 @@ export function sanitizePhoneInput(value) {
   const maxLen = cleaned.startsWith('+') ? 13 : 11
   return cleaned.slice(0, maxLen)
 }
+export function containsArabicScript(value) {
+  return /\p{Script_Extensions=Arabic}/u.test(value)
+}
 
 // Validates a phone / mobile contact number
 export function validatePhone(phone, { required = true, fieldName = 'Phone number' } = {}) {
@@ -33,6 +36,7 @@ export function validatePhone(phone, { required = true, fieldName = 'Phone numbe
     return null
   }
 
+  
   // Remove spaces, dashes, parentheses
   const cleaned = trimmed.replace(/[\s()-]/g, '')
   
@@ -100,4 +104,7 @@ export function validatePercentage(val, { min = 0, max = 100, fieldName = 'Perce
   if (!Number.isInteger(num)) return `${fieldName} must be a whole number`
   if (num < min || num > max) return `${fieldName} must be between ${min}% and ${max}%`
   return null
+}
+export function removeArabicScript(value) {
+  return value.replace(/\p{Script_Extensions=Arabic}/gu, '')
 }

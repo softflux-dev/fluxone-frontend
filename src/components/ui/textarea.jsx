@@ -1,6 +1,12 @@
 import { cn } from '@/lib/utils'
-
-function Textarea({ className, ...props }) {
+import { removeArabicScript } from '@/lib/validation/formValidators'
+function Textarea({ className, onChange, ...props }) {
+  function handleChange(event) {
+    const field = event.target
+    const filtered = removeArabicScript(field.value)
+    if (filtered !== field.value) field.value = filtered
+    onChange?.(event)
+  }
   return (
     <textarea
       className={cn(
@@ -8,6 +14,7 @@ function Textarea({ className, ...props }) {
         className,
       )}
       {...props}
+      onChange={handleChange}
     />
   )
 }

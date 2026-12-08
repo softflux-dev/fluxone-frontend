@@ -313,7 +313,7 @@ export function CombinationTable({
                       className="h-8 w-24"
                     />
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-3">
                     <NativeSelect
                       value={offerSelectValue(row)}
                       disabled={inactive}

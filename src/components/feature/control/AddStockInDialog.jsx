@@ -106,6 +106,8 @@ export function AddStockInDialog({
   const [filters, setFilters] = useState(emptyFilters())
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(false)
+  const [currentProduct, setCurrentProduct] = useState(null)
+  const [currentProductLoading, setCurrentProductLoading] = useState(false)
   const [selected, setSelected] = useState({})
   const [suppliers, setSuppliers] = useState([])
   const [supplierId, setSupplierId] = useState('')
@@ -124,7 +126,11 @@ export function AddStockInDialog({
     setSupplierId('')
     setBundleInfo({})
 
+    let cancelled = false
+    setCurrentProduct(null)
     const seed = seedRow || initialProduct
+    const loadCurrentProduct = isUpdate && Boolean(seedRow?.productId)
+    setCurrentProductLoading(loadCurrentProduct)
     if (seed?.productId || seed?.id) {
       const id = seed.productId || seed.id
       setSelected({
@@ -144,9 +150,28 @@ export function AddStockInDialog({
       })
     }
 
+    if (loadCurrentProduct) {
+      const id = seedRow.productId
+      void fetchControlProductDetail(id).then((res) => {
+        if (cancelled) return
+        setCurrentProductLoading(false)
+        if (!res.success) {
+          setFormError('Could not load current prices. Close and reopen Update stock to retry.')
+          return
+        }
+        const { purchasePrice, sellingPrice } = res.data
+        setCurrentProduct(res.data)
+        setSelected((prev) => prev[id] ? {
+          ...prev,
+          [id]: { ...prev[id], prevPurchase: purchasePrice, prevSelling: sellingPrice },
+        } : prev)
+      })
+    }
+
     void fetchControlSuppliers().then((res) => {
       if (res.success) setSuppliers(res.items)
     })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open reset
   }, [open, initialProduct?.id, seedRow?.productId])
 
@@ -162,7 +187,7 @@ export function AddStockInDialog({
   }, [open, selectedLines, bundleInfo])
 
 useEffect(() => {
-  if (!open) return undefined
+  if (!open || isUpdate) return undefined
   let cancelled = false
   setProductsLoading(true)
 
@@ -238,7 +263,7 @@ if (variantParents.length) {
   return () => {
     cancelled = true
   }
-}, [open, filters])
+}, [open, filters, isUpdate])
   function toggleProduct(product) {
     setSelected((prev) => {
       const next = { ...prev }
@@ -382,12 +407,17 @@ if (variantParents.length) {
             ) : null}
 
             <ProductStockPickerList
-              products={isUpdate && seedRow ? [{ ...seedRow, id: seedRow.productId || seedRow.id }] : products}
+              products={isUpdate && seedRow ? [{
+                ...seedRow,
+                id: seedRow.productId || seedRow.id,
+                purchasePrice: currentProduct?.purchasePrice,
+                sellingPrice: currentProduct?.sellingPrice,
+              }] : products}
               selected={selected}
               onToggle={toggleProduct}
               onLineChange={patchLine}
               bundleInfo={bundleInfo}
-              loading={productsLoading && !isUpdate}
+              loading={isUpdate ? currentProductLoading : productsLoading}
             />
           </div>
         ) : null}
@@ -484,7 +514,7 @@ if (variantParents.length) {
             <DialogCancelButton disabled={loading} />
           )}
           {step < 2 ? (
-            <Button type="button" variant="brand" onClick={goNext} disabled={loading}>
+            <Button type="button" variant="brand" onClick={goNext} disabled={loading || currentProductLoading}>
               Next
               <ChevronRight className="size-4" />
             </Button>

@@ -26,7 +26,7 @@ export function PromotionColumns({ row }) {
 
   return (
     <span
-      className="inline-flex max-w-[140px] truncate rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700"
+      className="inline-flex max-w-[140px] truncate rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700"
       title={label}
     >
       {label}

@@ -36,7 +36,7 @@ import { toastError, toastSuccess } from '@/lib/toast'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { cn } from '@/lib/utils'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 function displayLeaveRef(row = {}) {
   return row.id ? referenceFromUuid(row.id, 'LV') : '—'
 }
@@ -275,7 +275,7 @@ export function LeavesPage() {
                   // Normalize pasted Leave IDs (ZWSP / fancy dashes) before debounce
                   e.preventDefault()
                   const pasted = e.clipboardData?.getData('text') || ''
-                  setSearchQuery(normalizeSearchQuery(pasted))
+                  setSearchQuery(normalizeSearchQuery(removeArabicScript(pasted)))
                 }}
               />
             </div>
