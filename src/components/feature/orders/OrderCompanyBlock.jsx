@@ -14,7 +14,6 @@ import {
   emptyOrderFilters,
   isNormalProduct,
   isOrderableSku,
-  isVariantChild,
 } from '@/lib/orders/orderGenerate'
 import { deriveVariantAxes } from '@/lib/products/variantAxes'
 import {
@@ -183,7 +182,8 @@ export function OrderCompanyBlock({
 
     void (async () => {
       try {
-        if (filters.productType === PRODUCT_TYPES.VARIANT && filters.productId) {
+        const selectedProduct = productChoices.find((p) => p.id === filters.productId)
+        if (selectedProduct?.type === PRODUCT_TYPES.VARIANT && filters.productId) {
           let rows = variantChildren
           if (filters.variantTypeId || filters.variantValueId) {
             rows = rows.filter((child) => {
@@ -208,31 +208,45 @@ export function OrderCompanyBlock({
           if (!cancelled) setCatalogue(rows)
           return
         }
-
         const result = await fetchControlProductOptions({
           categoryId: filters.categoryId || undefined,
           subcategoryId: filters.subcategoryId || undefined,
           limit: 100,
         })
         if (cancelled) return
-        let rows = (result.success ? result.items : []).filter(isOrderableSku)
 
-        if (filters.productType === PRODUCT_TYPES.SINGLE) {
-          rows = rows.filter(isNormalProduct)
-        } else if (filters.productType === PRODUCT_TYPES.VARIANT) {
-          rows = rows.filter(isVariantChild)
-        }
+        const raw = result.success ? result.items : []
+        const scopedRaw = filters.productId
+          ? raw.filter((p) => p.id === filters.productId)
+          : raw
 
-        if (filters.productId) {
-          const selected = productChoices.find((p) => p.id === filters.productId)
-          if (selected?.type === PRODUCT_TYPES.VARIANT) {
-            rows = rows.filter((p) => p.parentId === filters.productId)
-          } else {
-            rows = rows.filter((p) => p.id === filters.productId)
+        const wantsSingle = filters.productType === PRODUCT_TYPES.SINGLE
+        const wantsVariant = filters.productType === PRODUCT_TYPES.VARIANT
+
+        let rows = wantsVariant ? [] : scopedRaw.filter(isNormalProduct)
+
+        if (!wantsSingle) {
+          const variantParents = scopedRaw.filter(
+            (p) => p.type === PRODUCT_TYPES.VARIANT && p.status !== 'inactive',
+          )
+          if (variantParents.length) {
+            const groups = await Promise.all(
+              variantParents.map(async (parent) => {
+                const detail = await fetchControlProductDetail(parent.id)
+                const variants =
+                  detail.success && Array.isArray(detail.data?.variants)
+                    ? detail.data.variants
+                    : []
+                return variants.filter(isOrderableSku)
+              }),
+            )
+            if (cancelled) return
+            rows = [...rows, ...groups.flat()]
           }
         }
 
         setCatalogue(rows)
+  
       } finally {
         if (!cancelled) setLoadingCatalogue(false)
       }

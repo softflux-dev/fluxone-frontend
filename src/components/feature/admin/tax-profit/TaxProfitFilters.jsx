@@ -3,7 +3,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { BRAND, UI_RADIUS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Award, Columns, RotateCcw, Search, TrendingUp } from 'lucide-react'
-
+import { removeArabicScript } from '@/lib/validation/formValidators'
 const COLUMN_LABELS = {
   id: 'SKU ID',
   image: 'Image',
@@ -101,7 +101,7 @@ export function TaxProfitFilters({
             type="text"
             placeholder="Search by SKU, name, or barcode..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) =>setSearchQuery(removeArabicScript(e.target.value))}
             className={cn(
               'h-10 w-full border border-border bg-muted/70 py-2 pl-9 pr-4 text-xs text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary sm:text-sm',
               UI_RADIUS,

@@ -37,6 +37,7 @@ import { fieldErrorClass } from '@/lib/validation/fieldErrors'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
 import { Skeleton, TableRowsSkeleton } from '@/components/ui/skeleton'
+import { removeArabicScript } from '@/lib/validation/formValidators'
 
 const COMPANY_FIELD_IDS = {
   name: 'companyName',
@@ -670,7 +671,7 @@ export function CompanyPage() {
                   type="text"
                   placeholder="Search policies by name, clause, ID, or policy type..."
                   value={policySearch}
-                  onChange={(e) => setPolicySearch(e.target.value)}
+                  onChange={(e) => setPolicySearch(removeArabicScript(e.target.value))}
                   className="w-full rounded-xl border border-border bg-muted/70 py-2 pl-9 pr-4 text-xs sm:text-sm text-foreground outline-none focus:border-primary focus:bg-card focus:ring-1 focus:ring-primary"
                 />
               </div>
