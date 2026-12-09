@@ -433,14 +433,7 @@ export function AddItemPage() {
                   id="add-name"
                   allowNumbers
                   value={form.name}
-                 onChange={(e) => {
-                  const value = e.target.value
-                  if (containsArabicScript(value)) {
-                    toastError('Urdu and Arabic characters are not allowed')
-                    return
-                  }
-                  patch('name', value)
-                }}
+                  onChange={(e) => patch('name', e.target.value)}
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">

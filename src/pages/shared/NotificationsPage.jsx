@@ -138,7 +138,7 @@ const isLast = page * pageSize >= total
       </MotionHeader>
 
       <MotionReveal>
-   + <SurfaceCard title="Your notifications">
+      <SurfaceCard title="Your notifications">
    
   <div ref={listTopRef} className="mb-4">
   <div className="flex flex-wrap items-center justify-between gap-3">
