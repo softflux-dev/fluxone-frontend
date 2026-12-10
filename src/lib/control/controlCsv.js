@@ -90,7 +90,7 @@ export async function downloadControlExport(rows, movementType, { from, to, tabL
 
       return [
       index + 1,                                        // 1. S.N.
-      row.itemCode || row.sku || '—',                   // 2. SKU / Item ID
+      row.displayId || row.productDisplayId || row.itemCode || row.sku || '—', // 2. SKU / Item ID
       row.barcode || '—',                               // 3. Barcode
       productName,                                      // 4. Product Name
       category,                                         // 5. Category

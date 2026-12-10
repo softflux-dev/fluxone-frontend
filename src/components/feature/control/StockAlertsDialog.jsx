@@ -122,10 +122,7 @@ export function StockAlertsDialog({
                           <p className="truncate text-xs text-slate-400">
                             {[
                               row.variantLabel || '',
-                              displayItemCode({
-                                itemCode: row.itemCode,
-                                productId: row.id,
-                              }),
+                              displayItemCode(row),
                             ]
                               .filter(Boolean)
                               .join(' · ')}

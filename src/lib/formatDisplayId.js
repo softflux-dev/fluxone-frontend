@@ -36,34 +36,39 @@ export function displayMovementRef(row = {}) {
   return row.id ? referenceFromUuid(row.id, 'STK') : '—'
 }
 
+export function getDisplayId(row) {
+  return row?.displayId ?? row?.display_id ?? null
+}
+
+export function displayEntityRef(row, prefix, id = row?.id) {
+  return getDisplayId(row) ?? referenceFromUuid(id, prefix)
+}
+
 export function displaySupplierRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'SUP') : '—'
+  return displayEntityRef(row, 'SUP')
 }
 
 export function displayStaffRef(row = {}) {
-  const id = row.id || row.staffId
-  return id ? referenceFromUuid(id, 'STF') : '—'
+  return displayEntityRef(row, 'STF', row.id || row.staffId)
 }
 
-// Human-readable branch ref (BRN-XXXXXXXX) — UI only, not stored in DB.
 export function displayBranchRef(row = {}) {
-  const id = row?.id || row?.branchId
-  return id ? referenceFromUuid(id, 'BRN') : '—'
+  return displayEntityRef(row, 'BRN', row?.id || row?.branchId)
 }
 
 export function displayDiscountRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'OFF') : '—'
+  return displayEntityRef(row, 'OFF')
 }
 
-/** Prefer real order_number; fall back to PO-XXXXXXXX from UUID. */
 export function displayOrderRef(row = {}) {
-  if (row.orderNumber) return String(row.orderNumber)
-  const id = row.id || row.orderId
-  return id ? referenceFromUuid(id, 'PO') : '—'
+  return getDisplayId(row) ?? (
+    row.orderNumber ? String(row.orderNumber) : referenceFromUuid(row.id || row.orderId, 'PO')
+  )
 }
 
-// Prefer sale_number (e.g. INV-1023) → SAL-INV-1023; fall back to SAL-XXXXXXXX from UUID.
 export function displaySaleRef(row = {}) {
+  const displayId = getDisplayId(row)
+  if (displayId) return displayId
   const num = row.saleNumber || row.sale_number
   if (num) {
     const s = String(num).trim()
@@ -74,10 +79,11 @@ export function displaySaleRef(row = {}) {
   return id ? referenceFromUuid(id, 'SAL') : '—'
 }
 
-/** Prefer real product item_code; fall back to ITM-XXXXXXXX from UUID. */
 export function displayItemCode(row = {}) {
+  const displayId = row.productDisplayId ?? getDisplayId(row)
+  if (displayId) return displayId
   const code = row.itemCode || row.item_code
   if (code) return String(code)
-  const id = row.id || row.productId
+  const id = row.productId || row.id
   return id ? referenceFromUuid(id, 'ITM') : '—'
 }

@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/dialog'
 import { useBranchHardware } from '@/hooks/branch/useBranchHardware'
 import { BRAND } from '@/lib/constants'
-import { referenceFromUuid } from '@/lib/formatDisplayId'
+import { getDisplayId, referenceFromUuid } from '@/lib/formatDisplayId'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { ImageUploadField } from '@/components/shared/ImageUploadField'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
@@ -340,7 +340,7 @@ export function ResourcesPage() {
   }
 
   const displayCode = (hw) =>
-    hw.code || (hw.id ? referenceFromUuid(hw.id, 'HW') : '—')
+    getDisplayId(hw) || hw.code || referenceFromUuid(hw.id, 'HW')
 
   return (
     <div className="space-y-6 pb-8">

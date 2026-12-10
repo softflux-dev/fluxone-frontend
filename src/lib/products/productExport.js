@@ -1,5 +1,6 @@
 // Product catalog Excel export — friendly columns, parent/child colors (TC-IM-EXPORT-001)
 import { exportRowsToStyledExcel } from '@/lib/export/csvExport'
+import { getDisplayId } from '@/lib/formatDisplayId'
 
 export const PRODUCT_EXCEL_HEADERS = [
   'Product Name',
@@ -23,6 +24,7 @@ export const PRODUCT_EXCEL_HEADERS = [
   'Component Item Code',
   'Component Qty',
   'Description',
+  'Import Ref',
 ]
 
 const ROW_BG = {
@@ -110,7 +112,7 @@ function enrichRows(rows = []) {
 function mapProductExportCells(row = {}) {
   return [
     row.name || '',
-    row.itemCode || '',
+    getDisplayId(row) || row.itemCode || '',
     row.barcode || '',
     rowTypeLabel(row.rowKind),
     productTypeLabel(row.type),
@@ -130,6 +132,8 @@ function mapProductExportCells(row = {}) {
     row.componentItemCode || '',
     blankNum(row.componentQty),
     row.description || '',
+    // Keep the reference used by Parent Item Code and Component Item Code.
+    row.itemCode || '',
   ]
 }
 export async function exportProductsToStyledExcel(apiRows = []) {

@@ -81,10 +81,7 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
         <DialogHeader>
           <DialogTitle>Movement details</DialogTitle>
           <DialogDescription>
-            {displayItemCode({
-              itemCode: row?.itemCode,
-              productId: row?.productId,
-            })}{' '}
+            {displayItemCode(row || {})}{' '}
             · {row?.productName || 'Record'}
           </DialogDescription>
         </DialogHeader>
@@ -92,10 +89,7 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
         <div className="grid gap-3 sm:grid-cols-2">
           <DetailRow
             label="Item-ID"
-            value={displayItemCode({
-              itemCode: row?.itemCode,
-              productId: row?.productId,
-            })}
+            value={displayItemCode(row || {})}
           />
           <DetailRow label="Product name" value={row?.productName} />
           <DetailRow label="Category" value={categoryLine || '—'} />
@@ -144,10 +138,7 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-mono text-xs text-slate-500">
-                      {displayItemCode({
-                        itemCode: item.itemCode,
-                        productId: item.productId,
-                      })}
+                      {displayItemCode(item)}
                     </span>
                     <span className="text-xs text-slate-500">
                       {formatDateTimeInline(item.createdAt)}

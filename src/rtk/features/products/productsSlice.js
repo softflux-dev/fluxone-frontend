@@ -317,7 +317,7 @@ export const exportProductsCsv = createAsyncThunk(
     }
 
     if (!rows.length) return rejectWithValue('No products to export')
-    const { exported } = exportProductsToStyledExcel(rows)
+    const { exported } = await exportProductsToStyledExcel(rows)
     return {
       success: true,
       data: { exported: barcodes?.length ? barcodes.length : (result.data?.exported ?? exported) },

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
 import { invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 import JsBarcode from 'jsbarcode'
@@ -655,6 +656,8 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
 
   // ---- Meta ----
   const parts = formatDateTimeParts(sale.soldAt)
+  const saleDisplayId = getDisplayId(sale)
+  if (saleDisplayId) row('Sale ID', saleDisplayId)
   row('# Transaction', sale.saleNumber || '—')
   row('Date', formatDateTimeInline(sale.soldAt) || parts.date)
   row('Time', parts.time)

@@ -50,6 +50,7 @@ export function mapStockMovement(row = {}) {
     productName: row.productName || row.product_name || row.itemName || '',
     imageUrl: row.imageUrl || row.image_url || null,
     type: productType,
+    displayId: row.productDisplayId ?? row.product_display_id ?? null,
     itemCode: row.itemCode || row.item_code || '',
     barcode: row.barcode || '',
     categoryName: row.categoryName || row.category_name || '',
