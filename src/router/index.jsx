@@ -14,6 +14,7 @@ import { WorkspaceLayout } from '@/layouts/WorkspaceLayout'
 import { SplashPage } from '@/pages/splash/SplashPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
+import { SetPasswordPage } from '@/pages/auth/SetPasswordPage'
 import { ProfilePage } from '@/pages/shared/ProfilePage'
 import { ComingSoonPage } from '@/pages/workspace/ComingSoonPage'
 import { DashboardPage as InventoryDashboardPage } from '@/pages/inventory/DashboardPage'
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
   { path: PATHS.splash, element: <SplashPage />, errorElement: <RouteErrorPage /> },
   { path: PATHS.login, element: <LoginPage />, errorElement: <RouteErrorPage /> },
   { path: PATHS.forgotPassword, element: <ForgotPasswordPage />, errorElement: <RouteErrorPage /> },
+  { path: PATHS.setPassword, element: <SetPasswordPage />, errorElement: <RouteErrorPage /> },
   {
     path: PATHS.admin.root,
     element: <AdminAuthGate />,
