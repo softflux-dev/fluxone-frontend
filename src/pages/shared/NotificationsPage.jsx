@@ -97,7 +97,7 @@ const isLast = page * pageSize >= total
     }
   }
 
-  // Production pattern — mark all read, never delete the inbox
+  // Production pattern — It will mark all read, never delete the inbox
   const handleMarkAll = async () => {
     const res = await markAll()
     if (!res.success) {

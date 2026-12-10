@@ -89,9 +89,9 @@ export function controlSharedColumns() {
       render: (row) => (
         <span
           className="font-mono text-xs text-slate-600"
-          title={row.itemCode || row.productId || ''}
+          title={displayItemCode(row)}
         >
-          {displayItemCode({ itemCode: row.itemCode, productId: row.productId })}
+          {displayItemCode(row)}
         </span>
       ),
     },

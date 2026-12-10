@@ -3,6 +3,7 @@
 export function mapSupplier(row = {}) {
   return {
     id: row.id,
+    displayId: row.display_id ?? null,
     companyName: row.companyName || row.company_name || row.name || '',
     imageUrl: row.imageUrl || row.image_url || null,
     companyPhone: row.companyPhone || row.company_phone || row.phone || '',

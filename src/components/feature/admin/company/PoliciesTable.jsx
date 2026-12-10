@@ -17,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
-import { referenceFromUuid } from '@/lib/formatDisplayId'
+import { displayEntityRef } from '@/lib/formatDisplayId'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { cn } from '@/lib/utils'
 
@@ -129,7 +129,7 @@ export function PoliciesTable({
           <ResponsiveDataShell
             mobile={slice.map((p) => {
               const cfg = categoryConfig[p.category] || categoryConfig[DEFAULT_POLICY_TYPE]
-              const displayId = referenceFromUuid(p.id, 'POL')
+              const displayId = displayEntityRef(p, 'POL')
               return (
                 <DataCard key={p.id}>
                   <div className="flex items-start justify-between gap-2">
@@ -177,7 +177,7 @@ export function PoliciesTable({
                   {slice.map((p) => {
                     const cfg =
                       categoryConfig[p.category] || categoryConfig[DEFAULT_POLICY_TYPE]
-                    const displayId = referenceFromUuid(p.id, 'POL')
+                    const displayId = displayEntityRef(p, 'POL')
                     return (
                       <TableRow key={p.id}>
                         <TableCell className="px-3 py-3 font-mono text-xs font-bold text-primary">

@@ -37,7 +37,7 @@ export function PerformanceDetailHeader({
               ) : null}
             </div>
             <p className="mt-0.5 font-mono text-xs font-bold text-purple-800">
-              {displayStaffRef({ staffId: employee?.staffId, id: employee?.staffId })}
+              {displayStaffRef(employee || {})}
             </p>
             <p className="mt-0.5 text-sm text-slate-500">
               {[employee?.designation, employee?.branchName].filter(Boolean).join(' · ') || '—'}
