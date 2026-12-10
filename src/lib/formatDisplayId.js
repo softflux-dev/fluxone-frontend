@@ -32,58 +32,29 @@ export function matchesDisplayRef(entityId, query, prefix) {
   return qHex.length >= 4 && compact.includes(qHex)
 }
 
-export function displayMovementRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'STK') : '—'
-}
-
+// IDs are issued by the backend (display_id) and only DISPLAYED here. When a record has none yet, show a dash, never an ID made up from the UUID.
 export function getDisplayId(row) {
   return row?.displayId ?? row?.display_id ?? null
 }
 
-export function displayEntityRef(row, prefix, id = row?.id) {
-  return getDisplayId(row) ?? referenceFromUuid(id, prefix)
+export function displayEntityRef(row) {
+  return getDisplayId(row) ?? '—'
 }
 
-export function displaySupplierRef(row = {}) {
-  return displayEntityRef(row, 'SUP')
-}
-
-export function displayStaffRef(row = {}) {
-  return displayEntityRef(row, 'STF', row.id || row.staffId)
-}
-
-export function displayBranchRef(row = {}) {
-  return displayEntityRef(row, 'BRN', row?.id || row?.branchId)
-}
-
-export function displayDiscountRef(row = {}) {
-  return displayEntityRef(row, 'OFF')
-}
+export const displaySupplierRef = displayEntityRef
+export const displayStaffRef = displayEntityRef
+export const displayBranchRef = displayEntityRef
+export const displayDiscountRef = displayEntityRef
 
 export function displayOrderRef(row = {}) {
-  return getDisplayId(row) ?? (
-    row.orderNumber ? String(row.orderNumber) : referenceFromUuid(row.id || row.orderId, 'PO')
-  )
+  return getDisplayId(row) ?? '—'
 }
 
+// The invoice number (saleNumber) is a separate field; the Sale ID is the stored display_id.
 export function displaySaleRef(row = {}) {
-  const displayId = getDisplayId(row)
-  if (displayId) return displayId
-  const num = row.saleNumber || row.sale_number
-  if (num) {
-    const s = String(num).trim()
-    if (!s) return '—'
-    return /^sal[-_]/i.test(s) ? s.toUpperCase().replace(/^sal[-_]/i, 'SAL-') : `SAL-${s}`
-  }
-  const id = row.id || row.saleId
-  return id ? referenceFromUuid(id, 'SAL') : '—'
+  return getDisplayId(row) ?? '—'
 }
 
 export function displayItemCode(row = {}) {
-  const displayId = row.productDisplayId ?? getDisplayId(row)
-  if (displayId) return displayId
-  const code = row.itemCode || row.item_code
-  if (code) return String(code)
-  const id = row.productId || row.id
-  return id ? referenceFromUuid(id, 'ITM') : '—'
+  return row.productDisplayId ?? getDisplayId(row) ?? '—'
 }

@@ -15,11 +15,10 @@ import {
 } from '@/components/ui/table'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { sourceLabel, STOCK_STATUS_META } from '@/lib/inventory/mapInventoryDashboard'
-import { referenceFromUuid } from '@/lib/formatDisplayId'
 import { cn } from '@/lib/utils'
 
 function displayAlertId(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'ALT') : '—'
+  return row.productDisplayId || '—' // the alert is about a product: show its stored Item ID
 }
 
 function StatusBadge({ status }) {
