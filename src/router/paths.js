@@ -2,6 +2,7 @@ export const PATHS = {
   splash: '/',
   login: '/login',
   forgotPassword: '/forgot-password',
+  setPassword: '/set-password',
   profile: '/profile',
   inventory: {
     root: '/inventory',
