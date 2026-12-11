@@ -17,7 +17,7 @@ import {
   TablePagination,
 } from '@/components/ui/table'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
-import { displaySaleRef } from '@/lib/formatDisplayId'
+import { displaySaleRef, getDisplayId } from '@/lib/formatDisplayId'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { cn } from '@/lib/utils'
 import {
@@ -35,9 +35,14 @@ import {
 
 function SaleIdBadge({ sale }) {
   return (
-    <span className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
-      {displaySaleRef(sale)}
-    </span>
+    <div className="min-w-0">
+      <div className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
+        {displaySaleRef(sale)}
+      </div>
+      {getDisplayId(sale) && sale.saleNumber ? (
+        <div className="text-xs text-muted-foreground">Invoice {sale.saleNumber}</div>
+      ) : null}
+    </div>
   )
 }
 // Item name (full, wraps up to 2 lines) + "N items". No icon.

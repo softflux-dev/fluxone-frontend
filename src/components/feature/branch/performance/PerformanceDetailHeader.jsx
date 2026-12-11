@@ -12,7 +12,34 @@ export function PerformanceDetailHeader({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <EmployeeDisplay employee={employee} />
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar
+            name={employee?.fullName}
+            imageUrl={employee?.imageUrl}
+            className="size-14 shrink-0 rounded-xl"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-xl font-semibold text-slate-900">
+                {employee?.fullName || 'Employee'}
+              </h1>
+              {isInactive ? (
+                <Badge
+                  variant="outline"
+                  className="border-rose-200 bg-rose-50 text-[10px] font-semibold text-rose-700"
+                >
+                  Inactive
+                </Badge>
+              ) : null}
+            </div>
+            <p className="mt-0.5 font-mono text-xs font-bold text-purple-800">
+              {displayStaffRef(employee || {})}
+            </p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {[employee?.designation, employee?.branchName].filter(Boolean).join(' · ') || '—'}
+            </p>
+          </div>
+        </div>
 
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" asChild>

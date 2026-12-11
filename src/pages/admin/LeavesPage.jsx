@@ -31,7 +31,7 @@ import {
 import { useAdminLeaves } from '@/hooks/admin/useAdminLeaves'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { BRAND } from '@/lib/constants'
-import { referenceFromUuid, matchesDisplayRef, normalizeSearchQuery } from '@/lib/formatDisplayId'
+import { displayEntityRef, displayStaffRef, matchesDisplayRef, normalizeSearchQuery } from '@/lib/formatDisplayId'
 import { formatDateLine } from '@/lib/formatDateTime'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { toastError, toastSuccess } from '@/lib/toast'
@@ -40,7 +40,7 @@ import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { cn } from '@/lib/utils'
 import { removeArabicScript } from '@/lib/validation/formValidators'
 function displayLeaveRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'LV') : '—'
+  return displayEntityRef(row, 'LV')
 }
 
 function formatRange(start, end) {
@@ -121,8 +121,9 @@ export function LeavesPage() {
     if (!debouncedQ) return items
     const q = debouncedQ.toLowerCase()
     return items.filter((r) => {
-      return r.display_id?.toLowerCase().includes(q) ||
-        matchesDisplayRef(r.id, debouncedQ, 'LV') || matchesEmployee(r.employee, q)
+      const name = String(r.managerName || '').toLowerCase()
+      // Match Leave ID as UUID or LV-XXXXXXXX (paste-safe)
+      return r.display_id?.toLowerCase().includes(q) || matchesDisplayRef(r.id, debouncedQ, 'LV') || name.includes(q)
     })
   }, [items, debouncedQ])
 

@@ -60,6 +60,7 @@ export function mapPurchaseOrder(row = {}) {
 
   return {
     id: row.id,
+    displayId: row.display_id ?? row.displayId ?? null,
     orderNumber: row.orderNumber || row.order_number || row.reference || '',
     supplierId: row.supplierId ?? row.supplier_id ?? null,
     companyName: row.companyName || row.company_name || row.supplierName || '',

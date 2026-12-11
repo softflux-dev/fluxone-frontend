@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
-import { referenceFromUuid } from '@/lib/formatDisplayId'
+import { displayEntityRef, displayStaffRef } from '@/lib/formatDisplayId'
 import { formatDateLine } from '@/lib/formatDateTime'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import {
@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 const UNSET_DECISION = LEAVE_DECISION_UNSET
 
 function displayLeaveRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'LV') : '—'
+  return displayEntityRef(row, 'LV')
 }
 
 function formatRange(start, end) {

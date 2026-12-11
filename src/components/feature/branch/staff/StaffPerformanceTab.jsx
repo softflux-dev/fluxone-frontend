@@ -143,7 +143,8 @@ export function StaffPerformanceTab({
         const matchesName = String(emp.fullName || '')
           .toLowerCase()
           .includes(searchQuery.toLowerCase())
-        const matchesId = matchesDisplayRef(emp.id || emp.staffId, searchQuery, 'STF')
+        const matchesId = displayStaffRef(emp).toLowerCase().includes(searchQuery.toLowerCase()) ||
+          matchesDisplayRef(emp.id || emp.staffId, searchQuery, 'STF')
         if (!matchesName && !matchesId) return false
       }
       return true

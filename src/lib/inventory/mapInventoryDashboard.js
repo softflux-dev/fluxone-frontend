@@ -71,6 +71,7 @@ export function normalizeAlert(row = {}) {
   return {
     id: row.id,
     name: row.name || '—',
+    productDisplayId: row.productDisplayId ?? row.product_display_id ?? null,
     remainingNumber: Number(row.remainingNumber ?? row.remaining_number ?? 0),
     status: safeStatus,
     source: row.source === 'branch_request' ? 'branch_request' : 'branch_alert',
