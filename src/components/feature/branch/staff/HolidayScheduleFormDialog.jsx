@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Briefcase } from 'lucide-react'
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import {
   Dialog,
   DialogCancelButton,
@@ -370,15 +370,7 @@ export function HolidayScheduleFormDialog({
                           onChange={() => toggleEmployee(member.id)}
                           className="mt-0.5 size-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
                         />
-                        <div className="min-w-0 flex-1 leading-tight">
-                          <p className="truncate text-xs font-bold text-slate-900">
-                            {member.fullName || member.name}
-                          </p>
-                          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                            <Briefcase className="size-3 text-slate-400" />
-                            {member.designation || 'Staff'}
-                          </p>
-                        </div>
+                        <EmployeeDisplay employee={{ ...member, fullName: member.fullName || member.name }} />
                       </label>
                     )
                   })

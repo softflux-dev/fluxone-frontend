@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
@@ -62,12 +63,7 @@ export function StaffEmployeeChecklist({
                 onChange={() => onToggle?.(member.id)}
                 className="size-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
               />
-              <div>
-                <div className="text-xs font-semibold text-slate-900">{member.fullName}</div>
-                <div className="text-[10px] text-slate-400">
-                  {member.designation || 'No designation'}
-                </div>
-              </div>
+              <EmployeeDisplay employee={member} />
             </label>
           ))
         )}

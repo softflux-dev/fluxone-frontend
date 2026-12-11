@@ -334,6 +334,8 @@ export function StaffPage() {
 
           <MotionReveal delay={0.08}>
             <StaffTable
+            sort={filters.employeeSort}
+            onSort={(employeeSort) => updateFilters({ employeeSort })}
               items={items}
               loading={loading}
               pagination={pagination}

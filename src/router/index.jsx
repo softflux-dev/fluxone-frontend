@@ -89,6 +89,7 @@ const router = createBrowserRouter([
           { index: true, element: <AdminDashboardPage /> },
           { path: 'dashboard', element: <AdminDashboardPage /> },
           { path: 'reports', element: <AdminReportsPage /> },
+          { path: 'sales', element: <SalesPage showEmployeeColumns title="Sales Report" description="Sales and cashier details across company branches." /> },
           { path: 'branches', element: <AdminBranchesPage /> },
           { path: 'leaves', element: <AdminLeavesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },

@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Badge } from '@/components/ui/badge'
@@ -20,7 +21,6 @@ import {
   DEFAULT_BRANCH_IMAGE,
   formatCreatedAt,
   formatHoursRange,
-  managerAvatar,
 } from './branchUtils'
 
 export function BranchesTable({
@@ -125,20 +125,9 @@ export function BranchesTable({
                                 Days {formatWorkingDaysShort(b.workingDays)}
                               </p>
                             ) : null}
-                            <div className="mt-2 flex items-center gap-2">
-                              <img
-                                src={managerAvatar(b.manager)}
-                                alt={b.manager?.name || 'Manager'}
-                                className="size-8 shrink-0 rounded-full border border-slate-200 object-cover"
-                              />
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-foreground">
-                                  {b.manager?.name || '—'}
-                                </p>
-                                <p className="truncate text-[10px] text-slate-500">
-                                  {b.manager?.email || '—'}
-                                </p>
-                              </div>
+                            <div className="mt-2">
+                              <EmployeeDisplay employee={b.manager?.employee} />
+                              <p className="truncate text-[10px] text-slate-500">{b.manager?.email}</p>
                             </div>
                             <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                               <Users className="size-3.5 text-slate-400" />
@@ -229,32 +218,21 @@ export function BranchesTable({
                                 </div>
                               </TableCell>
                               <TableCell className="px-2 py-3 sm:px-3">
-                                <div className="flex items-center gap-2 sm:gap-2.5">
-                                  <img
-                                    src={managerAvatar(b.manager)}
-                                    alt={b.manager?.name || 'Manager'}
-                                    className="size-8 sm:size-9 rounded-full object-cover border border-slate-200 shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5">
-                                      <p className="font-bold text-foreground text-xs truncate">
-                                        {b.manager?.name || '—'}
-                                      </p>
-                                      {b.manager?.gender ? (
-                                        <span className="hidden text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium shrink-0 sm:inline">
-                                          {b.manager.gender}
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate flex items-center gap-1 mt-0.5">
-                                      <Mail className="size-3 text-slate-400 shrink-0" />
-                                      <span className="truncate">{b.manager?.email || '—'}</span>
-                                    </p>
-                                    <p className="hidden text-[11px] text-slate-400 truncate sm:flex items-center gap-1">
-                                      <Phone className="size-3 text-slate-400 shrink-0" />
-                                      <span className="whitespace-nowrap">{b.manager?.contact || '—'}</span>
-                                    </p>
-                                  </div>
+                                <div className="min-w-0">
+                                  <EmployeeDisplay employee={b.manager?.employee} />
+                                  {b.manager?.gender && (
+                                    <span className="hidden text-[9px] bg-slate-100 text-slate-600 px-1.5 rounded font-medium sm:inline">
+                                      {b.manager.gender}
+                                    </span>
+                                  )}
+                                  <p className="text-[10px] sm:text-[11px] text-slate-500 truncate flex items-center gap-1 mt-0.5">
+                                    <Mail className="size-3 text-slate-400 shrink-0" />
+                                    <span className="truncate">{b.manager?.email || '—'}</span>
+                                  </p>
+                                  <p className="hidden text-[11px] text-slate-400 truncate sm:flex items-center gap-1">
+                                    <Phone className="size-3 text-slate-400 shrink-0" />
+                                    <span className="whitespace-nowrap">{b.manager?.contact || '—'}</span>
+                                  </p>
                                 </div>
                               </TableCell>
                               <TableCell className="px-2 py-3 whitespace-nowrap sm:px-3">

@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useRef } from 'react'
 import JsBarcode from 'jsbarcode'
 import { X, Check } from 'lucide-react'
@@ -40,7 +41,7 @@ function Row({ label, value }) {
 
 // Invoice preview dialog: same design as the receipt image.
 // Scrollable body with a hidden scrollbar; only a Print (PDF) button in the footer.
-export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onClose, onPrint }) {
+export function SalesInvoiceModal({ open, sale, showEmployee = false, company = {}, policies = [], onClose, onPrint }) {
   const { currency: tenantCurrency } = useCurrency()
   const barcodeRef = useRef(null)
 
@@ -141,7 +142,12 @@ export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onC
                 <Row label="# Transaction" value={sale.saleNumber || '—'} />
                 <Row label="Date" value={formatDateTimeInline(sale.soldAt) || parts.date} />
                 <Row label="Time" value={parts.time} />
-                <Row label="Cashier" value={sale.cashierName || '—'} />
+                {showEmployee ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs">Cashier</span>
+                    <EmployeeDisplay employee={sale.employee} />
+                  </div>
+                ) : <Row label="Cashier" value={sale.cashierName || '—'} />}
               </div>
 
               <Dashed />

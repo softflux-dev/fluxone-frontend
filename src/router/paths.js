@@ -55,6 +55,7 @@ export const PATHS = {
     root: '/admin',
     dashboard: '/admin/dashboard',
     reports: '/admin/reports',
+    sales: '/admin/sales',
     branches: '/admin/branches',
     leaves: '/admin/leaves',
     notifications: '/admin/notifications',

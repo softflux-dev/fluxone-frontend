@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { sortEmployees } from '@/lib/employeeDisplay'
 import { toast } from 'react-toastify'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { apiClient } from '@/api/api'
@@ -13,9 +14,18 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranchSales } from '@/hooks/branch/useBranchSales'
 import { downloadSalesReceiptPdf } from '@/lib/export/pdfDownload'
 
-export function SalesPage() {
+export function SalesPage({
+  showEmployeeColumns = false,
+  title = 'Sales Management',
+  description = 'Transactions and invoice print. Online customer management is Phase 2.',
+} = {}) {
   const { user } = useAuth()
   const { sales, categories, loading, fetchSales, fetchCategories } = useBranchSales()
+  const [employeeSort, setEmployeeSort] = useState(null)
+  const sortedSales = useMemo(
+    () => showEmployeeColumns ? sortEmployees(sales, employeeSort, (sale) => sale.employee) : sales,
+    [sales, employeeSort, showEmployeeColumns],
+  )
   const {
     page,
     setPage,
@@ -24,7 +34,7 @@ export function SalesPage() {
     pageCount,
     total,
     slice: pagedSales,
-  } = useClientPagination(sales)
+  } = useClientPagination(sortedSales)
 
   // Filters — search debounced; catalog cascade is instant
   const [searchQuery, setSearchQuery] = useState('')
@@ -150,8 +160,8 @@ export function SalesPage() {
         <MotionHeader>
           <PageHeader
             eyebrow="Transactions"
-            title="Sales Management"
-            description="Transactions and invoice print. Online customer management is Phase 2."
+            title={title}
+            description={description}
           />
         </MotionHeader>
 
@@ -160,7 +170,9 @@ export function SalesPage() {
             searchId="sales-search"
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
-            searchPlaceholder="Search sale ID (SAL-INV-… or INV-…)"
+            searchPlaceholder={showEmployeeColumns
+              ? 'Search sale ID, employee name or ID'
+              : 'Search sale ID (SAL-INV-… or INV-…)'}
             showDates
             from={filterFrom}
             to={filterTo}
@@ -177,6 +189,9 @@ export function SalesPage() {
 
         <MotionReveal delay={0.06}>
           <SalesTable
+            showEmployeeColumns={showEmployeeColumns}
+            sort={employeeSort}
+            onSort={(sort) => { setEmployeeSort(sort); setPage(1) }}
             items={pagedSales}
             loading={loading}
             page={page}
@@ -196,6 +211,7 @@ export function SalesPage() {
       <SalesInvoiceModal
         open={Boolean(invoiceTarget)}
         sale={invoiceTarget}
+        showEmployee={showEmployeeColumns}
         company={company}
         policies={policies}
         onClose={() => setInvoiceTarget(null)}

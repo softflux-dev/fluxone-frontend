@@ -1,3 +1,5 @@
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
+import { sortEmployees } from '@/lib/employeeDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowDownUp, Eye, Settings, Star } from 'lucide-react'
@@ -5,7 +7,6 @@ import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDataShell'
 import { ActionIconButton, RowActionButtons } from '@/components/shared/ActionIconButton'
-import { UserAvatar } from '@/components/shared/UserAvatar'
 import { ScaleFormDialog } from '@/components/feature/branch/staff/ScaleFormDialog'
 import { ScoreEmployeeDialog } from '@/components/feature/branch/performance/ScoreEmployeeDialog'
 import { Button } from '@/components/ui/button'
@@ -79,6 +80,7 @@ export function StaffPerformanceTab({
     searchParams.get('designation') || '',
   )
   const [sortLastScored, setSortLastScored] = useState(null)
+  const [employeeSort, setEmployeeSort] = useState(null)
 
   const [scoringEmployee, setScoringEmployee] = useState(null)
 
@@ -130,11 +132,12 @@ export function StaffPerformanceTab({
     onSubTabChange?.('roster')
   }, [])
 
+  const viewerId = user?.id
   const filteredRoster = useMemo(() => {
     let rows = roster.filter((emp) => {
       if (isBranchManagerDesignation(emp.designation)) return false
       if (emp.role === 'branch_manager') return false
-      if (user?.id && emp.userId && String(emp.userId) === String(user.id)) return false
+      if (viewerId && emp.userId && String(emp.userId) === String(viewerId)) return false
       if (filterDesignation && emp.designationId !== filterDesignation) return false
       if (searchQuery) {
         const matchesName = String(emp.fullName || '')
@@ -153,8 +156,8 @@ export function StaffPerformanceTab({
         return sortLastScored === 'asc' ? aTime - bTime : bTime - aTime
       })
     }
-    return rows
-  }, [roster, filterDesignation, searchQuery, user?.id, sortLastScored])
+    return sortEmployees(rows, employeeSort)
+  }, [roster, filterDesignation, searchQuery, viewerId, sortLastScored, employeeSort])
 
   const rosterPaging = useClientPagination(filteredRoster)
   const scalesPaging = useClientPagination(criteriaDraft)
@@ -263,6 +266,7 @@ export function StaffPerformanceTab({
   }
 
   const toggleLastScoredSort = () => {
+    setEmployeeSort(null)
     setSortLastScored((prev) => {
       if (prev === 'desc') return 'asc'
       if (prev === 'asc') return null
@@ -309,22 +313,6 @@ export function StaffPerformanceTab({
       </span>
     )
   }
-
-  const renderNameCell = (emp) => (
-    <div className="flex min-w-0 items-center gap-2">
-      <UserAvatar
-        name={emp.fullName}
-        imageUrl={emp.imageUrl}
-        className="size-7 shrink-0"
-      />
-      <Link
-        to={detailHref(emp.staffId, searchQuery, filterDesignation)}
-        className="truncate text-xs font-semibold text-purple-700 hover:underline"
-      >
-        {emp.fullName}
-      </Link>
-    </div>
-  )
 
   return (
     <div className="space-y-4">
@@ -386,33 +374,12 @@ export function StaffPerformanceTab({
               mobile={rosterPaging.slice.map((emp) => (
                 <DataCard key={emp.staffId}>
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <UserAvatar
-                        name={emp.fullName}
-                        imageUrl={emp.imageUrl}
-                        className="size-10 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <Link
-                          to={detailHref(emp.staffId, searchQuery, filterDesignation)}
-                          className="truncate text-sm font-semibold text-purple-700 hover:underline"
-                        >
-                          {emp.fullName}
-                        </Link>
-                        <p
-                          title={emp.staffId || undefined}
-                          className="mt-0.5 font-mono text-[11px] font-bold text-purple-800"
-                        >
-                          {displayStaffRef(emp)}
-                        </p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                          <span>{emp.designation || '—'}</span>
-                          {renderStatusBadge(emp)}
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Trend: {renderTrend(emp)} · {renderLastScored(emp)}
-                        </p>
-                      </div>
+                    <div className="min-w-0">
+                      <EmployeeDisplay employee={emp} nameHref={detailHref(emp.staffId, searchQuery, filterDesignation)} />
+                      <div className="mt-1">{renderStatusBadge(emp)}</div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Trend: {renderTrend(emp)} · {renderLastScored(emp)}
+                      </p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-sm font-bold text-slate-800">
@@ -456,9 +423,7 @@ export function StaffPerformanceTab({
                   <Table className="w-full text-xs">
                     <TableHeader>
                       <TableRow className="h-9 text-[11px] text-slate-500 uppercase">
-                        <TableHead className="px-2.5 py-1.5">Name</TableHead>
-                        <TableHead className="px-2.5 py-1.5 whitespace-nowrap">Staff ID</TableHead>
-                        <TableHead className="px-2.5 py-1.5">Designation</TableHead>
+                        <EmployeeTableHeaders className="px-2.5 py-1.5" sort={employeeSort} onSort={(sort) => { setEmployeeSort(sort); setSortLastScored(null); rosterPaging.setPage(1) }} />
                         <TableHead className="w-24 px-2.5 py-1.5 whitespace-nowrap">
                           Status
                         </TableHead>
@@ -482,18 +447,7 @@ export function StaffPerformanceTab({
                     <TableBody>
                       {rosterPaging.slice.map((emp) => (
                         <TableRow key={emp.staffId} className="h-11">
-                          <TableCell className="max-w-44 px-2.5 py-2">{renderNameCell(emp)}</TableCell>
-                          <TableCell className="px-2.5 py-2 whitespace-nowrap">
-                            <span
-                              title={emp.staffId || undefined}
-                              className="font-mono text-[11px] font-bold text-purple-800 select-all"
-                            >
-                              {displayStaffRef(emp)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="max-w-36 truncate px-2.5 py-2 text-xs text-slate-600">
-                            {emp.designation || '—'}
-                          </TableCell>
+                          <EmployeeTableCells employee={emp} nameHref={detailHref(emp.staffId, searchQuery, filterDesignation)} />
                           <TableCell className="w-24 px-2.5 py-2 whitespace-nowrap">
                             {renderStatusBadge(emp)}
                           </TableCell>

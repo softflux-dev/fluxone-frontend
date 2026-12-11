@@ -1,3 +1,5 @@
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
+import { matchesEmployee, sortEmployees } from '@/lib/employeeDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { Calendar as CalendarIcon, List, CheckSquare } from 'lucide-react'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -115,6 +117,8 @@ function AttendanceFilterBar({
 
 export function StaffAttendanceTab({ designations = [], staff = [] }) {
   const [logs, setLogs] = useState([])
+  const [employeeQuery, setEmployeeQuery] = useState('')
+  const [employeeSort, setEmployeeSort] = useState(null)
   const [loading, setLoading] = useState(false)
   const [mutating, setMutating] = useState(false)
 
@@ -157,20 +161,30 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
   }, [selectedDate, staff, logs])
 
   const filteredLogs = useMemo(() => {
-    return logs.filter((log) => {
+    const rows = logs.filter((log) => {
       const matchedStaff = staff.find((s) => s.id === log.staffId)
-      if (!matchedStaff) return false
-      if (!matchesDesignation(matchedStaff, filterDesignation)) return false
+      if (!matchedStaff && !log.employee) return false
+      if (!matchesEmployee(log.employee || matchedStaff, employeeQuery)) return false
+      if (!matchesDesignation(matchedStaff || log, filterDesignation)) return false
       const logDate = String(log.workDate || '').split('T')[0]
       if (!showAllDates && filterLogDate && logDate !== filterLogDate) return false
       return true
     })
-  }, [logs, staff, filterDesignation, filterLogDate, showAllDates])
+    return sortEmployees(rows, employeeSort, (log) => log.employee || staff.find((s) => s.id === log.staffId))
+  }, [logs, staff, filterDesignation, filterLogDate, showAllDates, employeeSort, employeeQuery])
 
   // Manual Attendance — same designation filter
-  const filteredStaff = useMemo(() => {
-    return staff.filter((m) => matchesDesignation(m, filterDesignation))
-  }, [staff, filterDesignation])
+  const filteredStaff = useMemo(
+    () => staff.filter((member) => matchesDesignation(member, filterDesignation)),
+    [staff, filterDesignation],
+  )
+  const visibleStaff = useMemo(
+    () => sortEmployees(
+      filteredStaff.filter((member) => matchesEmployee(member, employeeQuery)),
+      employeeSort,
+    ),
+    [filteredStaff, employeeQuery, employeeSort],
+  )
 
   const {
     page: logPage,
@@ -273,6 +287,13 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
 
   return (
     <div className="space-y-4">
+      <Input
+        aria-label="Search employees"
+        placeholder="Search employee name or ID"
+        value={employeeQuery}
+        onChange={(event) => { setEmployeeQuery(event.target.value); setLogPage(1) }}
+        className="max-w-xs"
+      />
       {/* Sub tabs header */}
       <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-2">
@@ -357,10 +378,7 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-slate-900">
-                                {m?.fullName || 'Employee'}
-                              </p>
-                              <p className="text-xs text-slate-500">{m?.designation || '—'}</p>
+                              <EmployeeDisplay employee={log.employee || m} />
                               <p className="mt-0.5 font-mono text-[11px] text-slate-400">
                                 {formatAttendanceDate(log.workDate)}
                               </p>
@@ -383,8 +401,7 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
                     <Table className="min-w-[36rem] text-left text-sm">
                       <TableHeader>
                         <TableRow className="text-xs text-slate-500 uppercase">
-                          <TableHead className="px-3 py-2 font-medium">Employee</TableHead>
-                          <TableHead className="px-3 py-2 font-medium">Designation</TableHead>
+                          <EmployeeTableHeaders className="px-3 py-2 font-medium" sort={employeeSort} onSort={(sort) => { setEmployeeSort(sort); setLogPage(1) }} />
                           <TableHead className="px-3 py-2 font-medium">Date</TableHead>
                           <TableHead className="px-3 py-2 font-medium">Status</TableHead>
                           <TableHead className="px-3 py-2 font-medium">Note</TableHead>
@@ -395,12 +412,7 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
                           const m = staff.find((s) => s.id === log.staffId)
                           return (
                             <TableRow key={log.id} className="hover:bg-slate-50/50">
-                              <TableCell className="px-3 py-2.5 font-semibold text-slate-900">
-                                {m?.fullName || 'Employee'}
-                              </TableCell>
-                              <TableCell className="px-3 py-2.5 text-slate-600">
-                                {m?.designation || '—'}
-                              </TableCell>
+                              <EmployeeTableCells employee={log.employee || m} />
                               <TableCell className="px-3 py-2.5 font-mono text-xs text-slate-600">
                                 {formatAttendanceDate(log.workDate)}
                               </TableCell>
@@ -435,7 +447,7 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
           ) : (
             <StaffAttendanceCalendar
               logs={logs}
-              staff={staff}
+              staff={visibleStaff}
               designations={designations}
               designationId={filterDesignation}
               onDesignationChange={setFilterDesignation}
@@ -470,23 +482,22 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
             designations={designations}
           />
 
-          {filteredStaff.length === 0 ? (
+          {visibleStaff.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-400">
-              {staff.length === 0 ? 'No staff to mark' : 'No staff match this designation'}
+              {staff.length === 0 ? 'No staff to mark' : 'No employees match the current filters'}
             </p>
           ) : (
             <>
               <div className="space-y-3 md:hidden">
-                {filteredStaff.map((m) => {
+                {visibleStaff.map((m) => {
                   const local = localAttendance[m.id] || { status: 'present', note: '', isSaved: false }
                   return (
                     <article
                       key={m.id}
                       className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                     >
-                      <p className="truncate text-sm font-semibold text-slate-900">{m.fullName}</p>
+                      <EmployeeDisplay employee={m} />
                       <p className="truncate text-xs text-slate-400">{m.email}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{m.designation || '—'}</p>
                       <div className="mt-3 space-y-2">
                         <NativeSelect
                           value={local.status}
@@ -522,15 +533,15 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
                 <Table className="min-w-[38rem] text-left text-sm">
                   <TableHeader>
                     <TableRow className="text-xs text-slate-500 uppercase">
-                      <TableHead className="px-3 py-2 font-medium">Employee</TableHead>
-                      <TableHead className="px-3 py-2 font-medium">Designation</TableHead>
+                      <EmployeeTableHeaders className="px-3 py-2 font-medium" sort={employeeSort} onSort={(sort) => { setEmployeeSort(sort); setLogPage(1) }} />
+                      <TableHead className="px-3 py-2 font-medium">Email</TableHead>
                       <TableHead className="px-3 py-2 font-medium">Mark Attendance</TableHead>
                       <TableHead className="px-3 py-2 font-medium">Shift Note</TableHead>
                       <TableHead className="px-3 py-2 font-medium">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredStaff.map((m) => {
+                    {visibleStaff.map((m) => {
                       const local = localAttendance[m.id] || {
                         status: 'present',
                         note: '',
@@ -538,13 +549,8 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
                       }
                       return (
                         <TableRow key={m.id} className="hover:bg-slate-50/50">
-                          <TableCell className="px-3 py-2.5">
-                            <div className="font-semibold text-slate-900">{m.fullName}</div>
-                            <div className="text-xs text-slate-400">{m.email}</div>
-                          </TableCell>
-                          <TableCell className="px-3 py-2.5 text-slate-600">
-                            {m.designation || '—'}
-                          </TableCell>
+                          <EmployeeTableCells employee={m} />
+                          <TableCell className="max-w-48 truncate" title={m.email}>{m.email}</TableCell>
                           <TableCell className="px-3 py-2.5">
                             <NativeSelect
                               value={local.status}

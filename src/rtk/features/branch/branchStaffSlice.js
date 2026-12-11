@@ -121,6 +121,8 @@ export const fetchBranchStaff = createAsyncThunk(
       q: next.q || undefined,
       status: next.status || undefined,
       role: next.role || undefined,
+      sortBy: next.employeeSort?.field,
+      sortDirection: next.employeeSort?.direction,
       // Server accepts hardwareType | type
       hardwareType: next.hardwareType || undefined,
       type: next.hardwareType || undefined,
@@ -222,6 +224,7 @@ const branchStaffSlice = createSlice({
         patch.status !== undefined ||
         patch.role !== undefined ||
         patch.hardwareType !== undefined ||
+        patch.employeeSort !== undefined ||
         patch.limit !== undefined
       ) {
         next.page = patch.page ?? 1

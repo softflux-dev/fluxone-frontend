@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { PATHS } from '@/router/paths'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
@@ -15,6 +18,10 @@ export function ReportsPage() {
           description="Consolidated financial audits, multi-branch summaries and automated reporting"
         />
       </MotionHeader>
+
+      <Button variant="outline" asChild>
+        <Link to={PATHS.admin.sales}>View sales report</Link>
+      </Button>
 
       <MotionReveal>
         <SurfaceCard

@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { FormDialog, DialogCancelButton } from '@/components/shared/FormDialog'
 import { Button } from '@/components/ui/button'
@@ -5,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
-import { referenceFromUuid, displayStaffRef } from '@/lib/formatDisplayId'
+import { referenceFromUuid } from '@/lib/formatDisplayId'
 import { formatDateLine } from '@/lib/formatDateTime'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import {
@@ -20,10 +21,6 @@ const UNSET_DECISION = LEAVE_DECISION_UNSET
 
 function displayLeaveRef(row = {}) {
   return row.id ? referenceFromUuid(row.id, 'LV') : '—'
-}
-
-function displayLeaveStaffRef(row = {}) {
-  return displayStaffRef({ id: row.requestedBy || row.staffId })
 }
 
 function formatRange(start, end) {
@@ -186,10 +183,7 @@ export function LeaveDetailDialog({
               </>
             ) : (
               <>
-                <DetailRow label="Employee">
-                  <strong>{row.managerName || 'Branch Manager'}</strong>
-                  <span className="text-slate-500"> ({displayLeaveStaffRef(row)})</span>
-                </DetailRow>
+                <DetailRow label="Employee"><EmployeeDisplay employee={row.employee} /></DetailRow>
                 <DetailRow label="Branch">
                   {row.branchName || '—'}
                   {row.branchLocation ? ` / ${row.branchLocation}` : ''}

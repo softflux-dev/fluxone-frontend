@@ -1,3 +1,5 @@
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
+import { matchesEmployee, sortEmployees } from '@/lib/employeeDisplay'
 import { useEffect, useState } from 'react'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -66,6 +68,8 @@ export function StaffLeavesTab({
   const [loading, setLoading] = useState(false)
   const [mutating, setMutating] = useState(false)
   const [listDesignation, setListDesignation] = useState('')
+  const [employeeQuery, setEmployeeQuery] = useState('')
+  const [employeeSort, setEmployeeSort] = useState(null)
 
   // Edit modal state
   const [editing, setEditing] = useState(null)
@@ -88,6 +92,12 @@ export function StaffLeavesTab({
     void fetchLeaves()
   }, [listDesignation])
 
+  const filteredLeaves = sortEmployees(
+    leaves.filter((row) => matchesEmployee(row.employee, employeeQuery)),
+    employeeSort,
+    (row) => row.employee,
+  )
+
   const {
     page,
     setPage,
@@ -96,11 +106,11 @@ export function StaffLeavesTab({
     pageCount,
     total,
     slice: pageRows,
-  } = useClientPagination(leaves)
+  } = useClientPagination(filteredLeaves)
 
   useEffect(() => {
     setPage(1)
-  }, [listDesignation, leaves.length, setPage])
+  }, [listDesignation, employeeQuery, employeeSort, leaves.length, setPage])
 
   const editDateError =
     editStart && editEnd && new Date(editStart) > new Date(editEnd)
@@ -163,6 +173,13 @@ export function StaffLeavesTab({
         title="Staff Leave Records"
         description="Leaves you appoint for branch employees (auto-approved)"
       >
+        <Input
+          className="mb-3 max-w-xs"
+          aria-label="Search employees"
+          placeholder="Search employee name or ID"
+          value={employeeQuery}
+          onChange={(event) => setEmployeeQuery(event.target.value)}
+        />
         <div className="mb-4 max-w-xs">
           <Label className="mb-1.5 block text-xs text-slate-500">Filter by Designation</Label>
           <NativeSelect
@@ -180,7 +197,7 @@ export function StaffLeavesTab({
 
         {loading ? (
           <TableRowsSkeleton rows={5} />
-        ) : leaves.length === 0 ? (
+        ) : filteredLeaves.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-400">No active leave records found</p>
         ) : (
           <>
@@ -192,10 +209,7 @@ export function StaffLeavesTab({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {l.fullName || 'Employee'}
-                      </p>
-                      <p className="text-[11px] text-slate-500">{l.designation || '—'}</p>
+                      <EmployeeDisplay employee={l.employee} />
                       <p className="mt-1 text-xs text-slate-600">
                         {formatRange(l.startDate, l.endDate)}
                       </p>
@@ -223,8 +237,7 @@ export function StaffLeavesTab({
               <Table className="w-full min-w-[40rem] text-left text-sm">
                 <TableHeader>
                   <TableRow className="text-xs text-slate-500 uppercase">
-                    <TableHead className="px-3 py-2 font-medium">Employee</TableHead>
-                    <TableHead className="px-3 py-2 font-medium">Designation</TableHead>
+                    <EmployeeTableHeaders className="px-3 py-2 font-medium" sort={employeeSort} onSort={setEmployeeSort} />
                     <TableHead className="px-3 py-2 font-medium">Leave Dates</TableHead>
                     <TableHead className="px-3 py-2 font-medium">Reason</TableHead>
                     <TableHead className="px-3 py-2 font-medium">Status</TableHead>
@@ -234,12 +247,7 @@ export function StaffLeavesTab({
                 <TableBody>
                   {pageRows.map((l) => (
                     <TableRow key={l.id} className="hover:bg-slate-50/50">
-                      <TableCell className="px-3 py-3 font-semibold text-slate-900">
-                        {l.fullName || 'Employee'}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 text-slate-600">
-                        {l.designation || '—'}
-                      </TableCell>
+                      <EmployeeTableCells employee={l.employee} />
                       <TableCell className="px-3 py-3 text-slate-600">
                         {formatRange(l.startDate, l.endDate)}
                       </TableCell>

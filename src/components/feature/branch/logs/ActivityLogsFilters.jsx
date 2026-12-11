@@ -51,7 +51,7 @@ export function ActivityLogsFilters({ filters, onChange }) {
             <Input
               id="logs-search"
               value={localQ}
-              placeholder="Search by name or action…"
+              placeholder="Search employee name, ID or action…"
               className="pl-9"
               onChange={(e) => onSearchChange(e.target.value)}
             />

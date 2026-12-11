@@ -3,7 +3,7 @@ import { Monitor, MonitorOff, Users } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EntityStatusToggle, isEntityActive } from '@/components/shared/EntityStatusToggle'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
-import { UserAvatar } from '@/components/shared/UserAvatar'
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
 import { RowActionButtons } from '@/components/shared/ActionIconButton'
 import {
   Table,
@@ -163,7 +163,6 @@ function StaffStatusBadge({ row, loading }) {
   )
 }
 
-// Branch staff table: Staff ID | Name | Joining Date/Time | Designation | Scheduling | Assigned hardware | Status | Actions
 export function StaffTable({
   items = [],
   loading = false,
@@ -174,6 +173,8 @@ export function StaffTable({
   onDelete,
   onBlock,
   onUnblock,
+  sort,
+  onSort,
   statusUpdatingId = null,
   className,
 }) {
@@ -228,33 +229,17 @@ export function StaffTable({
                   className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                 >
                   <div className="flex items-start gap-3">
-                    <UserAvatar
-                      name={row.fullName}
-                      imageUrl={row.imageUrl}
-                      className="size-10 shrink-0"
-                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">
-                            {row.fullName || '—'}
-                          </p>
-                          <p
-                            title={row.id || undefined}
-                            className="truncate font-mono text-[11px] font-semibold text-purple-800"
-                          >
-                            {staffId}
-                          </p>
-                          <p className="truncate text-[11px] text-slate-400">
-                            {row.email || '—'}
-                          </p>
+                          <EmployeeDisplay employee={{ ...row, designation: designationLabel(row) }} />
+                          <p className="mt-1 truncate text-xs text-muted-foreground">{row.email}</p>
                         </div>
                         <StaffStatusBadge
                           row={row}
                           loading={statusUpdatingId === row.id}
                         />
                       </div>
-                      <p className="mt-1 text-xs text-slate-600">{designationLabel(row)}</p>
                       <div className="mt-2 space-y-1 text-xs text-slate-500">
                         <p>Joined {joinedAt}</p>
                         <p className="text-slate-600">
@@ -286,10 +271,9 @@ export function StaffTable({
             <Table className="min-w-[56rem] text-left text-sm">
               <TableHeader>
                 <TableRow className="text-xs tracking-wide text-slate-500 uppercase">
-                  <TableHead className="px-2 py-2.5 font-medium">Staff ID</TableHead>
-                  <TableHead className="px-2 py-2.5 font-medium">Name</TableHead>
+                  <EmployeeTableHeaders className="px-2 py-2.5 font-medium" sort={sort} onSort={onSort} />
+                  <TableHead className="px-2 py-2.5 font-medium">Email</TableHead>
                   <TableHead className="px-2 py-2.5 font-medium">Joining Date/Time</TableHead>
-                  <TableHead className="px-2 py-2.5 font-medium">Designation</TableHead>
                   <TableHead className="px-2 py-2.5 font-medium">Scheduling</TableHead>
                   <TableHead className="px-2 py-2.5 font-medium">Assigned hardware</TableHead>
                   <TableHead className="px-2 py-2.5 font-medium">Status</TableHead>
@@ -301,36 +285,10 @@ export function StaffTable({
                   const staffId = displayStaffRef(row)
                   return (
                     <TableRow key={row.id || staffId} className="hover:bg-slate-50/80">
-                      <TableCell className="px-2 py-3 align-middle">
-                        <span
-                          title={row.id || undefined}
-                          className="font-mono text-xs font-bold text-purple-800 select-all"
-                        >
-                          {staffId}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-2 py-3 align-middle">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <UserAvatar
-                            name={row.fullName}
-                            imageUrl={row.imageUrl}
-                            className="size-9 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900">
-                              {row.fullName || '—'}
-                            </p>
-                            <p className="truncate text-[11px] text-slate-400">
-                              {row.email || '—'}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
+                      <EmployeeTableCells employee={{ ...row, designation: designationLabel(row) }} />
+                      <TableCell className="max-w-48 truncate" title={row.email}>{row.email}</TableCell>
                       <TableCell className="px-2 py-3 align-middle whitespace-nowrap text-slate-600">
                         <DateTimeLines value={row.joiningDate || row.createdAt} />
-                      </TableCell>
-                      <TableCell className="px-2 py-3 align-middle text-slate-700">
-                        {designationLabel(row)}
                       </TableCell>
                       <TableCell className="px-2 py-3 align-middle text-xs text-slate-600">
                         <ScheduleBlock row={row} />

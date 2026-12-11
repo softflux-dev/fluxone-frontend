@@ -10,6 +10,7 @@ export function SearchableSelect({
   options = [],
   onChange,
   placeholder = 'Select…',
+  renderOption,
   searchPlaceholder = 'Search…',
   disabled = false,
   includeEmpty = true,
@@ -33,7 +34,7 @@ export function SearchableSelect({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return options
-    return options.filter((opt) => String(opt.label || '').toLowerCase().includes(q))
+    return options.filter((opt) => String(opt.searchText ?? opt.label ?? '').toLowerCase().includes(q))
   }, [options, query])
 
   useEffect(() => {
@@ -205,12 +206,14 @@ export function SearchableSelect({
                           <Check className="size-3.5 text-purple-700 dark:text-[#c084c1]" />
                         ) : null}
                       </span>
-                      <TruncatedText
-                        as="span"
-                        text={opt.label}
-                        lines={2}
-                        className="block min-w-0 flex-1 text-slate-800 dark:text-slate-200"
-                      />
+                      {renderOption ? renderOption(opt) : (
+                        <TruncatedText
+                          as="span"
+                          text={opt.label}
+                          lines={2}
+                          className="block min-w-0 flex-1 text-slate-800 dark:text-slate-200"
+                        />
+                      )}
                     </button>
                   </li>
                 )

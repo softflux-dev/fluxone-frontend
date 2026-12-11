@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { ScrollText } from 'lucide-react'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -109,9 +110,7 @@ export function AdminLogsTable({
                     {roleLabel(row.actorRole)}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-500">
-                  {row.branchName || '—'} · {row.actorName || '—'}
-                </p>
+                {row.employee ? <EmployeeDisplay employee={row.employee} /> : <p className="text-xs text-slate-500">{row.actorName}</p>}
                 {row.affectedItem ? (
                   <p className="text-xs text-slate-500">Item: {row.affectedItem}</p>
                 ) : null}
@@ -160,7 +159,9 @@ export function AdminLogsTable({
                     {formatAdminLogTimestamp(row.createdAt)}
                   </TableCell>
                   <TableCell className="text-sm">{row.branchName || '—'}</TableCell>
-                  <TableCell className="text-sm font-medium">{row.actorName || '—'}</TableCell>
+                  <TableCell className="text-sm font-medium">
+                    {row.employee ? <EmployeeDisplay employee={row.employee} /> : row.actorName}
+                  </TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="font-medium normal-case">
                       {roleLabel(row.actorRole)}

@@ -1,3 +1,5 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
+import { EmployeeSelect } from '@/components/shared/EmployeeSelect'
 import { useMemo, useState } from 'react'
 import {
   CalendarDays,
@@ -85,11 +87,6 @@ const isoOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`
 const logDay = (log) => String(log?.workDate || '').split('T')[0]
 // JS getDay(): 0 = Sunday → our Mon-first index 0..6
 const mondayIndex = (date) => (date.getDay() + 6) % 7
-
-function initialsOf(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
-}
 
 function longDate(iso) {
   const [y, m, d] = iso.split('-').map(Number)
@@ -184,7 +181,6 @@ export function StaffAttendanceCalendar({
       })()
     : null
 
-  const designationName = member?.designation || '—'
   const shiftDays = WEEK_DAY_OPTIONS.filter((d) => workingDays.has(d.value))
 
   return (
@@ -212,40 +208,25 @@ export function StaffAttendanceCalendar({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="cal-employee">Employee</Label>
-          <NativeSelect
+          <EmployeeSelect
             id="cal-employee"
             value={memberId}
-            onChange={(e) => {
+            employees={visibleStaff}
+            onChange={(id) => {
               setSelectedDay(null)
-              setStaffId(e.target.value)
+              setStaffId(id)
             }}
             disabled={!visibleStaff.length}
-            className="h-9"
-          >
-            {!visibleStaff.length ? <option value="">No employees</option> : null}
-            {visibleStaff.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.fullName}
-              </option>
-            ))}
-          </NativeSelect>
+            includeEmpty={false}
+            placeholder="No employees"
+          />
         </div>
 
         {member ? (
           <div className="flex items-center gap-3 rounded-xl bg-purple-50/70 px-3.5 py-2.5 ring-1 ring-inset ring-purple-100 sm:col-span-2 lg:col-span-1">
-            <span
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-              style={{ background: PRESENT_FILL }}
-              aria-hidden="true"
-            >
-              {initialsOf(member.fullName)}
-            </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900">{member.fullName}</p>
-              <p className="truncate text-xs text-slate-500">
-                {designationName}
-                {shiftDays.length ? ` · ${shiftDays.map((d) => d.label).join(', ')}` : ''}
-              </p>
+              <EmployeeDisplay employee={member} />
+              {shiftDays.length > 0 && <p className="truncate text-xs text-slate-500">{shiftDays.map((d) => d.label).join(', ')}</p>}
             </div>
           </div>
         ) : null}

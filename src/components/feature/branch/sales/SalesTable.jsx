@@ -1,3 +1,4 @@
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
 import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
@@ -122,7 +123,7 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleMobileCard({ sale, index, money, onView }) {
+function SaleMobileCard({ sale, index, money, onView, showEmployeeColumns }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -150,6 +151,7 @@ function SaleMobileCard({ sale, index, money, onView }) {
 
       <div className="mt-3">
         <SaleItemsCell sale={sale} />
+        {showEmployeeColumns && <EmployeeDisplay employee={sale.employee} className="mt-2" />}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
@@ -201,6 +203,9 @@ export function SalesTable({
   onPageChange,
   onPageSizeChange,
   onView,
+  sort,
+  onSort,
+  showEmployeeColumns = false,
   filterFrom = '',
   filterTo = '',
   className,
@@ -241,6 +246,7 @@ export function SalesTable({
         <ResponsiveDataShell
           mobile={list.map((sale, i) => (
             <SaleMobileCard
+              showEmployeeColumns={showEmployeeColumns}
               key={sale.id}
               sale={sale}
               index={rowOffset + i + 1}
@@ -249,12 +255,15 @@ export function SalesTable({
             />
           ))}
           desktop={
-            <Table className="table-fixed min-w-[80rem]">
+            <Table className={cn('table-fixed', showEmployeeColumns ? 'min-w-[114rem]' : 'min-w-[80rem]')}>
               <TableHeader>
                 <TableRow>
                   <TableHead rowSpan={2} className="w-[9rem] align-middle">Sale ID</TableHead>
                   <TableHead rowSpan={2} className="w-[10rem] align-middle">Date &amp; Time</TableHead>
                   <TableHead rowSpan={2} className="w-[13rem] align-middle">Sale Items</TableHead>
+                  {showEmployeeColumns && (
+                    <EmployeeTableHeaders className="w-52 align-middle" sort={sort} onSort={onSort} rowSpan={2} />
+                  )}
                   <TableGroupHead colSpan={6}>Amount</TableGroupHead>
                   <TableHead rowSpan={2} className="w-[12rem] align-middle">Status</TableHead>
                   <TableHead rowSpan={2} className="w-[4rem] align-middle">Actions</TableHead>
@@ -292,6 +301,7 @@ export function SalesTable({
                       <TableCell className="overflow-hidden">
                         <SaleItemsCell sale={sale} />
                       </TableCell>
+                      {showEmployeeColumns && <EmployeeTableCells employee={sale.employee} />}
                       <TableCell
                         className="max-w-[6.5rem] truncate whitespace-nowrap text-slate-600"
                         title={taxLabel}
