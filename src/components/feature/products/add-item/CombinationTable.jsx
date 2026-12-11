@@ -7,6 +7,7 @@ import { WholeNumberInput } from '@/components/shared/WholeNumberInput'
 import { ApplyDefaultTaxField } from '@/components/feature/products/ApplyDefaultTaxField'
 import { CombinationImageCell } from '@/components/feature/products/add-item/CombinationImageCell'
 import { formatOfferOptionLabel, promoFromOfferId } from '@/lib/products/addItem'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import { BRAND } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
@@ -262,9 +263,9 @@ export function CombinationTable({
                     ) : null}
                   </td>
                   <td className="px-3 py-2">
-                    {isEdit && row.productId && row.sku ? (
+                    {isEdit && row.productId ? (
                       <Input
-                        value={row.sku}
+                        value={displayItemCode(row)}
                         disabled
                         className="h-8 min-w-[120px] bg-slate-50 font-mono text-xs text-slate-600"
                         title="System-owned item code"
@@ -460,7 +461,7 @@ export function NormalProductFields({
         <Label htmlFor="normal-sku">SKU / Item code</Label>
         <Input
           id="normal-sku"
-          value={isEdit ? form.sku || '—' : ''}
+          value={isEdit ? displayItemCode(form) : ''}
           disabled
           placeholder="System auto-generated on create"
           className="bg-slate-50 font-mono text-slate-500"

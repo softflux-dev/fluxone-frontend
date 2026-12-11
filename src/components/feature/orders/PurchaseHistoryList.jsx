@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { money } from '@/lib/products/mapProduct'
+import { displayItemCode } from '@/lib/formatDisplayId'
 
 // Price history for an order (last vs current unit cost).
 // QA Bug 2 — "same" is not in TL; only show ↑/↓ when price actually changed.
@@ -44,7 +45,7 @@ export function PurchaseHistoryList({ open, onOpenChange, history = null }) {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-medium text-slate-800">{line.name}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{line.itemCode}</p>
+                      <p className="font-mono text-[11px] text-slate-400">{displayItemCode(line)}</p>
                     </div>
                     {dir ? (
                       <span className={`text-xs font-semibold ${dir.className}`}>{dir.text}</span>

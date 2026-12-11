@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { formatMoneyExact } from '@/lib/currency'
 import { formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { invoiceAmounts, invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 
 const num = (v) => {
@@ -139,6 +140,7 @@ export function SalesInvoiceModal({ open, sale, showEmployee = false, company = 
 
               {/* Meta */}
               <div className="mt-5 space-y-2">
+                {getDisplayId(sale) ? <Row label="Sale ID" value={getDisplayId(sale)} /> : null}
                 <Row label="# Transaction" value={sale.saleNumber || '—'} />
                 <Row label="Date" value={formatDateTimeInline(sale.soldAt) || parts.date} />
                 <Row label="Time" value={parts.time} />

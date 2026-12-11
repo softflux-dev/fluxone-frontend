@@ -1,3 +1,4 @@
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { PRODUCT_TYPES, formatVariantParts } from '@/lib/products/mapProduct'
 
 export function newCompanyBlockKey() {
@@ -69,6 +70,7 @@ export function buildOrderLineFromProduct(product, categoryById) {
     productId: product.id,
     name: orderableDisplayName(product),
     itemCode: product.itemCode || '',
+    productDisplayId: getDisplayId(product),
     categoryPath: categoryPathLabel(product, categoryById),
     scale: product.scale || 'unit',
     quantity: 1,

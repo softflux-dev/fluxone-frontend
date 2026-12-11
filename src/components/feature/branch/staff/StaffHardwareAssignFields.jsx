@@ -2,6 +2,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/shared/FieldError'
 import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
 import {
   HARDWARE_MODES,
@@ -118,7 +119,7 @@ export function StaffHardwareAssignFields({
               {hardwareOptions.map((hw) => (
                 <option key={hw.id} value={hw.id}>
                   {hw.name}
-                  {hw.code ? ` (${hw.code})` : ''}
+                  {getDisplayId(hw) ? ` (${getDisplayId(hw)})` : ''}
                 </option>
               ))}
             </NativeSelect>

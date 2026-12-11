@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { formatSlotKey, formatSlotLabel } from '@/lib/validation/hardwareSlots'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
@@ -141,7 +142,7 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-slate-900">
                     {device.name}
-                    {device.code ? <span className="font-normal text-slate-500"> · {device.code}</span> : null}
+                    {getDisplayId(device) ? <span className="font-normal text-slate-500"> · {getDisplayId(device)}</span> : null}
                   </p>
                   <Button
                     type="button"

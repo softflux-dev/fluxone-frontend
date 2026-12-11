@@ -17,7 +17,7 @@ import {
   TablePagination,
 } from '@/components/ui/table'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
-import { displayStaffRef } from '@/lib/formatDisplayId'
+import { displayHardwareRef, displayStaffRef } from '@/lib/formatDisplayId'
 import { formatDateTime, formatClockTime } from '@/lib/formatDateTime'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { formatWorkingDaysShort } from '@/lib/validation/branchForms'
@@ -119,7 +119,7 @@ function AssignedHardwareCell({ row }) {
           {row.hardwareName || 'Hardware'}
         </p>
         <p className="truncate font-mono text-[11px] text-slate-500">
-          {row.hardwareCode || '—'}
+          {displayHardwareRef(row)}
           {row.hardwareType ? ` · ${row.hardwareType}` : ''}
         </p>
         {slotLabel ? (

@@ -159,6 +159,7 @@ export function RecordReceivalDialog({
             serialNo: serial,
             name: line.name || '',
             itemCode: line.itemCode || '',
+            productDisplayId: line.productDisplayId ?? null,
             scale: line.scale || 'unit',
             supplierId: line.supplierId || null,
             supplierCompanyName: line.supplierCompanyName || order.companyName || '—',

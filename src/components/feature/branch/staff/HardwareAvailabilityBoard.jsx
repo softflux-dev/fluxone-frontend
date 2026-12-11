@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
 import { formatSlotKey, formatSlotLabel } from '@/lib/validation/hardwareSlots'
 import { formatClockTime } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { HARDWARE_MODES, hardwareModeForRole } from '@/lib/validation/hardwarePolicy'
 
 function availabilityLabel(device) {
@@ -305,8 +306,8 @@ export function HardwareAvailabilityBoard({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium text-slate-900">
                       {device.name}
-                      {device.code ? (
-                        <span className="font-normal text-slate-500"> · {device.code}</span>
+                      {getDisplayId(device) ? (
+                        <span className="font-normal text-slate-500"> · {getDisplayId(device)}</span>
                       ) : null}
                     </p>
                     <span

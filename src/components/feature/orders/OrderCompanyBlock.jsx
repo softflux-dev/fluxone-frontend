@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { BRAND } from '@/lib/constants'
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import {
   buildOrderLineFromProduct,
   emptyOrderFilters,
@@ -79,10 +80,13 @@ export function OrderCompanyBlock({
   }, [variantAxes, filters.variantTypeId])
 
   const productOptions = useMemo(() => {
-    return productChoices.map((p) => ({
-      id: p.id,
-      label: p.itemCode ? `${p.name} (${p.itemCode})` : p.name,
-    }))
+    return productChoices.map((product) => {
+      const displayId = getDisplayId(product)
+      return {
+        id: product.id,
+        label: displayId ? `${product.name} (${displayId})` : product.name,
+      }
+    })
   }, [productChoices])
 
   function patchBlock(next) {
