@@ -13,9 +13,12 @@ import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { useAuth } from '@/context/AuthContext'
 import { useBranchSales } from '@/hooks/branch/useBranchSales'
 import { downloadSalesReceiptPdf } from '@/lib/export/pdfDownload'
+import { exportSaleToExcel } from '@/lib/export/invoiceExport'
+import { toastError } from '@/lib/toast'
 
 export function SalesPage({
   showEmployeeColumns = false,
+  showBranchSaleDetails = false,
   title = 'Sales Management',
   description = 'Transactions and invoice print. Online customer management is Phase 2.',
 } = {}) {
@@ -113,6 +116,16 @@ export function SalesPage({
     setInvoiceTarget(sale)
   }
 
+  const handleExport = async (sale) => {
+    try {
+      const result = await apiClient.get(endpoints.branch.sales.exportDetails(sale.id))
+      if (!result.success) throw new Error(result.error || 'Failed to load sale details')
+      await exportSaleToExcel(result.data)
+    } catch (err) {
+      toastError(`Export failed${err?.message ? `: ${err.message}` : ''}`)
+    }
+  }
+
   const [companyData, setCompanyData] = useState(null)
   const [policies, setPolicies] = useState([])
 
@@ -190,6 +203,7 @@ export function SalesPage({
         <MotionReveal delay={0.06}>
           <SalesTable
             showEmployeeColumns={showEmployeeColumns}
+            showBranchSaleDetails={showBranchSaleDetails}
             sort={employeeSort}
             onSort={(sort) => { setEmployeeSort(sort); setPage(1) }}
             items={pagedSales}
@@ -201,6 +215,7 @@ export function SalesPage({
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
             onView={handleView}
+            onExport={handleExport}
             onPrint={handleView}
             filterFrom={filterFrom}
             filterTo={filterTo}

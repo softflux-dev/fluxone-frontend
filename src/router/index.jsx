@@ -167,7 +167,7 @@ const router = createBrowserRouter([
               { path: 'attendance', element: <AttendancePage /> },
               { path: 'holidays', element: <HolidaysPage /> },
               { path: 'leaves', element: <LeavesPage /> },
-              { path: 'sales', element: <SalesPage /> },
+              { path: 'sales', element: <SalesPage showBranchSaleDetails /> },
               // TODO(phase2): customer + branch reports — see pages/phase2/
               // { path: 'customer', element: <CustomerPage /> },
               { path: 'inventory', element: <BranchInventoryPage /> },
