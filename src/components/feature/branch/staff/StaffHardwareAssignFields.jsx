@@ -4,6 +4,7 @@ import { FieldError } from '@/components/shared/FieldError'
 import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
 import { getDisplayId } from '@/lib/formatDisplayId'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
+import { formatSlotLabel, parseSlotKey } from '@/lib/validation/hardwareSlots'
 import {
   HARDWARE_MODES,
   hardwareModeForRole,
@@ -15,7 +16,7 @@ import { HardwareAvailabilityBoard } from '@/components/feature/branch/staff/Har
 export function StaffHardwareAssignFields({
   role,
   hardwareType,
-  hardwareDeviceId,
+  hardwareAssignments = [],
   hardwareOptions = [],
   hardwareLoading = false,
   scheduleReady = false,
@@ -23,14 +24,12 @@ export function StaffHardwareAssignFields({
   scheduleStart = '',
   scheduleEnd = '',
   hardwareSearch = '',
-  selectedSlotKey = '',
   fieldErrors = {},
   onTypeChange,
-  onDeviceChange,
   onSearchChange,
   onSelectDevice,
   onSelectSlot,
-  onClearSelection,
+  onRemoveAssignment,
   onUnavailable,
   ids = {
     hardwareType: 'staff-hardware-type',
@@ -56,7 +55,7 @@ export function StaffHardwareAssignFields({
 
         {mode === HARDWARE_MODES.SHARED ? (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-slate-100">
-            Choose a device and an available time slot during the staff member's shift.
+            Choose an available time slot for each device during the staff member's shift.
           </p>
         ) : null}
       </div>
@@ -74,13 +73,12 @@ export function StaffHardwareAssignFields({
             scheduleEnd={scheduleEnd}
             search={hardwareSearch}
             hardwareType={hardwareType}
-            selectedDeviceId={hardwareDeviceId}
-            selectedSlotKey={selectedSlotKey}
+            hardwareAssignments={hardwareAssignments}
             onSearchChange={onSearchChange}
             onTypeChange={onTypeChange}
             onSelectDevice={onSelectDevice}
             onSelectSlot={onSelectSlot}
-            onClearSelection={onClearSelection}
+            onRemoveAssignment={onRemoveAssignment}
             onUnavailable={onUnavailable}
           />
           <FieldError message={fieldErrors.hardwareDeviceId} />
@@ -109,14 +107,19 @@ export function StaffHardwareAssignFields({
             <Label htmlFor={ids.hardwareDeviceId}>Hardware</Label>
             <NativeSelect
               id={ids.hardwareDeviceId}
-              value={hardwareDeviceId || ''}
-              onChange={(e) => onDeviceChange?.(e.target.value)}
+              value=""
+              onChange={(e) => {
+                const device = hardwareOptions.find((item) => item.id === e.target.value)
+                if (device) onSelectDevice?.(device)
+              }}
               disabled={hardwareLoading || !scheduleReady}
               aria-invalid={Boolean(fieldErrors.hardwareDeviceId)}
               className={fieldErrorClass(fieldErrors.hardwareDeviceId)}
             >
-              <option value="">No hardware assigned</option>
-              {hardwareOptions.map((hw) => (
+              <option value="">Add a device</option>
+              {hardwareOptions.filter((hw) =>
+                !hardwareAssignments.some((item) => item.hardwareDeviceId === hw.id)
+              ).map((hw) => (
                 <option key={hw.id} value={hw.id}>
                   {hw.name}
                   {getDisplayId(hw) ? ` (${getDisplayId(hw)})` : ''}
@@ -126,6 +129,31 @@ export function StaffHardwareAssignFields({
             <FieldError message={fieldErrors.hardwareDeviceId} />
           </div>
         </>
+      )}
+      {hardwareAssignments.length > 0 && (
+        <div className="space-y-2 sm:col-span-2">
+          <p className="text-sm font-medium">Selected hardware</p>
+          <ul className="flex flex-wrap gap-2">
+            {hardwareAssignments.map((assignment) => {
+              const { start, end } = parseSlotKey(assignment.slotKey)
+              const slot = mode === HARDWARE_MODES.SHARED ? formatSlotLabel(start, end) : ''
+              return (
+                <li key={assignment.hardwareDeviceId} className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
+                  <span>{assignment.hardwareName || 'Hardware'}</span>
+                  {slot && <span>{slot}</span>}
+                  <button
+                    type="button"
+                    className="cursor-pointer text-muted-foreground underline hover:text-foreground"
+                    aria-label={`Remove ${assignment.hardwareName || 'hardware'}`}
+                    onClick={() => onRemoveAssignment?.(assignment.hardwareDeviceId)}
+                  >
+                    Remove
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
     </>
   )

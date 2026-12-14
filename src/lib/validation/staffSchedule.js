@@ -145,7 +145,7 @@ export function validateStaffFormFields(fields, { isEdit = false, branchHours = 
   const errors = {}
   const fullName = String(fields.fullName || '').trim()
   const loginId = String(fields.email || '').trim()
-  const hasHardware = Boolean(String(fields.hardwareDeviceId || '').trim())
+  const hasHardware = fields.hardwareAssignments?.length > 0 || Boolean(String(fields.hardwareDeviceId || '').trim())
 
   if (!fullName) errors.fullName = 'Name is required'
   else if (fullName.length < 2) errors.fullName = 'Name must be at least 2 characters'

@@ -5,7 +5,15 @@ import { useAuthSession } from '@/hooks/shared/useAuthSession'
 import { employeeDisplayId } from '@/lib/employeeDisplay'
 import { cn } from '@/lib/utils'
 
-export function EmployeeDisplay({ employee, variant = 'compact', nameHref, className }) {
+export function EmployeeDisplay({
+  employee,
+  variant = 'compact',
+  nameHref,
+  className,
+  showBranchName = true,
+  showInactiveBadge = true,
+  children,
+}) {
   const { role } = useAuthSession()
   if (!employee) return <span className="text-muted-foreground">—</span>
 
@@ -19,7 +27,7 @@ export function EmployeeDisplay({ employee, variant = 'compact', nameHref, class
     ['inactive', 'blocked'].includes(employee.status))
   const displayName = removed ? `${name} (Removed)` : name
   const designation = employee.designation || '—'
-  const showBranch = role === 'b2b_admin'
+  const showBranch = showBranchName && role === 'b2b_admin'
   const identityDetails = (
     <div className="min-w-0 max-w-56 text-left">
       <p className="truncate text-sm text-foreground" title={designation}>{designation}</p>
@@ -52,12 +60,13 @@ export function EmployeeDisplay({ employee, variant = 'compact', nameHref, class
               {displayName}
             </span>
           )}
-          {inactive && (
+          {inactive && showInactiveBadge && (
             <span className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground">Inactive</span>
           )}
         </div>
         <p className="whitespace-nowrap text-xs text-muted-foreground">{employeeDisplayId(employee)}</p>
         {variant === 'compact' && identityDetails}
+        {children}
       </div>
     </div>
   )
@@ -76,7 +85,7 @@ export function EmployeeTableCells({ employee, nameHref }) {
   )
 }
 
-export function EmployeeTableHeaders({ sort, onSort, rowSpan, className }) {
+export function EmployeeTableHeaders({ sort, onSort, rowSpan, className, designationLabel = 'Designation' }) {
   function header(field, label) {
     const ascending = sort?.field === field && sort.direction === 'asc'
     const direction = ascending ? 'desc' : 'asc'
@@ -99,5 +108,5 @@ export function EmployeeTableHeaders({ sort, onSort, rowSpan, className }) {
       </TableHead>
     )
   }
-  return <>{header('name', 'Employee')}{header('designation', 'Designation')}</>
+  return <>{header('name', 'Employee')}{header('designation', designationLabel)}</>
 }

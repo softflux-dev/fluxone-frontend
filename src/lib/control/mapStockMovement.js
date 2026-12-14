@@ -58,6 +58,7 @@ export function mapStockMovement(row = {}) {
     companyName: row.companyName || row.company_name || '',
     supplierId: row.supplierId ?? row.supplier_id ?? null,
     purchaseOrderId: row.purchaseOrderId ?? row.purchase_order_id ?? null,
+    saleDisplayId: row.saleDisplayId ?? null,
     damagedByUserId: row.damagedByUserId ?? row.damaged_by_user_id ?? null,
     damagedByName: row.damagedByName || row.damaged_by_name || '',
     damagedLocation: row.damagedLocation || row.damaged_location || '',
