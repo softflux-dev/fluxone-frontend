@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogCancelButton } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { apiClient } from '@/api/api'
 import { toastError, toastSuccess } from '@/lib/toast'
 
@@ -150,10 +151,14 @@ export function ChangeRequestDialog({ open, onOpenChange, current, hasPending, o
 
 export function MyRequests({ requests, loading, error, onChanged }) {
   const [cancelling, setCancelling] = useState('')
-  async function cancel(id) {
+  const [confirmCancelId, setConfirmCancelId] = useState('')
+  async function confirmCancel() {
+    if (!confirmCancelId) return
+    const id = confirmCancelId
     setCancelling(id)
     const r = await apiClient.delete(`${PATH}/${id}`)
     setCancelling('')
+    setConfirmCancelId('')
     if (!r.success) return toastError(r.error)
     toastSuccess('Request cancelled.')
     onChanged()
@@ -175,7 +180,7 @@ export function MyRequests({ requests, loading, error, onChanged }) {
                 <p className="mt-1 text-xs text-slate-500">{new Date(r.submittedAt).toLocaleString()}</p>
                 {r.rejectReason && <p className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-800"><b>Reason:</b> {r.rejectReason}</p>}
                 {r.status === 'pending' && (
-                  <Button type="button" variant="outline" size="sm" className="mt-2" disabled={cancelling === r.id} onClick={() => cancel(r.id)}>
+                  <Button type="button" variant="outline" size="sm" className="mt-2" disabled={cancelling === r.id} onClick={() => setConfirmCancelId(r.id)}>
                     {cancelling === r.id ? <Loader2 className="size-4 animate-spin" /> : 'Cancel request'}
                   </Button>
                 )}
@@ -183,6 +188,17 @@ export function MyRequests({ requests, loading, error, onChanged }) {
             ))}
           </ul>
         )}
+      <ConfirmDialog
+        open={!!confirmCancelId}
+        onOpenChange={(open) => { if (!open && !cancelling) setConfirmCancelId('') }}
+        title="Cancel change request?"
+        description="Are you sure you want to cancel this request? This action cannot be undone."
+        confirmLabel="Confirm"
+        cancelLabel="Keep request"
+        onConfirm={confirmCancel}
+        loading={!!cancelling}
+        variant="destructive"
+      />
     </section>
   )
 }
