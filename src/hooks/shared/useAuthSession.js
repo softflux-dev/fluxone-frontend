@@ -11,6 +11,7 @@ export function useAuthSession() {
     isAuthenticated: auth.isAuthenticated,
     status: auth.status,
     error: auth.error,
+    signOutReason: auth.signOutReason,
     login: auth.login,
     logout: auth.logout,
     logoutAll: auth.logoutAll,

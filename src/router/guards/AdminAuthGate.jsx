@@ -8,7 +8,7 @@ import { PATHS } from '@/router/paths'
 // Legacy localStorage mock admin (`b2b_owner` / fluxone_admin_session) is ignored.
 export function AdminAuthGate() {
   const location = useLocation()
-  const { isAuthenticated, role } = useAuthSession()
+  const { isAuthenticated, role, signOutReason } = useAuthSession()
 
   useEffect(() => {
     clearAdminSession()
@@ -17,7 +17,7 @@ export function AdminAuthGate() {
   const authenticated = isAuthenticated && role === 'b2b_admin'
 
   if (!authenticated) {
-    return <Navigate to={PATHS.login} state={{ from: location }} replace />
+    return <Navigate to={PATHS.login} state={{ from: location, signOutReason }} replace />
   }
 
   return <Outlet />

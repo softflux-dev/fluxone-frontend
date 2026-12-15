@@ -3,6 +3,7 @@ import { endpoints } from '@/api/endpoints'
 import { getErrorMessage, parseJson, toQuery } from '@/api/apiHelper'
 import { fail, ok } from '@/api/result'
 import { tokenStorage } from '@/api/tokenStorage'
+import { TENANT_BLOCKED, TENANT_BLOCKED_MESSAGE } from '@/api/tenantBlocked'
 
 // Auth paths where 401 must not wipe / redirect as “session ended”.
 const NO_SESSION_CLEAR_PATHS = new Set([
@@ -23,14 +24,14 @@ function mockOpaqueToken(role) {
   return `mock.session.${role}.${Date.now()}.${crypto.randomUUID()}`
 }
 
-async function syncSessionToStore(session) {
+async function syncSessionToStore(session, signOutReason) {
   try {
     const [{ store }, { hydrateSession, sessionExpired }] = await Promise.all([
       import('@/rtk/store'),
       import('@/rtk/features/auth/authSlice'),
     ])
     if (!session) {
-      store.dispatch(sessionExpired())
+      if (!tokenStorage.getToken()) store.dispatch(sessionExpired(signOutReason))
       return
     }
     store.dispatch(
@@ -63,9 +64,9 @@ function applySession(data) {
   })
 }
 
-function clearSession() {
-  tokenStorage.clear()
-  return syncSessionToStore(null)
+function clearSession(signOutReason) {
+  tokenStorage.clear(signOutReason)
+  return syncSessionToStore(null, signOutReason)
 }
 
 // Minimal mock: auth only (inventory/branch modules use live API).
@@ -154,12 +155,12 @@ function isFormDataBody(body) {
   return typeof FormData !== 'undefined' && body instanceof FormData
 }
 
-function shouldClearOnUnauthorized(path, options, status) {
+function shouldClearOnUnauthorized(path, options, status, token) {
   if (status !== 401) return false
   if (options.skipSessionClear) return false
   const route = mockPath(path)
   if (NO_SESSION_CLEAR_PATHS.has(route)) return false
-  return Boolean(tokenStorage.getToken())
+  return Boolean(token && tokenStorage.getToken() === token)
 }
 
 // Prevent form submit from hanging forever (QA tc-IM-suppliers091)
@@ -169,7 +170,7 @@ export async function api(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const body = options.body
 
-  if (MOCK_API) {
+  if (MOCK_API && options.responseType !== 'blob') {
     return mockRequest(method, path, body)
   }
 
@@ -191,7 +192,7 @@ export async function api(path, options = {}) {
       cache: 'no-store',
       signal: options.signal || controller.signal,
       headers: {
-        ...(asForm ? {} : { 'Content-Type': 'application/json' }),
+        ...(asForm || options.responseType === 'blob' ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
@@ -203,10 +204,17 @@ export async function api(path, options = {}) {
       return fail(`Stale cache for ${url}`)
     }
 
+    if (response.ok && options.responseType === 'blob') return ok(await response.blob())
+
     const payload = await parseJson(response)
 
     if (!response.ok) {
-      if (shouldClearOnUnauthorized(path, options, response.status)) {
+      const code = payload?.error?.code ?? payload?.code
+      if (code === TENANT_BLOCKED) {
+        if (token && tokenStorage.getToken() === token) await clearSession(TENANT_BLOCKED)
+        return fail(TENANT_BLOCKED_MESSAGE, { status: response.status, code })
+      }
+      if (shouldClearOnUnauthorized(path, options, response.status, token)) {
         await clearSession()
         return fail('Session ended. Please sign in again.', { status: 401 })
       }
@@ -214,6 +222,7 @@ export async function api(path, options = {}) {
       const retryAfterSec = retryAfterRaw ? Number(retryAfterRaw) : undefined
       return fail(getErrorMessage(payload, `HTTP ${response.status}`), {
         status: response.status,
+        ...(code ? { code } : {}),
         ...(Number.isFinite(retryAfterSec) && retryAfterSec > 0
           ? { retryAfterSec }
           : {}),

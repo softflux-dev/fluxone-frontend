@@ -1,8 +1,7 @@
 // Products Slice — Express /api/inventory/products → RTK → useProducts
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { apiClient } from '@/api/api'
+import { api, apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
-import { API_BASE_URL } from '@/lib/constants'
 import {
   mapProduct,
   splitProductWrite,
@@ -16,7 +15,6 @@ import {
   peekProductCatalog,
   refreshProductCategories,
 } from '@/lib/products/productCatalogCache'
-import { tokenStorage } from '@/api/tokenStorage'
 
 export const PRODUCTS_PAGE_SIZE = 8
 
@@ -362,13 +360,9 @@ export const fetchProductDetail = createAsyncThunk(
 export const fetchBarcodePng = createAsyncThunk(
   'products/fetchBarcodePng',
   async (id, { rejectWithValue }) => {
-    const token = tokenStorage.getToken()
-    const response = await fetch(`${API_BASE_URL}${endpoints.products.barcode(id)}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (!response.ok) return rejectWithValue(`HTTP ${response.status}`)
-    const blob = await response.blob()
-    return { success: true, data: URL.createObjectURL(blob) }
+    const result = await api(endpoints.products.barcode(id), { responseType: 'blob' })
+    if (!result.success) return rejectWithValue(result.error)
+    return { success: true, data: URL.createObjectURL(result.data) }
   },
 )
 
