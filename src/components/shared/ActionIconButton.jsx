@@ -1,10 +1,11 @@
-import { Ban, Check, Eye, Pencil,SaveIcon, RefreshCw , ClipboardCheck ,PackagePlus, Plus, Trash2, Unlock, X } from 'lucide-react'
+import { Ban, Check, Download, Eye, Pencil,SaveIcon, RefreshCw , ClipboardCheck ,PackagePlus, Plus, Trash2, Unlock, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 // Standard table row actions — direct icons + hover tooltip (title/aria-label). No ⋮ menus.
 const ACTION_STYLES = {
   view: 'text-purple-600 hover:bg-purple-50 hover:text-purple-800 dark:text-[#d8b4fe] dark:hover:bg-accent dark:hover:text-[#f3e8ff] hover:scale-110 active:scale-95',
+  export: 'text-teal-700 hover:bg-teal-50 hover:text-teal-900 dark:text-teal-400 dark:hover:bg-muted dark:hover:text-teal-300 hover:scale-110 active:scale-95',
   edit: 'text-sky-600 hover:bg-sky-50 hover:text-sky-800 dark:text-sky-400 dark:hover:bg-muted dark:hover:text-sky-300 hover:scale-110 active:scale-95',
   delete: 'text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-muted dark:hover:text-rose-300 hover:scale-110 active:scale-95',
   approve: 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-muted dark:hover:text-emerald-300 hover:scale-110 active:scale-95',
@@ -21,6 +22,7 @@ update: 'text-blue-600 hover:bg-blue-50 hover:text-blue-800 dark:text-blue-400 d
 
 const ACTION_ICONS = {
   view: Eye,
+  export: Download,
   edit: Pencil,
   delete: Trash2,
   approve: Check,
@@ -36,6 +38,7 @@ const ACTION_ICONS = {
 
 const ACTION_LABELS = {
   view: 'View',
+  export: 'Export',
   edit: 'Edit',
   delete: 'Delete',
   approve: 'Approve',

@@ -1,7 +1,58 @@
 import { jsPDF } from 'jspdf'
+import { exportRowsToStyledExcel } from '@/lib/export/csvExport'
 import { downloadBillingInvoicePdf } from '@/lib/export/pdfDownload'
 import { currencyAmountLabel, DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
+import { employeeDisplayId } from '@/lib/employeeDisplay'
 import { formatDateTimeInline } from '@/lib/formatDateTime'
+import { displaySaleRef } from '@/lib/formatDisplayId'
+import { moneyNum } from '@/components/feature/branch/sales/salesTableUtils'
+
+const SALE_EXPORT_HEADERS = [
+  'Sale ID', 'Invoice Number', 'Date & Time', 'Employee Name', 'Employee ID',
+  'Designation', 'Hardware ID', 'Status', 'Currency', 'Sale Total',
+  'Item', 'Variant', 'Quantity', 'Unit Price', 'Item Discount', 'Item Tax', 'Line Total',
+  'Returned', 'Exchange',
+]
+
+export async function exportSaleToExcel(sale) {
+  if (!sale?.id) throw new Error('Sale details are missing')
+
+  const saleId = displaySaleRef(sale)
+  const employee = sale.employee
+  const details = [
+    saleId,
+    sale.saleNumber,
+    formatDateTimeInline(sale.soldAt),
+    employee?.fullName || sale.cashierName,
+    employee ? employeeDisplayId(employee) : '',
+    employee?.designation,
+    sale.hardwareDisplayId,
+    sale.status,
+    sale.currency,
+  ]
+  const saleTotal = moneyNum(sale.finalAmount)
+  const rows = sale.items?.length ? sale.items.map((item, index) => [
+    ...details,
+    index === 0 ? saleTotal : '',
+    item.name,
+    item.variantLabel,
+    moneyNum(item.quantity),
+    moneyNum(item.unitPrice),
+    moneyNum(item.discountAmount),
+    moneyNum(item.taxAmount),
+    moneyNum(item.lineTotal),
+    item.isReturned ? 'Yes' : 'No',
+    item.isExchange ? 'Yes' : 'No',
+  ]) : [[...details, saleTotal]]
+
+  await exportRowsToStyledExcel({
+    filename: `Sale-${saleId === '—' ? sale.saleNumber || sale.id : saleId}`,
+    exactFileName: true,
+    sheetName: 'Sale Details',
+    headers: SALE_EXPORT_HEADERS,
+    rows,
+  })
+}
 
 function safeFilename(value, fallback = 'download') {
   const base = String(value || fallback)
