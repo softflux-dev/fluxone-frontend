@@ -1,3 +1,4 @@
+import { EmployeeSelect } from '@/components/shared/EmployeeSelect'
 import { useEffect, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
@@ -171,25 +172,14 @@ export function AdminLogsFilters({ filters, onChange, onClear }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="admin-logs-employee">Employee</Label>
-            <NativeSelect
+            <EmployeeSelect
               id="admin-logs-employee"
               value={filters.actorUserId || ''}
               disabled={employeeDisabled || employeesLoading}
-              onChange={(e) => onChange({ actorUserId: e.target.value })}
-            >
-              <option value="">
-                {employeeDisabled
-                  ? 'Select a branch first'
-                  : employeesLoading
-                    ? 'Loading…'
-                    : 'All employees'}
-              </option>
-              {employees.map((emp) => (
-                <option key={emp.userId} value={emp.userId}>
-                  {emp.fullName}
-                </option>
-              ))}
-            </NativeSelect>
+              onChange={(actorUserId) => onChange({ actorUserId })}
+              placeholder={employeeDisabled ? 'Select a branch first' : employeesLoading ? 'Loading employees' : 'All employees'}
+              employees={employees.map((entry) => ({ ...entry.employee, id: entry.userId }))}
+            />
           </div>
 
           {filters.tab === 'all' ? (

@@ -14,6 +14,7 @@ export function buildStaffPayload(fields) {
     contactEmail,
     password,
     role,
+    hardwareAssignments,
     hardwareDeviceId,
     hardwareAllocationStart,
     hardwareAllocationEnd,
@@ -38,9 +39,11 @@ export function buildStaffPayload(fields) {
       ? { contactEmail: String(contactEmail).trim() }
       : {}),
     // Always send so BM can clear an assignment (null = unassigned).
-    hardwareDeviceId: String(hardwareDeviceId || '').trim() || null,
-    hardwareAllocationStart: hardwareAllocationStart || undefined,
-    hardwareAllocationEnd: hardwareAllocationEnd || undefined,
+    ...(Array.isArray(hardwareAssignments) ? { hardwareAssignments } : {
+      hardwareDeviceId: String(hardwareDeviceId || '').trim() || null,
+      hardwareAllocationStart: hardwareAllocationStart || undefined,
+      hardwareAllocationEnd: hardwareAllocationEnd || undefined,
+    }),
     // Always send schedule fields so Edit can clear (empty → null).
     scheduleStart: scheduleStart ? String(scheduleStart).trim() : null,
     scheduleBreakStart: scheduleBreakStart ? String(scheduleBreakStart).trim() : null,
@@ -64,7 +67,7 @@ export function buildStaffPayload(fields) {
         form.append(key, value || '')
         return
       }
-      if (key === 'workingDays') {
+      if (key === 'workingDays' || key === 'hardwareAssignments') {
         form.append(key, JSON.stringify(value || []))
         return
       }
@@ -121,6 +124,8 @@ export const fetchBranchStaff = createAsyncThunk(
       q: next.q || undefined,
       status: next.status || undefined,
       role: next.role || undefined,
+      sortBy: next.employeeSort?.field,
+      sortDirection: next.employeeSort?.direction,
       // Server accepts hardwareType | type
       hardwareType: next.hardwareType || undefined,
       type: next.hardwareType || undefined,
@@ -222,6 +227,7 @@ const branchStaffSlice = createSlice({
         patch.status !== undefined ||
         patch.role !== undefined ||
         patch.hardwareType !== undefined ||
+        patch.employeeSort !== undefined ||
         patch.limit !== undefined
       ) {
         next.page = patch.page ?? 1

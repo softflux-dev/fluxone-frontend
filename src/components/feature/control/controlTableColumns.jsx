@@ -150,17 +150,22 @@ export function controlColumnsForTab(tab) {
   }
 
   if (tab === MOVEMENT_TYPES.OUT) {
+    const variantIndex = shared.findIndex((column) => column.key === 'variantType')
+    const [variantColumn] = shared.splice(variantIndex, 1)
+    const dateIndex = shared.findIndex((column) => column.key === 'when')
     return [
-      ...shared,
+      ...shared.slice(0, dateIndex),
+      variantColumn,
       {
         key: 'ledgerKind',
-        label: 'Kind',
+        label: 'Sale ID ',
         render: (row) => (
           <span className="capitalize text-slate-700">
-            {MOVEMENT_KIND_LABEL[row.movementType] || row.movementType || '—'}
+            {row.saleDisplayId || MOVEMENT_KIND_LABEL[row.movementType] || row.movementType || '—'}
           </span>
         ),
       },
+      ...shared.slice(dateIndex),
       { key: 'type', label: 'Type', render: typeBadge },
       {
         key: 'qty',

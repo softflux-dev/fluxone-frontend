@@ -1,5 +1,6 @@
 import { Check, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import { money } from '@/lib/products/mapProduct'
 import { orderableDisplayName, prevPurchasePrice } from '@/lib/orders/orderGenerate'
 import { cn } from '@/lib/utils'
@@ -58,7 +59,7 @@ export function OrderCatalogueResults({
                     {orderableDisplayName(product)}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {product.itemCode ? `${product.itemCode} · ` : ''}
+                    {displayItemCode(product)}{' · '}
                     {product.parentId ? 'Variant product' : 'Normal product'}
                   </p>
                 </div>

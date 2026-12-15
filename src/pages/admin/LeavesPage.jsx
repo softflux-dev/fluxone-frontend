@@ -1,3 +1,5 @@
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
+import { matchesEmployee, sortEmployees } from '@/lib/employeeDisplay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -39,10 +41,6 @@ import { cn } from '@/lib/utils'
 import { removeArabicScript } from '@/lib/validation/formValidators'
 function displayLeaveRef(row = {}) {
   return displayEntityRef(row, 'LV')
-}
-
-function displayLeaveStaffRef(row = {}) {
-  return displayStaffRef({ id: row.requestedBy || row.staffId })
 }
 
 function formatRange(start, end) {
@@ -117,6 +115,8 @@ export function LeavesPage() {
     return { all, pending, approved, rejected }
   }, [items])
 
+  const [employeeSort, setEmployeeSort] = useState(null)
+
   const searched = useMemo(() => {
     if (!debouncedQ) return items
     const q = debouncedQ.toLowerCase()
@@ -128,9 +128,9 @@ export function LeavesPage() {
   }, [items, debouncedQ])
 
   const filtered = useMemo(() => {
-    if (statusFilter === 'all') return searched
-    return searched.filter((r) => r.status === statusFilter)
-  }, [searched, statusFilter])
+    const rows = statusFilter === 'all' ? searched : searched.filter((r) => r.status === statusFilter)
+    return sortEmployees(rows, employeeSort, (row) => row.employee)
+  }, [searched, statusFilter, employeeSort])
 
   const {
     page,
@@ -144,7 +144,7 @@ export function LeavesPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [filtered.length, setPage])
+  }, [filtered.length, employeeSort, setPage])
 
   // Scroll/highlight when opened from a notification
   useEffect(() => {
@@ -268,7 +268,7 @@ export function LeavesPage() {
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
               <Input
                 className="pl-9"
-                placeholder="Search by Leave ID or Employee name..."
+                placeholder="Search leave ID, employee name or ID"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onPaste={(e) => {
@@ -331,14 +331,7 @@ export function LeavesPage() {
                       <p className="font-mono text-xs font-semibold text-purple-800">
                         {displayLeaveRef(row)}
                       </p>
-                      <p className="mt-1 truncate text-sm font-semibold text-slate-900">
-                        {row.managerName || 'Branch Manager'}
-                      </p>
-                      <p className="text-[11px] text-slate-500">{displayLeaveStaffRef(row)}</p>
-                      <p className="mt-1 text-xs text-slate-600">
-                        {row.branchName || '—'}
-                        {row.branchLocation ? ` / ${row.branchLocation}` : ''}
-                      </p>
+                      <EmployeeDisplay employee={row.employee} className="mt-1" />
                       <p className="mt-1 text-xs text-slate-600">
                         {formatRange(row.startDate, row.endDate)} · {dayLabel(row.dayCount)}
                       </p>
@@ -364,8 +357,7 @@ export function LeavesPage() {
                   <TableHeader>
                     <TableRow className="text-xs text-slate-500 uppercase">
                       <TableHead className="px-3 py-2 font-medium">Leave ID</TableHead>
-                      <TableHead className="px-3 py-2 font-medium">Employee Name</TableHead>
-                      <TableHead className="px-3 py-2 font-medium">Branch</TableHead>
+                      <EmployeeTableHeaders className="px-3 py-2 font-medium" sort={employeeSort} onSort={setEmployeeSort} />
                       <TableHead className="px-3 py-2 font-medium">Duration Dates</TableHead>
                       <TableHead className="px-3 py-2 font-medium">No. of days</TableHead>
                       <TableHead className="px-3 py-2 font-medium">Applied On</TableHead>
@@ -385,28 +377,7 @@ export function LeavesPage() {
                         <TableCell className="px-3 py-3 font-mono text-xs font-bold text-purple-800">
                           {displayLeaveRef(row)}
                         </TableCell>
-                        <TableCell className="px-3 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <img
-                              src={
-                                row.managerImageUrl ||
-                                `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(row.managerName || 'BM')}`
-                              }
-                              alt=""
-                              className="size-9 rounded-full object-cover ring-1 ring-slate-200"
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-900">
-                                {row.managerName || 'Branch Manager'}
-                              </p>
-                              <p className="text-[11px] text-slate-500">{displayLeaveStaffRef(row)}</p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-3 py-3">
-                          <p className="font-medium text-slate-800">{row.branchName || '—'}</p>
-                          <p className="text-[11px] text-slate-500">{row.branchLocation || ''}</p>
-                        </TableCell>
+                        <EmployeeTableCells employee={row.employee} />
                         <TableCell className="px-3 py-3 text-slate-600">
                           {formatRange(row.startDate, row.endDate)}
                         </TableCell>

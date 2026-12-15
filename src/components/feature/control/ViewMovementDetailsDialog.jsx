@@ -115,6 +115,9 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
           </div>
           <DetailRow label="Quantity" value={String(row?.quantity ?? '—')} />
           <DetailRow label="Company" value={row?.companyName} />
+          {row?.movementType === MOVEMENT_TYPES.DAMAGED && (
+            <DetailRow label="Damaged by" value={row.damagedByName} />
+          )}
           <div className="min-w-0 sm:col-span-2">
             <DetailRow label="Notes / Reason" value={row?.notes || row?.reason} />
           </div>

@@ -312,6 +312,7 @@ export function variantsToCombinationRows(variants = []) {
       label: v.variantLabel || v.label || parts.map((p) => p.valueName).join('–'),
       parts,
       sku: v.itemCode || '',
+      displayId: v.displayId ?? v.display_id ?? null,
       barcode: v.barcode || '',
       // Whole-unit prices for spinner / typing (10 → 11, never 10.01)
       purchasePrice: formatPriceInput(v.purchasePrice),

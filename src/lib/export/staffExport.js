@@ -62,11 +62,6 @@ function allocatedTimeLabel(row = {}) {
   return `${start || '—'} – ${end || '—'}`
 }
 
-function allocatedDaysLabel(row = {}) {
-  if (!hasHardware(row)) return '—'
-  return formatWorkingDaysShort(row.workingDays) || '—'
-}
-
 function statusLabel(status) {
   if (status === 'active' || status === 'open') return 'Active'
   if (status === 'inactive' || status === 'blocked') return 'Inactive'
@@ -74,6 +69,14 @@ function statusLabel(status) {
 }
 
 function mapStaffExportRow(row = {}) {
+  const devices = row.hardwareAssignments ?? (hasHardware(row) ? [row] : [])
+  const hardwareRows = devices.map((device) => ({
+    ...device,
+    scheduleStart: row.scheduleStart,
+    scheduleEnd: row.scheduleEnd,
+    hardwareAllocationStart: device.allocationStart ?? device.hardwareAllocationStart,
+    hardwareAllocationEnd: device.allocationEnd ?? device.hardwareAllocationEnd,
+  }))
   return [
     displayStaffRef(row),
     row.fullName || '',
@@ -85,10 +88,10 @@ function mapStaffExportRow(row = {}) {
     clockOrDash(row.scheduleBreakStart),
     clockOrDash(row.scheduleBreakEnd),
     formatWorkingDaysShort(row.workingDays) || '',
-    hardwareNameLabel(row),
-    hardwareTypeLabel(row),
-    allocatedTimeLabel(row),
-    allocatedDaysLabel(row),
+    hardwareRows.map(hardwareNameLabel).join(' / ') || 'Not Assigned',
+    hardwareRows.map(hardwareTypeLabel).join(' / ') || '—',
+    hardwareRows.map(allocatedTimeLabel).join(' / ') || '—',
+    (hardwareRows.length && formatWorkingDaysShort(row.workingDays)) || '—',
     statusLabel(row.status),
   ]
 }

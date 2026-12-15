@@ -46,6 +46,10 @@ export const displayStaffRef = displayEntityRef
 export const displayBranchRef = displayEntityRef
 export const displayDiscountRef = displayEntityRef
 
+export function displayHardwareRef(row) {
+  return row?.hardwareDisplayId ?? '—'
+}
+
 export function displayOrderRef(row = {}) {
   return getDisplayId(row) ?? '—'
 }

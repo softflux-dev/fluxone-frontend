@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { FormDialog, DialogCancelButton } from '@/components/shared/FormDialog'
 import { Button } from '@/components/ui/button'
@@ -20,10 +21,6 @@ const UNSET_DECISION = LEAVE_DECISION_UNSET
 
 function displayLeaveRef(row = {}) {
   return displayEntityRef(row, 'LV')
-}
-
-function displayLeaveStaffRef(row = {}) {
-  return displayStaffRef({ id: row.requestedBy || row.staffId })
 }
 
 function formatRange(start, end) {
@@ -181,10 +178,7 @@ export function LeaveDetailDialog({
               </>
             ) : (
               <>
-                <DetailRow label="Employee">
-                  <strong>{row.managerName || 'Branch Manager'}</strong>
-                  <span className="text-slate-500"> ({displayLeaveStaffRef(row)})</span>
-                </DetailRow>
+                <DetailRow label="Employee"><EmployeeDisplay employee={row.employee} /></DetailRow>
                 <DetailRow label="Branch">
                   {row.branchName || '—'}
                   {row.branchLocation ? ` / ${row.branchLocation}` : ''}

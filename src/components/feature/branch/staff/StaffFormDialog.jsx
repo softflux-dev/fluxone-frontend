@@ -67,8 +67,7 @@ const EMPTY_FORM = {
   role: 'inventory_manager',
   workingDays: [],
   hardwareType: '',
-  hardwareDeviceId: '',
-  hardwareSlotKey: '',
+  hardwareAssignments: [],
   scheduleStart: '',
   scheduleBreakStart: '',
   scheduleBreakEnd: '',
@@ -108,9 +107,14 @@ function emptyBranchContext() {
   return { openingTime: '', closingTime: '', workingDays: [] }
 }
 
-function clearHardwareFields(prev) {
-  if (!prev.hardwareDeviceId && !prev.hardwareSlotKey) return prev
-  return { ...prev, hardwareDeviceId: '', hardwareSlotKey: '' }
+function setHardwareAssignment(form, assignment) {
+  const existing = form.hardwareAssignments.find(
+    (item) => item.hardwareDeviceId === assignment.hardwareDeviceId,
+  )
+  const hardwareAssignments = existing
+    ? form.hardwareAssignments.map((item) => item === existing ? { ...item, ...assignment } : item)
+    : [...form.hardwareAssignments, assignment]
+  return { ...form, hardwareAssignments }
 }
 
 // Numbered purple section heading with icon and a divider line
@@ -196,11 +200,20 @@ export function StaffFormDialog({
             ? staffDays
             : defaultStaffWorkingDays(nextBranch.workingDays),
           hardwareType: initialStaff.hardwareType || '',
-          hardwareDeviceId: initialStaff.hardwareDeviceId || '',
-          hardwareSlotKey: formatSlotKey(
-            timeInputValue(initialStaff.hardwareAllocationStart),
-            timeInputValue(initialStaff.hardwareAllocationEnd),
-          ),
+          hardwareAssignments: (initialStaff.hardwareAssignments ?? (
+            initialStaff.hardwareDeviceId ? [{
+              hardwareDeviceId: initialStaff.hardwareDeviceId,
+              hardwareName: initialStaff.hardwareName,
+              allocationStart: initialStaff.hardwareAllocationStart,
+              allocationEnd: initialStaff.hardwareAllocationEnd,
+            }] : []
+          )).map((assignment) => ({
+            hardwareDeviceId: assignment.hardwareDeviceId,
+            hardwareName: assignment.hardwareName,
+            slotKey: assignment.allocationStart && assignment.allocationEnd
+              ? formatSlotKey(timeInputValue(assignment.allocationStart), timeInputValue(assignment.allocationEnd))
+              : '',
+          })),
           scheduleStart: timeInputValue(initialStaff.scheduleStart),
           scheduleBreakStart: timeInputValue(initialStaff.scheduleBreakStart),
           scheduleBreakEnd: timeInputValue(initialStaff.scheduleBreakEnd),
@@ -221,33 +234,6 @@ export function StaffFormDialog({
 
     void bootstrap()
   }, [open, isEdit, initialStaff, captureBaseline, resetErrors])
-
-  // Schedule gate: incomplete schedule clears any hardware selection (QA A4 / E1–E2).
-  useEffect(() => {
-    if (!open) return
-    if (scheduleReady) return
-    setForm((prev) => clearHardwareFields(prev))
-    setHardwareOptions([])
-  }, [open, scheduleReady, form.workingDays, form.scheduleStart, form.scheduleEnd])
-
-  // When schedule changes with a selection, drop slots that no longer fit the shift.
-  useEffect(() => {
-    if (!open || !scheduleReady) return
-    setForm((prev) => {
-      if (!prev.hardwareDeviceId) return prev
-      if (!prev.hardwareSlotKey) return prev
-      const slot = parseSlotKey(prev.hardwareSlotKey)
-      if (
-        slot.start &&
-        slot.end &&
-        !slotWithinEmployeeShift(slot.start, slot.end, prev.scheduleStart, prev.scheduleEnd)
-      ) {
-        // Force BM to re-pick — do not silently keep an invalid allocation.
-        return { ...prev, hardwareDeviceId: '', hardwareSlotKey: '' }
-      }
-      return prev
-    })
-  }, [open, scheduleReady, form.scheduleStart, form.scheduleEnd, form.workingDays])
 
   // Reload free hardware only after schedule is valid (schedule-first gate)
   useEffect(() => {
@@ -289,38 +275,6 @@ export function StaffFormDialog({
       if (res.success) {
         const list = Array.isArray(res.data) ? res.data : res.data?.items || []
         setHardwareOptions(list)
-        setForm((prev) => {
-          if (!prev.hardwareDeviceId) return prev
-          const device = list.find((hw) => hw.id === prev.hardwareDeviceId)
-          // Device gone / filtered out → clear
-          if (!device) return clearHardwareFields(prev)
-
-          const freeSlots = Array.isArray(device.freeSlots) ? device.freeSlots : []
-          const selectable =
-            device.available ||
-            device.availability === 'partial' ||
-            freeSlots.length > 0
-
-          // Device no longer free for this schedule → clear (force reassign)
-          if (!selectable) return clearHardwareFields(prev)
-
-          if (prev.hardwareSlotKey) {
-            const slotStillValid = freeSlots.some(
-              (s) => formatSlotKey(s.start, s.end) === prev.hardwareSlotKey,
-            )
-            if (!slotStillValid) {
-              // Keep device only if a single unambiguous slot remains; else clear both.
-              if (freeSlots.length === 1) {
-                return {
-                  ...prev,
-                  hardwareSlotKey: formatSlotKey(freeSlots[0].start, freeSlots[0].end),
-                }
-              }
-              return clearHardwareFields(prev)
-            }
-          }
-          return prev
-        })
       } else {
         setHardwareOptions([])
       }
@@ -357,28 +311,31 @@ export function StaffFormDialog({
 
   function handleSelectDevice(device) {
     if (!device?.id) return
-    const slotKey = pickDefaultSlot(device)
-    setForm((prev) => ({
-      ...prev,
+    setForm((prev) => setHardwareAssignment(prev, {
       hardwareDeviceId: device.id,
-      hardwareSlotKey: slotKey,
+      hardwareName: device.name,
+      slotKey: pickDefaultSlot(device),
     }))
     clearField('hardwareDeviceId')
     clearField('hardwareSlotKey')
   }
 
   function handleSelectSlot(device, slot) {
-    if (!device?.id || !slot) return
-    setForm((prev) => ({
-      ...prev,
+    setForm((prev) => setHardwareAssignment(prev, {
       hardwareDeviceId: device.id,
-      hardwareSlotKey: formatSlotKey(slot.start, slot.end),
+      hardwareName: device.name,
+      slotKey: formatSlotKey(slot.start, slot.end),
     }))
     clearField('hardwareSlotKey')
   }
 
-  function clearHardwareSelection() {
-    setForm((prev) => clearHardwareFields(prev))
+  function removeHardwareAssignment(deviceId) {
+    setForm((prev) => ({
+      ...prev,
+      hardwareAssignments: prev.hardwareAssignments.filter((item) => item.hardwareDeviceId !== deviceId),
+    }))
+    clearField('hardwareDeviceId')
+    clearField('hardwareSlotKey')
   }
 
   function patch(field, value) {
@@ -390,9 +347,8 @@ export function StaffFormDialog({
     setForm((prev) => ({
       ...prev,
       role,
-      // Role mode change invalidates prior device choice
-      hardwareDeviceId: '',
-      hardwareSlotKey: '',
+      // Role changes can require new slot choices for retained devices.
+      hardwareAssignments: prev.hardwareAssignments.map((item) => ({ ...item, slotKey: '' })),
     }))
     clearField('role')
     clearField('hardwareDeviceId')
@@ -419,70 +375,29 @@ export function StaffFormDialog({
     }
 
     const errors = validateStaffFormFields(form, { isEdit, branchHours: hours })
-
-    if (form.hardwareDeviceId && form.role === 'cashier') {
-      const device = hardwareOptions.find((d) => d.id === form.hardwareDeviceId)
-      const slots = device?.freeSlots || []
-      let slotKey = form.hardwareSlotKey
-      if (!slotKey) {
-        const fallbackKey = pickDefaultSlot(device)
-        if (fallbackKey) slotKey = fallbackKey
+    const hardwareAssignments = form.hardwareAssignments.map((assignment) => {
+      const { hardwareDeviceId, hardwareName, slotKey } = assignment
+      const device = hardwareOptions.find((item) => item.id === hardwareDeviceId)
+      const slot = parseSlotKey(slotKey || pickDefaultSlot(device))
+      if (form.role === 'cashier' && !slotWithinEmployeeShift(
+        slot.start, slot.end, form.scheduleStart, form.scheduleEnd,
+      )) {
+        errors.hardwareSlotKey = `Select an available time slot for ${hardwareName || 'the assigned device'}`
       }
-      const needsExplicitSlot =
-        device?.availability === 'partial' || (slots.length > 1 && !slotKey)
-      if (needsExplicitSlot && !slotKey) {
-        errors.hardwareSlotKey = 'Select an available hardware time slot'
-      }
-      if (!slotKey && slots.length === 0) {
-        errors.hardwareDeviceId = 'Selected hardware is not available for this schedule'
-      }
-    }
-
-    if (form.hardwareDeviceId && hardwareModeForRole(form.role) === HARDWARE_MODES.EXCLUSIVE) {
-      const device = hardwareOptions.find((d) => d.id === form.hardwareDeviceId)
-      if (device && !device.available) {
+      if (device && hardwareModeForRole(form.role) === HARDWARE_MODES.EXCLUSIVE && !device.available) {
         errors.hardwareDeviceId = 'This device is not available for exclusive assignment'
       }
-    }
+      return {
+        hardwareDeviceId,
+        allocationStart: form.role === 'cashier' ? slot.start : form.scheduleStart,
+        allocationEnd: form.role === 'cashier' ? slot.end : form.scheduleEnd,
+      }
+    })
 
     if (Object.keys(errors).length) {
       applyErrors(errors, FIELD_IDS, STAFF_FIELD_ORDER)
       return
     }
-
-    let slot = parseSlotKey(form.hardwareSlotKey)
-    if (form.hardwareDeviceId && !slot.start) {
-      const device = hardwareOptions.find((d) => d.id === form.hardwareDeviceId)
-      const fallbackKey = pickDefaultSlot(device)
-      if (fallbackKey) slot = parseSlotKey(fallbackKey)
-    }
-
-    // Cashier with device must always send allocation bounds (server enforces too).
-    const allocationStart = form.hardwareDeviceId
-      ? slot.start || (form.role === 'cashier' ? '' : form.scheduleStart)
-      : undefined
-    const allocationEnd = form.hardwareDeviceId
-      ? slot.end || (form.role === 'cashier' ? '' : form.scheduleEnd)
-      : undefined
-
-    if (form.hardwareDeviceId && form.role === 'cashier' && (!allocationStart || !allocationEnd)) {
-      applyErrors(
-        { hardwareSlotKey: 'Select an available hardware time slot' },
-        FIELD_IDS,
-        STAFF_FIELD_ORDER,
-      )
-      return
-    }
-
-    // IM exclusive: persist full shift window when no sub-slot was picked.
-    const finalAllocStart =
-      form.hardwareDeviceId && form.role === 'inventory_manager'
-        ? form.scheduleStart
-        : allocationStart
-    const finalAllocEnd =
-      form.hardwareDeviceId && form.role === 'inventory_manager'
-        ? form.scheduleEnd
-        : allocationEnd
 
     resetErrors()
     try {
@@ -493,15 +408,13 @@ export function StaffFormDialog({
         // IM password is generated server-side and emailed
         ...(!isEdit && form.role === 'inventory_manager' ? { password: undefined } : {}),
         workingDays: normalizeWorkingDays(form.workingDays),
-        hardwareAllocationStart: finalAllocStart,
-        hardwareAllocationEnd: finalAllocEnd,
+        hardwareAssignments,
       })
       if (result && result.success === false) {
         const message = result.error || 'Save failed. Please try again.'
         setFormError(message)
-        // Concurrent slot taken → surface message and drop stale free slots (QA G3–G4).
+        // Refresh availability while retaining the employee's other choices.
         if (isHardwareSlotConflictMessage(message)) {
-          setForm((prev) => clearHardwareFields(prev))
           refreshAvailabilityBoard()
           setFormError(HARDWARE_SLOT_UNAVAILABLE_MSG)
         }
@@ -512,7 +425,6 @@ export function StaffFormDialog({
       const message = err?.message || 'Save failed. Please try again.'
       setFormError(message)
       if (isHardwareSlotConflictMessage(message)) {
-        setForm((prev) => clearHardwareFields(prev))
         refreshAvailabilityBoard()
         setFormError(HARDWARE_SLOT_UNAVAILABLE_MSG)
       }
@@ -725,7 +637,7 @@ export function StaffFormDialog({
                   <StaffHardwareAssignFields
                     role={form.role}
                     hardwareType={form.hardwareType}
-                    hardwareDeviceId={form.hardwareDeviceId}
+                    hardwareAssignments={form.hardwareAssignments}
                     hardwareOptions={hardwareOptions}
                     hardwareLoading={hardwareLoading}
                     scheduleReady={scheduleReady}
@@ -733,24 +645,12 @@ export function StaffFormDialog({
                     scheduleStart={form.scheduleStart}
                     scheduleEnd={form.scheduleEnd}
                     hardwareSearch={hardwareSearch}
-                    selectedSlotKey={form.hardwareSlotKey}
                     fieldErrors={fieldErrors}
                     onSearchChange={setHardwareSearch}
-                    onTypeChange={(type) => {
-                      setForm((prev) => ({
-                        ...prev,
-                        hardwareType: type,
-                        hardwareDeviceId: '',
-                        hardwareSlotKey: '',
-                      }))
-                      clearField('hardwareType')
-                      clearField('hardwareDeviceId')
-                      clearField('hardwareSlotKey')
-                    }}
-                    onDeviceChange={(id) => patch('hardwareDeviceId', id)}
+                    onTypeChange={(type) => patch('hardwareType', type)}
                     onSelectDevice={handleSelectDevice}
                     onSelectSlot={handleSelectSlot}
-                    onClearSelection={clearHardwareSelection}
+                    onRemoveAssignment={removeHardwareAssignment}
                     onUnavailable={(device) => {
                       setReallocateOpen(false)
                       setBlockedDevice(device)
@@ -790,16 +690,18 @@ export function StaffFormDialog({
       <HardwareReallocateDialog
         open={reallocateOpen}
         holder={blockedDevice?.holder}
+        sourceHardwareDeviceId={blockedDevice?.id}
+        excludedHardwareIds={form.hardwareAssignments.map((item) => item.hardwareDeviceId)}
         onOpenChange={setReallocateOpen}
         onReallocated={(result) => {
           const freedId = result?.releasedHardwareId || blockedDevice?.id
           setBlockedDevice(null)
           setReallocateOpen(false)
           if (freedId) {
-            setForm((prev) => ({
-              ...prev,
+            setForm((prev) => setHardwareAssignment(prev, {
               hardwareDeviceId: freedId,
-              hardwareSlotKey: '',
+              hardwareName: blockedDevice?.name,
+              slotKey: '',
             }))
           }
           setAvailabilityTick((tick) => tick + 1)

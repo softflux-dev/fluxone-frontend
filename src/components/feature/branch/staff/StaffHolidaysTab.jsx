@@ -145,7 +145,7 @@ export function StaffHolidaysTab({
     if (!viewingTarget) return []
     if (viewingTarget.isAllEmployees) {
       return allStaff.map((s) => ({
-        id: s.id,
+        ...s,
         fullName: s.fullName || s.name,
         designation: s.designation || 'Staff',
       }))
@@ -155,7 +155,7 @@ export function StaffHolidaysTab({
     return allStaff
       .filter((s) => idSet.has(s.id))
       .map((s) => ({
-        id: s.id,
+        ...s,
         fullName: s.fullName || s.name,
         designation: s.designation || 'Staff',
       }))

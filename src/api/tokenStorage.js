@@ -2,6 +2,7 @@ const TOKEN_KEY = 'fluxone.auth.token'
 const SESSION_ID_KEY = 'fluxone.auth.sessionId'
 const EXPIRES_AT_KEY = 'fluxone.auth.expiresAt'
 const USER_KEY = 'fluxone.auth.user'
+const SIGN_OUT_REASON_KEY = 'fluxone.auth.signOutReason'
 // Legacy key — cleared so old refresh tokens cannot poison the session.
 const LEGACY_REFRESH_KEY = 'fluxone.auth.refresh'
 const LEGACY_REFRESH_LOCK_KEY = 'fluxone.auth.refreshLock'
@@ -54,12 +55,19 @@ export const tokenStorage = {
   // Persist opaque session from login response.
   setSession({ token, sessionId, expiresAt, user } = {}) {
     removeLegacyRefreshArtifacts()
+    if (token) localStorage.removeItem(SIGN_OUT_REASON_KEY)
     if (token !== undefined) this.setToken(token)
     if (sessionId !== undefined) this.setSessionId(sessionId)
     if (expiresAt !== undefined) this.setExpiresAt(expiresAt)
     if (user !== undefined) this.setUser(user)
   },
-  clear() {
+  getSignOutReason() {
+    return localStorage.getItem(SIGN_OUT_REASON_KEY)
+  },
+  clear(reason) {
+    // Store the reason before removing credentials so other tabs can read it on sign-out.
+    if (reason) localStorage.setItem(SIGN_OUT_REASON_KEY, reason)
+    else localStorage.removeItem(SIGN_OUT_REASON_KEY)
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(SESSION_ID_KEY)
     localStorage.removeItem(EXPIRES_AT_KEY)

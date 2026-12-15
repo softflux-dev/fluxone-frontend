@@ -25,7 +25,7 @@ import { BRAND } from '@/lib/constants'
 import { toastSuccess, toastError } from '@/lib/toast'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
 import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
-import { displayStaffRef } from '@/lib/formatDisplayId'
+import { displayHardwareRef, displayStaffRef } from '@/lib/formatDisplayId'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import {
   ADMIN_DEVICES_PAGE_SIZE,
@@ -780,7 +780,7 @@ export function SettingsPage() {
                                     {sys.deviceName}
                                   </p>
                                   <p className="mt-0.5 font-mono text-[11px] font-semibold text-purple-900">
-                                    {sys.hardwareCode || '—'}
+                                    {displayHardwareRef(sys)}
                                   </p>
                                   <p className="mt-0.5 text-[11px] font-medium text-slate-500">
                                     {sys.hardwareType || '—'}
@@ -812,7 +812,7 @@ export function SettingsPage() {
                                     {sys.userName}
                                   </p>
                                   <p className="font-mono text-[11px] text-slate-500">
-                                    {displayStaffRef({ id: sys.staffId })}
+                                    {displayStaffRef({ displayId: sys.staffDisplayId })}
                                   </p>
                                   <p className="truncate text-[11px] text-slate-400">
                                     {sys.designation || '—'}
@@ -867,7 +867,7 @@ export function SettingsPage() {
                                         {sys.deviceName}
                                       </p>
                                       <p className="mt-0.5 font-mono text-[11px] font-semibold text-purple-900">
-                                        {sys.hardwareCode || '—'}
+                                        {displayHardwareRef(sys)}
                                       </p>
                                     </div>
                                   </div>
@@ -896,7 +896,7 @@ export function SettingsPage() {
                                         {sys.userName}
                                       </p>
                                       <p className="font-mono text-[11px] text-slate-500">
-                                        {displayStaffRef({ id: sys.staffId })}
+                                        {displayStaffRef({ displayId: sys.staffDisplayId })}
                                       </p>
                                       <p className="truncate text-[11px] text-slate-400">
                                         {sys.designation || '—'}

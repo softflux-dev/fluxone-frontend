@@ -45,6 +45,7 @@ import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { cn } from '@/lib/utils'
 import { OrderItemFilters } from '@/components/feature/orders/OrderItemFilters'
 import { OrderCatalogueResults } from '@/components/feature/orders/OrderCatalogueResults'
+import { displayItemCode, getDisplayId } from '@/lib/formatDisplayId'
 
 const BUNDLE_FIELD_IDS = {
   name: 'bundle-name',
@@ -285,7 +286,8 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
       if (
         search &&
         !String(item.name || '').toLowerCase().includes(search) &&
-        !String(item.itemCode || '').toLowerCase().includes(search)
+        !String(item.itemCode || '').toLowerCase().includes(search) &&
+        !getDisplayId(item)?.toLowerCase().includes(search)
       ) {
         return false
       }
@@ -766,7 +768,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-slate-500">Item code</dt>
-              <dd className="font-mono font-semibold text-slate-900">{saved.itemCode || '—'}</dd>
+              <dd className="font-mono font-semibold text-slate-900">{displayItemCode(saved)}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Barcode</dt>

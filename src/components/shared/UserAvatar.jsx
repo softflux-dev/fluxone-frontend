@@ -7,12 +7,13 @@ import { cn } from '@/lib/utils'
 // Profile avatar — image when available, otherwise initials (fallback on load error)
 export function UserAvatar({
   name = '',
+  initials: initialsOverride,
   loginId = '',
   imageUrl = null,
   className,
   fallbackClassName,
 }) {
-  const initials = getInitials(name, loginId)
+  const initials = initialsOverride || getInitials(name, loginId)
   const [imageFailed, setImageFailed] = useState(false)
   const showImage = Boolean(imageUrl) && !imageFailed
 
