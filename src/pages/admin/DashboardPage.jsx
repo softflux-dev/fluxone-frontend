@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DateRangeFields } from '@/components/shared/DateRangeFields'
@@ -17,7 +18,8 @@ import { AdminNeedsAttentionCard } from '@/components/feature/admin/dashboard/on
 import { DATE_PRESETS, DEFAULT_PRESET, localIsoDate, presetRange } from '@/lib/admin/dateRangePresets'
 import { AdminOneBranchView } from '@/components/feature/admin/dashboard/one-branch/AdminOneBranchView'
 import { toastError, toastSuccess } from '@/lib/toast'
-import { buildBranchColorMap, buildBranchRows } from '@/lib/admin/adminBranchRows'
+import { buildBranchColorMap, buildBranchRows, companyTotals } from '@/lib/admin/adminBranchRows'
+import { SearchableSelect } from '@/components/shared/SearchableSelect'
 import { BRAND } from '@/lib/constants'
 import { NativeSelect } from '@/components/ui/select'
 import { useAuthSession } from '@/hooks/shared/useAuthSession'
@@ -47,6 +49,8 @@ export function DashboardPage() {
     kpis,
     branchProfitOverview,
     branchInventoryStatus,
+    reload: reloadDashboard,
+    updatedAt,
   } = useAdminDashboard({ from, to, branchId: selectedBranch })
 
   const detail = useAdminBranchDetail({ branchId: selectedBranch, from, to })
@@ -57,6 +61,15 @@ export function DashboardPage() {
     () => new Map((company.data?.daily?.branches || []).map((b) => [b.id, b.saleCount])),
     [company.data],
   )
+  const refreshing = loading || detail.loading || company.loading
+  const refreshAll = () => {
+    reloadDashboard()
+    detail.reload()
+    company.reload()
+  }
+  const branchOptions = branches.map((b) => ({ value: b.id, label: b.name }))
+  // Plain select for a short list; searchable once there are 10 or more branches.
+  const manyBranches = branches.filter((b) => b.id !== 'all').length >= 10
 
   const handleDecideLeave = async (leaveId, body) => {
     const res = await decideLeave(leaveId, body)
@@ -85,20 +98,34 @@ export function DashboardPage() {
           description="Consolidated sales, profit, branch inventory & business insights"
           actions={
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <label className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-auto">
-                <span className="shrink-0 text-slate-500">Branch</span>
-                <NativeSelect
-                  value={selectedBranch}
-                  onChange={(e) => setSelectedBranch(e.target.value)}
-                  className="h-7 border-0 bg-transparent py-0 text-xs font-semibold text-slate-800 shadow-none focus:ring-0"
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
+              {manyBranches ? (
+                <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-72">
+                  <span className="shrink-0 text-slate-500">Branch</span>
+                  <SearchableSelect
+                    label="Branch"
+                    searchPlaceholder="Search branches…"
+                    options={branchOptions}
+                    value={selectedBranch}
+                    onChange={setSelectedBranch}
+                    className="min-w-0 flex-1"
+                  />
+                </div>
+              ) : (
+                <label className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-auto">
+                  <span className="shrink-0 text-slate-500">Branch</span>
+                  <NativeSelect
+                    value={selectedBranch}
+                    onChange={(e) => setSelectedBranch(e.target.value)}
+                    className="h-7 border-0 bg-transparent py-0 text-xs font-semibold text-slate-800 shadow-none focus:ring-0"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+              )}
 
               <label className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-auto">
                 <span className="shrink-0 text-slate-500">Period</span>
@@ -126,6 +153,21 @@ export function DashboardPage() {
                   setPreset('custom')
                 }}
               />
+
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <span className="text-xs text-slate-500">
+                  {updatedAt ? `Last updated ${updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Not loaded yet'}
+                </span>
+                <button
+                  type="button"
+                  onClick={refreshAll}
+                  disabled={refreshing}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <RefreshCw className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  Refresh
+                </button>
+              </div>
             </div>
           }
         />
@@ -186,7 +228,14 @@ export function DashboardPage() {
           <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white" />
         ) : (
           <>
-            <AdminCompanyDailyChart daily={company.data.daily} colorMap={branchColors} />
+            <AdminCompanyDailyChart
+              daily={company.data.daily}
+              colorMap={branchColors}
+              totals={{
+                ...companyTotals(branchRows),
+                sales: [...saleCounts.values()].reduce((sum, n) => sum + (n || 0), 0),
+              }}
+            />
 
             <div className="grid gap-5 lg:grid-cols-2">
               <AdminCompanyTopProducts

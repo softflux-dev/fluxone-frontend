@@ -1,27 +1,41 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
+import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import {
   colorForRow,
   companyTotals,
+  groupLowestAndOther,
   groupTopAndOther,
   shareOfTotal,
-  TOP_BRANCH_COUNT,
 } from '@/lib/admin/adminBranchRows'
 
-// "Revenue share by branch": donut + table. Top 5 branches, the rest grouped as "Other".
+const MODE_OPTIONS = [
+  { value: 'top', label: 'Top 5' },
+  { value: 'lowest', label: 'Lowest 5' },
+]
+
+// "Revenue share by branch": donut + table. Top 5 (or lowest 5) branches, the rest grouped as "Other".
 export function AdminBranchSalesCard({ rows = [], colorMap = new Map(), saleCounts = new Map() }) {
+  const [mode, setMode] = useState('top')
   const salesOf = (row) =>
     row.isOther
-      ? rows.slice(TOP_BRANCH_COUNT).reduce((sum, r) => sum + (saleCounts.get(r.branchId) ?? 0), 0)
+      ? row.memberIds.reduce((sum, id) => sum + (saleCounts.get(id) ?? 0), 0)
       : saleCounts.get(row.branchId) ?? null
   const { format } = useCurrency()
-  const grouped = useMemo(() => groupTopAndOther(rows), [rows])
+  const grouped = useMemo(
+    () => (mode === 'lowest' ? groupLowestAndOther(rows) : groupTopAndOther(rows)),
+    [rows, mode],
+  )
   const totals = useMemo(() => companyTotals(rows), [rows])
 
   return (
-    <SurfaceCard title="Branch sales" description="Revenue share and profit by branch for the selected range">
+    <SurfaceCard
+      title="Branch sales"
+      description="Revenue share and profit by branch for the selected range"
+      actions={<SegmentedControl options={MODE_OPTIONS} value={mode} onChange={setMode} label="Show top or lowest branches" />}
+    >
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="relative h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">

@@ -36,18 +36,29 @@ export function buildBranchRows(branchProfitOverview, branchInventoryStatus) {
     .sort((a, b) => b.revenue - a.revenue)
 }
 
-// Top N branches, then one grey "Other N branches" row so the total still adds up.
-export function groupTopAndOther(rows, count = TOP_BRANCH_COUNT) {
-  const top = rows.slice(0, count)
-  const rest = rows.slice(count)
-  if (!rest.length) return top
+// Picked branches, then one grey "Other N branches" row so the total still adds up.
+// memberIds lists the branches folded into Other (used for their sale counts).
+function withOther(picked, rest) {
+  if (!rest.length) return picked
 
   const other = rest.reduce(
     (sum, r) => ({ ...sum, revenue: sum.revenue + r.revenue, profit: sum.profit + r.profit }),
-    { branchId: 'other', name: `Other ${rest.length} branches`, revenue: 0, profit: 0, isOther: true },
+    { branchId: 'other', name: `Other ${rest.length} branches`, revenue: 0, profit: 0, isOther: true, memberIds: rest.map((r) => r.branchId) },
   )
   other.margin = other.revenue > 0 ? round1((other.profit / other.revenue) * 100) : null
-  return [...top, other]
+  return [...picked, other]
+}
+
+// Top N branches by revenue (the rest grouped as Other).
+export function groupTopAndOther(rows, count = TOP_BRANCH_COUNT) {
+  const descending = [...rows].sort((a, b) => b.revenue - a.revenue)
+  return withOther(descending.slice(0, count), descending.slice(count))
+}
+
+// Lowest N branches by revenue (the rest grouped as Other). Shown lowest first.
+export function groupLowestAndOther(rows, count = TOP_BRANCH_COUNT) {
+  const ascending = [...rows].sort((a, b) => a.revenue - b.revenue)
+  return withOther(ascending.slice(0, count), ascending.slice(count))
 }
 
 export function shareOfTotal(value, total) {

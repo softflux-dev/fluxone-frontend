@@ -10,7 +10,7 @@ const OTHER_KEY = 'other'
 
 // Daily revenue per branch: the top 5 branches as lines, the rest summed as grey "Other".
 // Solid up to the day before today; the segment ending at today is dashed (dev notes, all-branches section 3).
-export function AdminCompanyDailyChart({ daily, colorMap }) {
+export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
   const { format } = useCurrency()
   const branches = daily?.branches || []
   const top = branches.slice(0, TOP_BRANCH_COUNT)
@@ -125,6 +125,27 @@ export function AdminCompanyDailyChart({ daily, colorMap }) {
           </ResponsiveContainer>
         </div>
       )}
+
+      {totals ? (
+        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-slate-500">Company revenue</dt>
+            <dd className="font-semibold text-slate-900">{format(totals.revenue)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Profit</dt>
+            <dd className="font-semibold text-slate-900">{format(totals.profit)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Margin</dt>
+            <dd className="font-semibold text-slate-900">{totals.margin === null ? '—' : `${totals.margin}%`}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Sales</dt>
+            <dd className="font-semibold text-slate-900">{totals.sales}</dd>
+          </div>
+        </dl>
+      ) : null}
     </SurfaceCard>
   )
 }
