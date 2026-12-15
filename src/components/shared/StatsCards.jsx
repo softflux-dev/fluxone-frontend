@@ -6,6 +6,11 @@ import { cn } from '@/lib/utils'
 export function StatCard({
   label,
   value,
+  valueClassName,
+  // Optional small line under the value (used by admin KPI cards)
+  note,
+  // Text colour for a falling trend (default slate); admin KPI cards use red per the dev notes
+  trendDownClassName = 'text-slate-600',
   subtitle,
   icon: Icon,
   trend,
@@ -80,7 +85,9 @@ export function StatCard({
               )}
             </div>
 
-           <p className="mt-0.5 min-w-0 break-words text-[clamp(1.125rem,2vw,1.75rem)] font-semibold tracking-tight text-slate-800 leading-tight dark:text-slate-100">
+           <p
+            className={cn('mt-0.5 min-w-0 break-words text-[clamp(1.125rem,2vw,1.75rem)] font-semibold tracking-tight text-slate-800 leading-tight dark:text-slate-100', valueClassName)}
+          >
   {value}
 </p>
 
@@ -88,18 +95,20 @@ export function StatCard({
               <p className="mt-0.5 truncate text-xs font-normal text-slate-500">{subtitle}</p>
             )} */}
 
+            {note ? <p className="mt-1 text-[11px] text-slate-500">{note}</p> : null}
+
             {trend != null && (
               <div className="mt-1.5 flex items-center gap-1.5">
                 <span
                   className={cn(
                     'inline-flex items-center gap-0.5 text-xs font-semibold',
-                    isUp ? 'text-emerald-600' : 'text-slate-600',
+                    isUp ? 'text-emerald-600' : trendDownClassName,
                   )}
                 >
                   {isUp ? (
                     <ArrowUpRight className="size-3.5 text-emerald-600" />
                   ) : (
-                    <ArrowDownRight className="size-3.5 text-slate-500" />
+                    <ArrowDownRight className="size-3.5" />
                   )}
                   {trend}
                 </span>

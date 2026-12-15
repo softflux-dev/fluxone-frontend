@@ -5,13 +5,6 @@ import {
   Sparkles,
   TrendingUp,
   ShoppingBag,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowUpRight,
-  Sun,
-  Calendar,
-  Layers,
   Brain,
   Zap,
 } from 'lucide-react'

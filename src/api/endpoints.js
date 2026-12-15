@@ -9,6 +9,8 @@ export const endpoints = {
   },
   admin: {
     dashboard: '/admin/dashboard',
+    dashboardBranch: (branchId) => `/admin/dashboard/branch/${branchId}`,
+    dashboardCompany: '/admin/dashboard/company',
     branches: {
       list: '/admin/branches',
       create: '/admin/branches',
