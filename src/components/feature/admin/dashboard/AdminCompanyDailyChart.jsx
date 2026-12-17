@@ -7,6 +7,8 @@ import { localIsoDate } from '@/lib/admin/dateRangePresets'
 import { cn } from '@/lib/utils'
 
 const OTHER_KEY = 'other'
+const axisDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+const tooltipDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 // Daily revenue per branch: the top 5 branches as lines, the rest summed as grey "Other".
 // Solid up to the day before today; the segment ending at today is dashed (dev notes, all-branches section 3).
@@ -23,7 +25,7 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
     const days = daily?.days || []
     const lastIndex = days.length - 1
     return days.map((day, index) => {
-      const row = { date: day.date.slice(5) }
+      const row = { date: day.date }
       let other = 0
       for (const [branchId, value] of Object.entries(day.byBranch)) {
         if (!topIds.has(branchId)) other += value
@@ -88,9 +90,16 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rows} margin={{ top: 12, right: 12, left: 4, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickLine={false} />
+              <XAxis
+                dataKey="date"
+                stroke="#64748b"
+                fontSize={11}
+                tickLine={false}
+                interval="preserveStartEnd"
+                tickFormatter={(date) => axisDate.format(new Date(date))}
+              />
               <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => format(v)} width={80} />
-              <Tooltip formatter={(value) => format(value)} />
+              <Tooltip formatter={(value) => format(value)} labelFormatter={(date) => tooltipDate.format(new Date(date))} />
               {legend.map((item) =>
                 hidden.has(item.key) ? null : (
                   <Line

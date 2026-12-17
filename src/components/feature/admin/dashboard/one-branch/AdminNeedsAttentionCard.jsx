@@ -3,9 +3,9 @@ import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Button } from '@/components/ui/button'
 import { LeaveDetailDialog } from '@/components/feature/admin/leaves/LeaveDetailDialog'
 
-// Pending leave requests from this branch's Branch Manager. Approve is direct; Reject opens the leave dialog (reason required).
 export function AdminNeedsAttentionCard({ branchName = null, pending, onDecide }) {
   const [rejecting, setRejecting] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
   const items = pending?.items || []
   const total = pending?.total ?? items.length
   const others = Math.max(0, (pending?.companyPendingCount || 0) - total)
@@ -51,12 +51,18 @@ export function AdminNeedsAttentionCard({ branchName = null, pending, onDecide }
 
       <LeaveDetailDialog
         open={!!rejecting}
-        onOpenChange={(open) => !open && setRejecting(null)}
+        onOpenChange={(open) => !open && !submitting && setRejecting(null)}
         row={rejecting}
         presetDecision="rejected"
+        lockDecision
+        submitting={submitting}
         onConfirm={async (decision) => {
-          await onDecide(rejecting.id, decision)
-          setRejecting(null)
+          setSubmitting(true)
+          try {
+            if (await onDecide(rejecting.id, decision)) setRejecting(null)
+          } finally {
+            setSubmitting(false)
+          }
         }}
       />
     </SurfaceCard>

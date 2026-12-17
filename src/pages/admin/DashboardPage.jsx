@@ -19,7 +19,7 @@ import { DATE_PRESETS, DEFAULT_PRESET, localIsoDate, presetRange } from '@/lib/a
 import { AdminOneBranchView } from '@/components/feature/admin/dashboard/one-branch/AdminOneBranchView'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { buildBranchColorMap, buildBranchRows, companyTotals } from '@/lib/admin/adminBranchRows'
-import { SearchableSelect } from '@/components/shared/SearchableSelect'
+import { DashboardBranchSelect } from '@/components/feature/admin/dashboard/DashboardBranchSelect'
 import { BRAND } from '@/lib/constants'
 import { NativeSelect } from '@/components/ui/select'
 import { useAuthSession } from '@/hooks/shared/useAuthSession'
@@ -80,6 +80,7 @@ export function DashboardPage() {
     } else {
       toastError(res.error || 'Could not save the decision')
     }
+    return res.success
   }
 
   const slowHint = useSlowLoadingHint(loading)
@@ -101,7 +102,7 @@ export function DashboardPage() {
               {manyBranches ? (
                 <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-72">
                   <span className="shrink-0 text-slate-500">Branch</span>
-                  <SearchableSelect
+                  <DashboardBranchSelect
                     label="Branch"
                     searchPlaceholder="Search branches…"
                     options={branchOptions}
