@@ -14,12 +14,12 @@ function Capsule({ children, className }) {
     <span
       className={cn(
         // Consistent height + vertical center — avoids clipped text in notification dropdown
-        'inline-flex min-h-[1.25rem] min-w-0 max-w-full items-center truncate rounded-full px-2 py-1 text-[10px] leading-none font-semibold ring-1',
+        'inline-flex min-h-[1.25rem] min-w-0 max-w-full items-center rounded-full px-2 py-1 text-[10px] leading-none font-semibold ring-1',
         className,
       )}
       title={typeof children === 'string' ? children : undefined}
     >
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   )
 }
@@ -55,8 +55,8 @@ export function BranchRoleCapsules({
 }) {
   const gap = size === 'xs' ? 'gap-1' : 'gap-1.5'
   return (
-    <div className={cn('flex min-w-0 flex-wrap items-center', gap, className)}>
-      <RoleCapsule role={role} label={roleLabel} />
+    <div className={cn('flex min-w-0 items-center', gap, className)}>
+      <RoleCapsule role={role} label={roleLabel} className="shrink-0" />
       <BranchCapsule branchName={branchName} />
     </div>
   )

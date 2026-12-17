@@ -43,7 +43,7 @@ export function UserMenu({ className, compact = false }) {
               imageUrl={imageUrl}
               className="size-10"
             />
-            <div className={cn('hidden min-w-0 text-left', compact ? 'max-w-52 lg:block' : 'sm:block')}>
+            <div className={cn('hidden min-w-0 text-left', compact ? 'max-w-64 lg:block' : 'sm:block')}>
               <p className="truncate text-sm leading-tight font-semibold text-slate-900 dark:text-slate-100">
                 {name}
               </p>
