@@ -8,6 +8,7 @@ export function mapPurchaseOrder(row = {}) {
         productId: line.productId ?? line.product_id ?? line.itemId,
         name: line.name || '',
         itemCode: line.itemCode || line.item_code || '',
+        productDisplayId: line.productDisplayId ?? null,
         scale: line.scale || 'unit',
         quantity: Number(line.quantity ?? 0),
         receivedQuantity: Number(line.receivedQuantity ?? line.received_quantity ?? 0),
@@ -33,6 +34,7 @@ export function mapPurchaseOrder(row = {}) {
               productId: line.productId ?? line.product_id,
               name: line.name || '',
               itemCode: line.itemCode || line.item_code || '',
+              productDisplayId: line.productDisplayId ?? null,
               scale: line.scale || 'unit',
               quantity: Number(line.quantity ?? 0),
               receivedQuantity: Number(line.receivedQuantity ?? line.received_quantity ?? 0),
@@ -60,6 +62,7 @@ export function mapPurchaseOrder(row = {}) {
 
   return {
     id: row.id,
+    displayId: row.display_id ?? row.displayId ?? null,
     orderNumber: row.orderNumber || row.order_number || row.reference || '',
     supplierId: row.supplierId ?? row.supplier_id ?? null,
     companyName: row.companyName || row.company_name || row.supplierName || '',
@@ -112,6 +115,7 @@ export function mapPurchaseHistory(data = {}) {
           productId: line.productId,
           name: line.name || '',
           itemCode: line.itemCode || '',
+          productDisplayId: line.productDisplayId ?? null,
           scale: line.scale || '',
           lastPurchasePrice: Number(line.lastPurchasePrice ?? 0),
           currentPurchasePrice: Number(line.currentPurchasePrice ?? 0),

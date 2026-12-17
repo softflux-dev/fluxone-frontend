@@ -30,7 +30,7 @@ export function moneyOrDash(formatMoney, value, currency) {
   return formatMoney(value, currency)
 }
 
-// POS stores cash-back as return_amount; refund flow overwrites it with final_amount.
+// Refund flow overwrites return_amount with final_amount; for sales, change comes from paid − total.
 export function splitReturnAndChange(sale) {
   const amount = moneyNum(sale?.returnAmount ?? sale?.return_amount)
   const refunded = String(sale?.status || '').toLowerCase() === 'refunded'
@@ -41,10 +41,15 @@ export function splitReturnAndChange(sale) {
       changeAmount: 0,
     }
   }
+  // Change = cash tendered − total. Older rows may only carry the stored change in return_amount.
+  const paidValue = sale?.paidAmount ?? sale?.paid_amount
+  const total = moneyNum(sale?.finalAmount ?? sale?.final_amount)
+  const changeAmount =
+    paidValue == null ? (amount > 0 ? amount : 0) : Math.max(0, moneyNum(paidValue) - total)
   return {
     refunded: false,
     returnAmount: 0,
-    changeAmount: amount > 0 ? amount : 0,
+    changeAmount,
   }
 }
 

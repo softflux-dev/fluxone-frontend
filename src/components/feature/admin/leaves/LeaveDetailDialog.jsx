@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { FormDialog, DialogCancelButton } from '@/components/shared/FormDialog'
 import { Button } from '@/components/ui/button'
@@ -5,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
-import { referenceFromUuid, displayStaffRef } from '@/lib/formatDisplayId'
+import { displayEntityRef, displayStaffRef } from '@/lib/formatDisplayId'
 import { formatDateLine } from '@/lib/formatDateTime'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import {
@@ -19,11 +20,7 @@ import { cn } from '@/lib/utils'
 const UNSET_DECISION = LEAVE_DECISION_UNSET
 
 function displayLeaveRef(row = {}) {
-  return row.id ? referenceFromUuid(row.id, 'LV') : '—'
-}
-
-function displayLeaveStaffRef(row = {}) {
-  return displayStaffRef({ id: row.requestedBy || row.staffId })
+  return displayEntityRef(row, 'LV')
 }
 
 function formatRange(start, end) {
@@ -99,13 +96,10 @@ export function LeaveDetailDialog({
 
   const hasDecision = isLeaveDecision(decisionStatus)
   const showReasonBox = isPending && hasDecision
-  const reasonRequired = decisionStatus === 'rejected'
+  // Rejection reason is optional (dev notes, all-branches Needs Attention).
 
-  // Confirm disabled until Admin picks Approved or Rejected (+ rejection reason if needed)
-  const confirmDisabled =
-    submitting ||
-    !hasDecision ||
-    (decisionStatus === 'rejected' && !decisionReason.trim())
+  // Confirm disabled until Admin picks Approved or Rejected
+  const confirmDisabled = submitting || !hasDecision
 
   const handleConfirm = () => {
     if (!isPending || !hasDecision) return
@@ -139,9 +133,7 @@ export function LeaveDetailDialog({
               title={
                 !hasDecision
                   ? 'Select Approved or Rejected before confirming'
-                  : reasonRequired && !decisionReason.trim()
-                    ? 'Enter a rejection reason before confirming'
-                    : undefined
+                  : undefined
               }
               className={
                 decisionStatus === 'rejected'
@@ -186,10 +178,7 @@ export function LeaveDetailDialog({
               </>
             ) : (
               <>
-                <DetailRow label="Employee">
-                  <strong>{row.managerName || 'Branch Manager'}</strong>
-                  <span className="text-slate-500"> ({displayLeaveStaffRef(row)})</span>
-                </DetailRow>
+                <DetailRow label="Employee"><EmployeeDisplay employee={row.employee} /></DetailRow>
                 <DetailRow label="Branch">
                   {row.branchName || '—'}
                   {row.branchLocation ? ` / ${row.branchLocation}` : ''}
@@ -223,28 +212,23 @@ export function LeaveDetailDialog({
             )}
           </div>
 
-          {/* Approved → optional note · Rejected → required rejection reason */}
+          {/* Approve or reject: optional note */}
           {showReasonBox ? (
             <div className="space-y-2">
               <Label htmlFor="leave-decision-reason">
-                {reasonRequired ? 'Rejection reason *' : 'Note (optional)'}
+                {decisionStatus === 'rejected' ? 'Rejection reason (optional)' : 'Note (optional)'}
               </Label>
               <Textarea
                 id="leave-decision-reason"
                 value={decisionReason}
                 onChange={(e) => setDecisionReason(e.target.value)}
                 placeholder={
-                  reasonRequired
-                    ? 'Explain why this leave is rejected'
+                  decisionStatus === 'rejected'
+                    ? 'Explain why this leave is rejected (optional)'
                     : 'Optional note for the branch manager'
                 }
                 className="min-h-24"
               />
-              {reasonRequired ? (
-                <p className="text-[11px] text-slate-500">
-                  A rejection reason is required before you can confirm.
-                </p>
-              ) : null}
             </div>
           ) : null}
         </div>

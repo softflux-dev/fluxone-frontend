@@ -89,6 +89,7 @@ const router = createBrowserRouter([
           { index: true, element: <AdminDashboardPage /> },
           { path: 'dashboard', element: <AdminDashboardPage /> },
           { path: 'reports', element: <AdminReportsPage /> },
+          { path: 'sales', element: <SalesPage showEmployeeColumns title="Sales Report" description="Sales and cashier details across company branches." /> },
           { path: 'branches', element: <AdminBranchesPage /> },
           { path: 'leaves', element: <AdminLeavesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
@@ -164,7 +165,7 @@ const router = createBrowserRouter([
               { path: 'attendance', element: <AttendancePage /> },
               { path: 'holidays', element: <HolidaysPage /> },
               { path: 'leaves', element: <LeavesPage /> },
-              { path: 'sales', element: <SalesPage /> },
+              { path: 'sales', element: <SalesPage showBranchSaleDetails /> },
               // TODO(phase2): customer + branch reports — see pages/phase2/
               // { path: 'customer', element: <CustomerPage /> },
               { path: 'inventory', element: <BranchInventoryPage /> },

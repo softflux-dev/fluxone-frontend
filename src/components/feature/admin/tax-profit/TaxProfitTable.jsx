@@ -209,7 +209,7 @@ export function TaxProfitTable({
                         {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
                       </p>
                       <p className="font-mono text-[11px] text-slate-400">
-                        {p.itemCode || p.id}
+                        {p.display_id || p.itemCode || p.id}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         <CategoryLines
@@ -367,7 +367,7 @@ export function TaxProfitTable({
 
                       {visibleColumns.id && (
                         <TableCell className="px-3 py-3 font-mono text-xs font-bold text-slate-700">
-                          {p.itemCode || p.id}
+                          {p.display_id || p.itemCode || p.id}
                         </TableCell>
                       )}
 

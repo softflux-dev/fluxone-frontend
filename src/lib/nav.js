@@ -1,7 +1,11 @@
+import {
+  BadgePercent, Bell, CalendarDays, FileText, FolderOpen, List, Settings,
+  ShoppingCart, Tags, Truck, UserRound,
+} from 'lucide-react'
 import { PATHS } from '@/router/paths'
 import { ROLES } from '@/lib/constants'
 
-// Primary top-nav modules (utilities live in role side drawer — same AppSideNav as Admin)
+// Primary links in the module header
 const INVENTORY_NAV = [
   { to: PATHS.inventory.dashboard, label: 'Dashboard', end: true },
   { to: PATHS.inventory.categories, label: 'Categories', end: false },
@@ -19,7 +23,6 @@ const BRANCH_NAV = [
   { to: PATHS.branch.inventory, label: 'Inventory Monitoring', end: false },
 ]
 
-// Primary top-nav modules only (utility pages live in Admin side nav)
 const ADMIN_NAV = [
   { to: PATHS.admin.dashboard, label: 'Dashboard', end: false },
   { to: PATHS.admin.reports, label: 'Reports', end: false },
@@ -28,31 +31,31 @@ const ADMIN_NAV = [
   { to: PATHS.admin.taxProfit, label: 'Tax & Profit', end: false },
 ]
 
-// Hamburger side drawers — fed into reusable AppSideNav via SIDE_NAV_BY_ROLE
+// Role-specific links in the shared sidebar
 const ADMIN_SIDE_NAV = [
-  { to: PATHS.admin.leaves, label: 'Leave Management', end: false },
-  { to: PATHS.admin.notifications, label: 'Notifications', end: false },
-  { to: PATHS.admin.company, label: 'Company & Policies', end: false },
-  { to: PATHS.admin.logs, label: 'Logs', end: false },
-  { to: PATHS.admin.profile, label: 'Profile', end: false },
-  { to: PATHS.admin.settings, label: 'Settings', end: false },
+  { to: PATHS.admin.leaves, label: 'Leave Management', icon: CalendarDays },
+  { to: PATHS.admin.notifications, label: 'Notifications', icon: Bell, showUnread: true },
+  { to: PATHS.admin.company, label: 'Company & Policies', icon: FileText },
+  { to: PATHS.admin.logs, label: 'Logs', icon: List },
+  { to: PATHS.admin.profile, label: 'Profile', icon: UserRound, account: true },
+  { to: PATHS.admin.settings, label: 'Settings', icon: Settings, account: true },
 ]
 
 const INVENTORY_SIDE_NAV = [
-  { to: PATHS.inventory.profile, label: 'Profile', end: false },
-  { to: PATHS.inventory.notifications, label: 'Notifications', end: false },
-  { to: PATHS.inventory.suppliers, label: 'Suppliers', end: false },
-  { to: PATHS.inventory.orders, label: 'Orders', end: false },
-  { to: PATHS.inventory.pricingApprovals, label: 'Price Conflicts', end: false },
+  { to: PATHS.inventory.notifications, label: 'Notifications', icon: Bell, showUnread: true },
+  { to: PATHS.inventory.suppliers, label: 'Suppliers', icon: Truck },
+  { to: PATHS.inventory.orders, label: 'Orders', icon: ShoppingCart },
+  { to: PATHS.inventory.pricingApprovals, label: 'Price Conflicts', icon: Tags },
+  { to: PATHS.inventory.profile, label: 'Profile', icon: UserRound, account: true },
 ]
 
 const BRANCH_SIDE_NAV = [
-  { to: PATHS.branch.profile, label: 'Profile', end: false },
-  { to: PATHS.branch.notifications, label: 'Notifications', end: false },
-  { to: PATHS.branch.suppliers, label: 'Supplier Management', end: false },
-  { to: PATHS.branch.discounts, label: 'Discounts', end: false },
-  { to: PATHS.branch.resources, label: 'Resources', end: false },
-  { to: PATHS.branch.logs, label: 'Logs', end: false },
+  { to: PATHS.branch.notifications, label: 'Notifications', icon: Bell, showUnread: true },
+  { to: PATHS.branch.suppliers, label: 'Supplier Management', icon: Truck },
+  { to: PATHS.branch.discounts, label: 'Discounts', icon: BadgePercent },
+  { to: PATHS.branch.resources, label: 'Resources', icon: FolderOpen },
+  { to: PATHS.branch.logs, label: 'Logs', icon: List },
+  { to: PATHS.branch.profile, label: 'Profile', icon: UserRound, account: true },
 ]
 
 export const NAV_BY_ROLE = {

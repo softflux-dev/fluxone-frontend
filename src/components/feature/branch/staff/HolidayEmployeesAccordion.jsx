@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Users } from 'lucide-react'
-import { displayStaffRef } from '@/lib/formatDisplayId'
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 8
@@ -73,20 +73,7 @@ export function HolidayEmployeesAccordion({
                   key={emp.id}
                   className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-white px-3 py-2 text-xs"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-slate-800">
-                      {emp.fullName || emp.name}
-                    </p>
-                    <p className="text-[10px] text-slate-400">
-                      {emp.designation || 'Staff'}
-                    </p>
-                  </div>
-                  <p
-                    className="shrink-0 font-mono text-[10px] font-semibold text-slate-500"
-                    title="Staff ID"
-                  >
-                    {displayStaffRef(emp)}
-                  </p>
+                  <EmployeeDisplay employee={emp.employee || { ...emp, fullName: emp.fullName || emp.name }} />
                 </div>
               ))}
               {hasMore ? (

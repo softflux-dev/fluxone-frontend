@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
 import { invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 import JsBarcode from 'jsbarcode'
@@ -88,7 +89,7 @@ export function downloadPurchaseOrderPdf(order) {
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(16)
-  doc.text(`Purchase Order ${order.orderNumber || ''}`, margin, y)
+  doc.text(`Purchase Order ${getDisplayId(order) || order.orderNumber || ''}`, margin, y)
   y += 10
 
   doc.setFont('helvetica', 'normal')
@@ -141,7 +142,8 @@ export function downloadPurchaseOrderPdf(order) {
       doc.addPage()
       y = 18
     }
-    const title = `${line._company ? `[${line._company}] ` : ''}${line.name || 'Item'}${line.itemCode ? ` (${line.itemCode})` : ''}`
+    const itemReference = line.productDisplayId || line.itemCode
+    const title = `${line._company ? `[${line._company}] ` : ''}${line.name || 'Item'}${itemReference ? ` (${itemReference})` : ''}`
     const titleLines = doc.splitTextToSize(title, 98)
     doc.text(titleLines, cols[0].x, y)
     doc.text(String(line.quantity ?? '—'), cols[1].x, y)
@@ -655,6 +657,8 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
 
   // ---- Meta ----
   const parts = formatDateTimeParts(sale.soldAt)
+  const saleDisplayId = getDisplayId(sale)
+  if (saleDisplayId) row('Sale ID', saleDisplayId)
   row('# Transaction', sale.saleNumber || '—')
   row('Date', formatDateTimeInline(sale.soldAt) || parts.date)
   row('Time', parts.time)

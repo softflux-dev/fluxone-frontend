@@ -30,7 +30,7 @@ function buildRows(items = []) {
       p.profitPercent ??
       (baseCost > 0 ? Math.round((profitAmount / baseCost) * 10000) / 100 : 0)
     return {
-      sku: p.itemCode || p.id || '',
+      sku: p.display_id || p.itemCode || p.id || '',
       product: productLabel(p),
       barcode: p.barcode || '',
       category: categoryLabel(p),

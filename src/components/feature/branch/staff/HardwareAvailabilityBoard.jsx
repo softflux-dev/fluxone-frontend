@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
 import { formatSlotKey, formatSlotLabel } from '@/lib/validation/hardwareSlots'
 import { formatClockTime } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { HARDWARE_MODES, hardwareModeForRole } from '@/lib/validation/hardwarePolicy'
 
 function availabilityLabel(device) {
@@ -189,8 +190,7 @@ export function HardwareAvailabilityBoard({
   scheduleReady = false,
   search = '',
   hardwareType = '',
-  selectedDeviceId = '',
-  selectedSlotKey = '',
+  hardwareAssignments = [],
   workingDays = null,
   scheduleStart = '',
   scheduleEnd = '',
@@ -198,7 +198,7 @@ export function HardwareAvailabilityBoard({
   onTypeChange,
   onSelectDevice,
   onSelectSlot,
-  onClearSelection,
+  onRemoveAssignment,
   onUnavailable,
 }) {
   const [openId, setOpenId] = useState(null)
@@ -271,7 +271,8 @@ export function HardwareAvailabilityBoard({
             device.available ||
             device.availability === 'partial' ||
             (Array.isArray(device.freeSlots) && device.freeSlots.length > 0)
-          const isSelected = selectedDeviceId === device.id
+          const assignment = hardwareAssignments.find((item) => item.hardwareDeviceId === device.id)
+          const isSelected = Boolean(assignment)
           const open = openId === device.id
           const allocations = groupAllocations(device)
           const hasFree = Array.isArray(device.freeSlots) && device.freeSlots.length > 0
@@ -305,8 +306,8 @@ export function HardwareAvailabilityBoard({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium text-slate-900">
                       {device.name}
-                      {device.code ? (
-                        <span className="font-normal text-slate-500"> · {device.code}</span>
+                      {getDisplayId(device) ? (
+                        <span className="font-normal text-slate-500"> · {getDisplayId(device)}</span>
                       ) : null}
                     </p>
                     <span
@@ -323,17 +324,17 @@ export function HardwareAvailabilityBoard({
                   variant={isSelected ? 'brand' : 'outline'}
                   aria-pressed={isSelected}
                   title={isSelected ? 'Click again to deselect' : undefined}
-                  aria-disabled={!selectable}
+                  aria-disabled={!selectable && !isSelected}
                   className={!selectable ? 'opacity-60' : undefined}
                   onClick={() => {
-                    if (!selectable) {
-                      onUnavailable?.(device)
-                      return
-                    }
                     // Click the selected device again -> deselect it
                     if (isSelected) {
-                      onClearSelection?.()
+                      onRemoveAssignment?.(device.id)
                       setOpenId(null)
+                      return
+                    }
+                    if (!selectable) {
+                      onUnavailable?.(device)
                       return
                     }
                     setOpenId(device.id)
@@ -434,7 +435,7 @@ export function HardwareAvailabilityBoard({
                   <div className="flex flex-wrap gap-2">
                     {(device.freeSlots || []).map((slot) => {
                       const key = formatSlotKey(slot.start, slot.end)
-                      const active = selectedSlotKey === key
+                      const active = assignment.slotKey === key
                       return (
                         <Button
                           key={key}
@@ -455,11 +456,6 @@ export function HardwareAvailabilityBoard({
         })}
       </ul>
 
-      {selectedDeviceId ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onClearSelection?.()}>
-          Clear hardware selection
-        </Button>
-      ) : null}
     </div>
   )
 }

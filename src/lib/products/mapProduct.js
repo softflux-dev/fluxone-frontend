@@ -75,6 +75,7 @@ export function mapProduct(row = {}) {
   return {
     id: row.id,
     name: row.name || '',
+    displayId: row.display_id ?? row.displayId ?? null,
     itemCode: row.itemCode || row.item_code || '',
     barcode: row.barcode || '',
     type: row.type || PRODUCT_TYPES.SINGLE,

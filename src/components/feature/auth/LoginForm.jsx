@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { useAuthSession } from '@/hooks/shared/useAuthSession'
 import { BRAND, DEMO_ACCOUNTS, ROLES } from '@/lib/constants'
 import { hydrateSession, clearAuthError } from '@/rtk/features/auth/authSlice'
 import { tokenStorage } from '@/api/tokenStorage'
+import { TENANT_BLOCKED, TENANT_BLOCKED_MESSAGE } from '@/api/tenantBlocked'
 import { useAppDispatch } from '@/rtk/hooks'
 import { homePathForRole } from '@/router/paths'
 import { clearAdminSession } from '@/config/adminAuth.config'
@@ -39,6 +40,7 @@ function formatLockClock(totalSec) {
 
 export function LoginForm() {
   const navigate = useNavigate()
+  const { state: navigationState } = useLocation()
   const dispatch = useAppDispatch()
   const { login, status, error } = useAuthSession()
   const [id, setId] = useState('')
@@ -50,7 +52,8 @@ export function LoginForm() {
   const [lockRemaining, setLockRemaining] = useState(0)
   const loading = status === 'loading'
   const locked = lockRemaining > 0
-  const displayError = localError || error
+  const blockNotice = navigationState?.signOutReason === TENANT_BLOCKED ? TENANT_BLOCKED_MESSAGE : ''
+  const displayError = localError || error || blockNotice
 
   // Tick down the lockout timer once per second
   useEffect(() => {
@@ -121,6 +124,10 @@ export function LoginForm() {
       navigate(homePathForRole(data?.user?.role), { replace: true })
       return
     } catch (err) {
+      if (err?.code === TENANT_BLOCKED) {
+        setLocalError(TENANT_BLOCKED_MESSAGE)
+        return
+      }
       // Lockout / rate-limit — block form even if password was correct
       const retrySec = resolveRetrySec(err)
       const statusCode = Number(err?.status || err?.payload?.status || 0)

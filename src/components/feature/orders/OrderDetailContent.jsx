@@ -14,7 +14,7 @@ import { WholeNumberInput } from '@/components/shared/WholeNumberInput'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { OrderTimeline } from '@/components/feature/orders/OrderTimeline'
 import { OrderInvoicesSection } from '@/components/feature/orders/OrderInvoicesSection'
-import { displayItemCode } from '@/lib/formatDisplayId'
+import { displayItemCode, displayOrderRef } from '@/lib/formatDisplayId'
 import { money } from '@/lib/products/mapProduct'
 import { OrderStatusBadge } from '@/components/feature/orders/OrderStatusBadge'
 
@@ -471,7 +471,7 @@ function handleRecordStockIn() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
-              Order {order.orderNumber}
+              Order {displayOrderRef(order)}
             </h2>
             {showStatusInHeader ? <OrderStatusBadge status={order.status} /> : null}
           </div>

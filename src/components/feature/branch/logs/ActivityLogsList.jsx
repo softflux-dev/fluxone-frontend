@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { ScrollText } from 'lucide-react'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -109,6 +110,7 @@ export function ActivityLogsList({
       <ResponsiveDataShell
         mobile={items.map((log) => (
           <DataCard key={log.id}>
+            {log.employee && <EmployeeDisplay employee={log.employee} className="mb-2" />}
             <LogMessage log={log} />
             <div className="mt-2">
               <MetaBadges log={log} />
@@ -134,6 +136,7 @@ export function ActivityLogsList({
                 <TableRow key={log.id}>
                   <TableCell>
                     <div className="space-y-1">
+                      {log.employee && <EmployeeDisplay employee={log.employee} />}
                       <LogMessage log={log} includeTime={false} />
                       <p className="text-xs text-slate-400">{activityActionLabel(log.action)}</p>
                     </div>

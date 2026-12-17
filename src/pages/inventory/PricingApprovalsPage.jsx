@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Check, ListChecks, TagIcon, X } from 'lucide-react'
 import {
@@ -408,7 +409,7 @@ export function PricingApprovalsPage() {
           title="Filter pricing approvals"
           description="Narrow price changes by date, category, product, variant, or approval status."
           idPrefix="pricing-approval"
-          searchPlaceholder="Search name, code, barcode, user…"
+          searchPlaceholder="Search product, barcode, employee name or ID…"
           onSearchChange={onSearchChange}
           onChange={updateFilters}
           onReset={handleResetFilters}
@@ -489,10 +490,7 @@ export function PricingApprovalsPage() {
 
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                             <div>
-                              <span className="font-medium text-slate-800">
-                                {row.changedBy || 'POS user'}
-                              </span>{' '}
-                              <span className="text-slate-400">· {changedByRoleLabel(row)}</span>
+                              {row.employee ? <EmployeeDisplay employee={row.employee} /> : <span>{row.changedBy || 'POS user'} ({changedByRoleLabel(row)})</span>}
                             </div>
                             <span className="text-slate-500">{formatDateTime(row.changedAt)}</span>
                           </div>
@@ -610,10 +608,7 @@ export function PricingApprovalsPage() {
                               />
                             </TableCell>
                             <TableCell>
-                              <p className="font-medium text-slate-800">
-                                {row.changedBy || 'POS user'}
-                              </p>
-                              <p className="text-xs text-slate-500">{changedByRoleLabel(row)}</p>
+                              {row.employee ? <EmployeeDisplay employee={row.employee} /> : <span>{row.changedBy || 'POS user'} ({changedByRoleLabel(row)})</span>}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-slate-600">
                               {formatDateTime(row.changedAt)}

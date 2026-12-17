@@ -26,7 +26,7 @@ import { PoliciesTable } from '@/components/feature/admin/company/PoliciesTable'
 import { useAdminCompany } from '@/hooks/admin/useAdminCompany'
 import { useAdminPolicies } from '@/hooks/admin/useAdminPolicies'
 import { BRAND } from '@/lib/constants'
-import { referenceFromUuid } from '@/lib/formatDisplayId'
+import { displayEntityRef } from '@/lib/formatDisplayId'
 import { toastSuccess, toastError } from '@/lib/toast'
 import {
   validateEmail,
@@ -391,7 +391,7 @@ export function CompanyPage() {
         const matchesCategory =
           selectedCategory === 'all' || policyType === selectedCategory
         const q = policySearch.toLowerCase().trim()
-        const displayId = referenceFromUuid(p.id, 'POL').toLowerCase()
+        const displayId = displayEntityRef(p, 'POL').toLowerCase()
         const matchesSearch =
           !q ||
           p.name?.toLowerCase().includes(q) ||
@@ -750,7 +750,7 @@ export function CompanyPage() {
           deleteTargetPolicy ? (
             <>
               Are you sure you want to delete &quot;{deleteTargetPolicy.name}&quot; (
-              {referenceFromUuid(deleteTargetPolicy.id, 'POL')})?
+              {displayEntityRef(deleteTargetPolicy, 'POL')})?
             </>
           ) : null
         }
@@ -767,7 +767,7 @@ export function CompanyPage() {
             <DialogTitle>{viewPolicy?.name || 'Policy details'}</DialogTitle>
             <DialogDescription>
               {viewPolicy
-                ? `${referenceFromUuid(viewPolicy.id, 'POL')} · ${normalizePolicyType(viewPolicy.category)}`
+                ? `${displayEntityRef(viewPolicy, 'POL')} · ${normalizePolicyType(viewPolicy.category)}`
                 : null}
             </DialogDescription>
           </DialogHeader>

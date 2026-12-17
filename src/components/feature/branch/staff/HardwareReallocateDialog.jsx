@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { formatSlotKey, formatSlotLabel } from '@/lib/validation/hardwareSlots'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
@@ -51,14 +52,24 @@ export function ResourceAssignedDialog({ open, device, onOpenChange, onReallocat
 }
 
 // Pick a free replacement for the current holder, then release their device.
-export function HardwareReallocateDialog({ open, holder, onOpenChange, onReallocated }) {
+export function HardwareReallocateDialog({
+  open,
+  holder,
+  sourceHardwareDeviceId,
+  excludedHardwareIds = [],
+  onOpenChange,
+  onReallocated,
+}) {
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [selectedId, setSelectedId] = useState('')
   const [slotKey, setSlotKey] = useState('')
 
-  const selected = devices.find((device) => device.id === selectedId) || null
+  const replacements = devices.filter((device) =>
+    device.id !== sourceHardwareDeviceId && !excludedHardwareIds.includes(device.id)
+  )
+  const selected = replacements.find((device) => device.id === selectedId) || null
 
   useEffect(() => {
     if (!open || !holder?.staffId) return undefined
@@ -68,13 +79,16 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
     setLoading(true)
     ;(async () => {
       const days = Array.isArray(holder.workingDays) ? holder.workingDays.join(',') : ''
-      const res = await apiClient.get(endpoints.branch.resources.hardware.list, {
-        scheduleStart: holder.startTime,
-        scheduleEnd: holder.endTime,
-        workingDays: days || undefined,
-        excludeStaffId: holder.staffId,
-        forRole: holder.staffRole || undefined,
-      })
+      const [res, staffResult] = await Promise.all([
+        apiClient.get(endpoints.branch.resources.hardware.list, {
+          scheduleStart: holder.startTime,
+          scheduleEnd: holder.endTime,
+          workingDays: days || undefined,
+          excludeStaffId: holder.staffId,
+          forRole: holder.staffRole || undefined,
+        }),
+        apiClient.get(endpoints.branch.staff.detail(holder.staffId)),
+      ])
       if (cancelled) return
       setLoading(false)
       const list = res.success
@@ -82,7 +96,10 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
           ? res.data
           : res.data?.items || []
         : []
-      setDevices(list.filter((device) => device.available || device.freeSlots?.length))
+      const assigned = new Set(staffResult.data?.hardwareAssignments?.map((item) => item.hardwareDeviceId))
+      setDevices(list.filter((device) =>
+        !assigned.has(device.id) && (device.available || device.freeSlots?.length)
+      ))
       if (!res.success) toastError(res.error || 'Could not load replacement hardware')
     })()
     return () => {
@@ -91,7 +108,7 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
   }, [open, holder])
 
   async function handleConfirm() {
-    if (!holder?.staffId || !selectedId) return
+    if (!holder?.staffId || !selected) return
     const slot = (selected?.freeSlots || []).find(
       (item) => formatSlotKey(item.start, item.end) === slotKey,
     )
@@ -104,6 +121,7 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
     setSaving(true)
     const res = await apiClient.post(endpoints.branch.staff.reallocate(holder.staffId), {
       hardwareDeviceId: selectedId,
+      sourceHardwareDeviceId,
       hardwareAllocationStart: slot?.start,
       hardwareAllocationEnd: slot?.end,
     })
@@ -129,19 +147,19 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
         </DialogHeader>
 
         {loading ? <TableRowsSkeleton rows={3} /> : null}
-        {!loading && devices.length === 0 ? (
+        {!loading && replacements.length === 0 ? (
           <p className="text-sm text-amber-700">No other hardware is free for this employee’s day and time.</p>
         ) : null}
 
         <ul className="max-h-64 space-y-2 overflow-y-auto">
-          {devices.map((device) => {
+          {replacements.map((device) => {
             const active = selectedId === device.id
             return (
               <li key={device.id} className="rounded-lg border border-slate-200 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-slate-900">
                     {device.name}
-                    {device.code ? <span className="font-normal text-slate-500"> · {device.code}</span> : null}
+                    {getDisplayId(device) ? <span className="font-normal text-slate-500"> · {getDisplayId(device)}</span> : null}
                   </p>
                   <Button
                     type="button"
@@ -185,7 +203,7 @@ export function HardwareReallocateDialog({ open, holder, onOpenChange, onRealloc
             type="button"
             variant="brand"
             loading={saving}
-            disabled={!selectedId}
+            disabled={!selected}
             onClick={() => void handleConfirm()}
           >
             Confirm reallocation

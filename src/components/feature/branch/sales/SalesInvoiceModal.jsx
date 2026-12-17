@@ -1,3 +1,4 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useRef } from 'react'
 import JsBarcode from 'jsbarcode'
 import { X, Check } from 'lucide-react'
@@ -6,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { formatMoneyExact } from '@/lib/currency'
 import { formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { invoiceAmounts, invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 
 const num = (v) => {
@@ -40,7 +42,7 @@ function Row({ label, value }) {
 
 // Invoice preview dialog: same design as the receipt image.
 // Scrollable body with a hidden scrollbar; only a Print (PDF) button in the footer.
-export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onClose, onPrint }) {
+export function SalesInvoiceModal({ open, sale, showEmployee = false, company = {}, policies = [], onClose, onPrint }) {
   const { currency: tenantCurrency } = useCurrency()
   const barcodeRef = useRef(null)
 
@@ -138,10 +140,16 @@ export function SalesInvoiceModal({ open, sale, company = {}, policies = [], onC
 
               {/* Meta */}
               <div className="mt-5 space-y-2">
+                {getDisplayId(sale) ? <Row label="Sale ID" value={getDisplayId(sale)} /> : null}
                 <Row label="# Transaction" value={sale.saleNumber || '—'} />
                 <Row label="Date" value={formatDateTimeInline(sale.soldAt) || parts.date} />
                 <Row label="Time" value={parts.time} />
-                <Row label="Cashier" value={sale.cashierName || '—'} />
+                {showEmployee ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs">Cashier</span>
+                    <EmployeeDisplay employee={sale.employee} />
+                  </div>
+                ) : <Row label="Cashier" value={sale.cashierName || '—'} />}
               </div>
 
               <Dashed />

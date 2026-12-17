@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
 import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
@@ -11,12 +13,14 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  TableActionsHead,
+  TableActionsCell,
   TableGroupHead,
   TableSubHead,
   TablePagination,
 } from '@/components/ui/table'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
-import { displaySaleRef } from '@/lib/formatDisplayId'
+import { displayHardwareRef, displaySaleRef } from '@/lib/formatDisplayId'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { cn } from '@/lib/utils'
 import {
@@ -122,7 +126,73 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleMobileCard({ sale, index, money, onView }) {
+function SaleRowActions({ sale, onView, onExport }) {
+  const [exporting, setExporting] = useState(false)
+
+  async function handleExport() {
+    setExporting(true)
+    try {
+      await onExport(sale)
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <div className="inline-flex items-center gap-1">
+      <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
+      {onExport && (
+        <ActionIconButton action="export" onClick={handleExport} disabled={exporting} aria-busy={exporting} />
+      )}
+    </div>
+  )
+}
+
+function HardwareThumbnail({ src, name }) {
+  const [failed, setFailed] = useState(false)
+
+  if (!src || failed) {
+    return (
+      <span className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-[10px] text-muted-foreground">
+        <span className="sr-only">Hardware image: </span>N/A
+      </span>
+    )
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name || 'Sale hardware'}
+      onError={() => setFailed(true)}
+      loading="lazy"
+      className="size-8 shrink-0 rounded border border-border bg-muted object-cover"
+    />
+  )
+}
+
+function SaleDateTime({ sale, showHardware }) {
+  if (!showHardware) {
+    return <DateTimeLines value={sale.soldAt} className="whitespace-nowrap text-xs" />
+  }
+
+  const hardware = sale.hardware
+  const sourceLabel = hardware?.source === 'assignment' ? 'Staff Management hardware assignment' : undefined
+
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <HardwareThumbnail key={hardware?.imageUrl} src={hardware?.imageUrl} name={hardware?.name} />
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-mono text-xs font-semibold text-foreground" title={sourceLabel}>
+          <span className="sr-only">Hardware ID </span>
+          {hardware?.hardwareDisplayId ? displayHardwareRef(hardware) : 'N/A'}
+        </p>
+        <DateTimeLines value={sale.soldAt} className="whitespace-nowrap text-xs text-muted-foreground" />
+      </div>
+    </div>
+  )
+}
+
+function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColumns, showBranchSaleDetails }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -139,7 +209,7 @@ function SaleMobileCard({ sale, index, money, onView }) {
           <p className="text-xs text-slate-400">#{index}</p>
           <SaleIdBadge sale={sale} />
           <div className="pt-0.5 text-xs text-slate-600">
-            <DateTimeLines value={sale.soldAt} className="text-xs" />
+            <SaleDateTime sale={sale} showHardware={showBranchSaleDetails} />
           </div>
         </div>
         <div className="flex flex-col items-end">
@@ -150,6 +220,9 @@ function SaleMobileCard({ sale, index, money, onView }) {
 
       <div className="mt-3">
         <SaleItemsCell sale={sale} />
+        {(showEmployeeColumns || showBranchSaleDetails) && (
+          <EmployeeDisplay employee={sale.employee} className="mt-2" />
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
@@ -184,7 +257,7 @@ function SaleMobileCard({ sale, index, money, onView }) {
       </div>
 
       <div className="mt-3 flex justify-end">
-        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
+        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
       </div>
     </DataCard>
   )
@@ -201,6 +274,11 @@ export function SalesTable({
   onPageChange,
   onPageSizeChange,
   onView,
+  onExport,
+  sort,
+  onSort,
+  showEmployeeColumns = false,
+  showBranchSaleDetails = false,
   filterFrom = '',
   filterTo = '',
   className,
@@ -241,23 +319,39 @@ export function SalesTable({
         <ResponsiveDataShell
           mobile={list.map((sale, i) => (
             <SaleMobileCard
+              showEmployeeColumns={showEmployeeColumns}
+              showBranchSaleDetails={showBranchSaleDetails}
               key={sale.id}
               sale={sale}
               index={rowOffset + i + 1}
               money={money}
               onView={onView}
+              onExport={onExport}
             />
           ))}
           desktop={
-            <Table className="table-fixed min-w-[80rem]">
+            <Table
+              scroll={false}
+              className={cn(
+                'table-fixed min-w-[80rem]',
+                showBranchSaleDetails && 'min-w-[92rem]',
+                showEmployeeColumns && 'min-w-[114rem]',
+              )}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead rowSpan={2} className="w-[9rem] align-middle">Sale ID</TableHead>
-                  <TableHead rowSpan={2} className="w-[10rem] align-middle">Date &amp; Time</TableHead>
+                  {showBranchSaleDetails && <TableHead rowSpan={2} className="w-52 align-middle">Employee</TableHead>}
+                  <TableHead rowSpan={2} className={cn('align-middle', showBranchSaleDetails ? 'w-56' : 'w-40')}>
+                    Date &amp; Time
+                  </TableHead>
                   <TableHead rowSpan={2} className="w-[13rem] align-middle">Sale Items</TableHead>
+                  {showEmployeeColumns && (
+                    <EmployeeTableHeaders className="w-52 align-middle" sort={sort} onSort={onSort} rowSpan={2} />
+                  )}
                   <TableGroupHead colSpan={6}>Amount</TableGroupHead>
                   <TableHead rowSpan={2} className="w-[12rem] align-middle">Status</TableHead>
-                  <TableHead rowSpan={2} className="w-[4rem] align-middle">Actions</TableHead>
+                  <TableActionsHead sticky width={96} rowSpan={2} className="align-middle" />
                 </TableRow>
                 <TableRow>
                   <TableSubHead className="w-[6.5rem]">Tax</TableSubHead>
@@ -283,15 +377,18 @@ export function SalesTable({
                       <TableCell className="overflow-hidden">
                         <SaleIdBadge sale={sale} />
                       </TableCell>
+                      {showBranchSaleDetails && (
+                        <TableCell className="overflow-hidden">
+                          <EmployeeDisplay employee={sale.employee} />
+                        </TableCell>
+                      )}
                       <TableCell className="overflow-hidden whitespace-nowrap text-xs text-slate-600">
-                        <DateTimeLines
-                          value={sale.soldAt}
-                          className="whitespace-nowrap text-xs"
-                        />
+                        <SaleDateTime sale={sale} showHardware={showBranchSaleDetails} />
                       </TableCell>
                       <TableCell className="overflow-hidden">
                         <SaleItemsCell sale={sale} />
                       </TableCell>
+                      {showEmployeeColumns && <EmployeeTableCells employee={sale.employee} />}
                       <TableCell
                         className="max-w-[6.5rem] truncate whitespace-nowrap text-slate-600"
                         title={taxLabel}
@@ -328,9 +425,9 @@ export function SalesTable({
                           <PriceDisputeTag sale={sale} />
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
-                      </TableCell>
+                      <TableActionsCell sticky width={96}>
+                        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
+                      </TableActionsCell>
                     </TableRow>
                   )
                 })}

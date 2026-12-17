@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { UserAvatar } from '@/components/shared/UserAvatar'
-import { displayStaffRef } from '@/lib/formatDisplayId'
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 
 export function PerformanceDetailHeader({
   employee,
@@ -11,8 +9,6 @@ export function PerformanceDetailHeader({
   onScore,
   canScore = true,
 }) {
-  const isInactive = String(employee?.status || '').toLowerCase() === 'inactive'
-
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -37,7 +33,7 @@ export function PerformanceDetailHeader({
               ) : null}
             </div>
             <p className="mt-0.5 font-mono text-xs font-bold text-purple-800">
-              {displayStaffRef({ staffId: employee?.staffId, id: employee?.staffId })}
+              {displayStaffRef(employee || {})}
             </p>
             <p className="mt-0.5 text-sm text-slate-500">
               {[employee?.designation, employee?.branchName].filter(Boolean).join(' · ') || '—'}

@@ -33,7 +33,7 @@ export function AuthProvider({ children }) {
         dispatch(hydrateSession({ token, sessionId, expiresAt, user }))
         return
       }
-      if (!token && !user) dispatch(sessionExpired())
+      if (!token && !user) dispatch(sessionExpired(tokenStorage.getSignOutReason()))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

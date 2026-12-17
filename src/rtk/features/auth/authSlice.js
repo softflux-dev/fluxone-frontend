@@ -19,6 +19,7 @@ function clearSessionState(state) {
   state.isAuthenticated = false
   state.status = 'idle'
   state.error = null
+  state.signOutReason = null
 }
 
 export const loginUser = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
@@ -29,6 +30,7 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
       message: result?.error || 'Login failed',
       retryAfterSec: Number(result?.retryAfterSec) || 0,
       status: result?.status || 0,
+      code: result?.code,
     })
   }
   return result.data
@@ -117,6 +119,7 @@ const authSlice = createSlice({
     isAuthenticated: Boolean(storedToken && storedUser),
     status: 'idle',
     error: null,
+    signOutReason: null,
   },
   reducers: {
     hydrateSession(state, action) {
@@ -127,10 +130,13 @@ const authSlice = createSlice({
       if (expiresAt !== undefined) state.expiresAt = expiresAt
       state.role = (user || state.user)?.role || null
       state.isAuthenticated = Boolean((token ?? state.token) && (user ?? state.user))
+      if (state.isAuthenticated) state.signOutReason = null
     },
-    sessionExpired(state) {
+    sessionExpired(state, action) {
+      const reason = action.payload || state.signOutReason
       invalidateProductCatalog()
       clearSessionState(state)
+      state.signOutReason = reason
     },
     clearAuthError(state) {
       state.error = null
@@ -159,6 +165,7 @@ const authSlice = createSlice({
         state.expiresAt = action.payload.expiresAt || null
         state.role = action.payload.user?.role || null
         state.isAuthenticated = true
+        state.signOutReason = null
         tokenStorage.setSession({
           token,
           sessionId: action.payload.sessionId,

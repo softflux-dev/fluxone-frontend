@@ -8,6 +8,8 @@ export function useAdminDashboard({ from, to, branchId = 'all' } = {}) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // Time the data last arrived in the browser (the API sends no timestamp).
+  const [updatedAt, setUpdatedAt] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -25,6 +27,7 @@ export function useAdminDashboard({ from, to, branchId = 'all' } = {}) {
       return
     }
     setData(result.data)
+    setUpdatedAt(new Date())
     setLoading(false)
   }, [from, to, branchId])
 
@@ -37,6 +40,7 @@ export function useAdminDashboard({ from, to, branchId = 'all' } = {}) {
     loading,
     error,
     reload: load,
+    updatedAt,
     branches: data?.branches || [{ id: 'all', name: 'All Branches (Consolidated)' }],
     kpis: data?.kpis || null,
     branchProfitOverview: data?.branchProfitOverview || null,
