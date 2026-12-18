@@ -3,10 +3,9 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
 import { emptyBranchDashboard, mergeBranchDashboard } from '@/lib/branch/mapBranchDashboard'
+import { shopTodayIso } from '@/lib/shopDate'
 
-function todayIso() {
-  return new Date().toISOString().slice(0, 10)
-}
+const todayIso = shopTodayIso
 
 // Clamp so neither end is after today, and From ≤ To (expand To if From moves past it)
 function normalizeRange(from, to) {
@@ -29,6 +28,7 @@ const initialState = {
   loading: false,
   source: 'live',
   error: null,
+  updatedAt: null,
 }
 
 export const fetchBranchDashboard = createAsyncThunk(
@@ -104,23 +104,18 @@ const branchDashboardSlice = createSlice({
         state.loading = true
         state.error = null
       })
+      // Range is owned by setBranchDashboardRange. Responses must not write it back,
+      // or a clamped server-side date re-triggers the fetch effect.
       .addCase(fetchBranchDashboard.fulfilled, (state, action) => {
         state.loading = false
-        state.from = action.payload.from
-        state.to = action.payload.to
-        state.date = action.payload.date
         state.data = action.payload.data
         state.source = action.payload.source
         state.error = action.payload.error
+        state.updatedAt = new Date().toISOString()
       })
       .addCase(fetchBranchDashboard.rejected, (state, action) => {
         state.loading = false
-        const from = action.payload?.from || state.from
-        const to = action.payload?.to || state.to
-        state.from = from
-        state.to = to
-        state.date = to
-        state.data = emptyBranchDashboard(to)
+        state.data = emptyBranchDashboard(state.to)
         state.source = 'live'
         state.error = action.payload?.message || action.error.message
       })

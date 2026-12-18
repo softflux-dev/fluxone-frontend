@@ -64,9 +64,7 @@ export const endpoints = {
     readAll: '/notifications/read-all',
   },
   dashboard: {
-    overview: '/inventory/dashboard/overview',
-    alerts: '/inventory/dashboard/alerts',
-    stockGraph: '/inventory/dashboard/stock-graph',
+    root: '/inventory/dashboard',
   },
   branch: {
     dashboard: '/branch/dashboard',
@@ -86,6 +84,7 @@ export const endpoints = {
     },
     sales: {
       list: '/branch/sales',
+      detail: (id) => `/branch/sales/${id}`,
       exportDetails: (id) => `/branch/sales/${id}/export`,
       refund: (id) => `/branch/sales/${id}/refund`,
     },

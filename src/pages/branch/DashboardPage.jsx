@@ -1,6 +1,7 @@
-import { FileDown, Calendar } from 'lucide-react'
+import { FileDown, Calendar, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BranchKpiCards } from '@/components/feature/branch/dashboard/BranchKpiCards'
+import { BranchStockHealthCards } from '@/components/feature/branch/dashboard/BranchStockHealthCards'
 import { BranchWelcomeBanner } from '@/components/feature/branch/dashboard/BranchWelcomeBanner'
 import { DailySalesSummary } from '@/components/feature/branch/dashboard/DailySalesSummary'
 import { CounterSalesCard } from '@/components/feature/branch/dashboard/CounterSalesCard'
@@ -17,19 +18,20 @@ import { useAuthSession } from '@/hooks/shared/useAuthSession'
 import { BRAND } from '@/lib/constants'
 import { formatPct } from '@/lib/branch/mapBranchDashboard'
 import { downloadBranchDashboardPdf } from '@/lib/export/pdfDownload'
+import { shopTodayIso } from '@/lib/shopDate'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 
 export function DashboardPage() {
-  const { data, date, from, to, setRange, loading } = useBranchDashboard()
+  const { data, date, from, to, setRange, loading, reload, updatedAt } = useBranchDashboard()
   const { user } = useAuthSession()
   const { format: formatCurrency } = useCurrency()
   const pdfBusyRef = useRef(false)
   const [pdfBusy, setPdfBusy] = useState(false)
 
   // Max selectable day = today (no future dates)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = shopTodayIso()
 
   async function handleDownloadPDF() {
     if (pdfBusyRef.current) return
@@ -70,7 +72,7 @@ export function DashboardPage() {
     <div className="space-y-5 pb-8 sm:space-y-6">
       <MotionHeader>
         <PageHeader
-          eyebrow="Branch Overview"
+          eyebrow={user?.tenantName || 'Overview'}
           title={data.branchName ? `${data.branchName} Dashboard` : 'Branch Dashboard'}
           description="Sales, profit, staff & inventory overview"
           actions={
@@ -112,6 +114,19 @@ export function DashboardPage() {
                 <FileDown className="size-4" />
                 Download Report (PDF)
               </Button>
+
+              <span className="text-xs text-slate-500">
+                {updatedAt ? `Last updated ${updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Not loaded yet'}
+              </span>
+              <button
+                type="button"
+                onClick={reload}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+              >
+                <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                Refresh
+              </button>
             </div>
           }
         />
@@ -126,6 +141,10 @@ export function DashboardPage() {
         )}
       >
         <BranchKpiCards kpis={data.kpis} />
+
+        <MotionReveal delay={0.02}>
+          <BranchStockHealthCards health={data.stockHealth} loading={loading} />
+        </MotionReveal>
 
         <MotionReveal delay={0.03}>
           <DailySalesSummary summary={data.dailySummary} />

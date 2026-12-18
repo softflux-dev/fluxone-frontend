@@ -81,7 +81,7 @@ export function SalesChart({ series, className }) {
               }}
             />
             <YAxis
-              domain={[0, 'auto']}
+              domain={[(min) => Math.min(0, min), (max) => Math.max(0, max)]}
               tick={{ fill: '#64748b', fontSize: 11 }}
               axisLine={false}
               tickLine={false}

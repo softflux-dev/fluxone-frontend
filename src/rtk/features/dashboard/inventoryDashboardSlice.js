@@ -1,4 +1,4 @@
-// Inventory Dashboard Slice — Express /api/inventory/dashboard → RTK
+// Inventory Dashboard Slice — one call to GET /api/inventory/dashboard (KPIs, alert page, stock graph)
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
@@ -14,12 +14,7 @@ export const ALERTS_PAGE_SIZE = 8
 const initialState = {
   kpis: { ...EMPTY_KPIS },
   alerts: [],
-  alertsPagination: {
-    page: 1,
-    limit: ALERTS_PAGE_SIZE,
-    total: 0,
-    pageCount: 1,
-  },
+  alertsPagination: { page: 1, limit: ALERTS_PAGE_SIZE, total: 0, pageCount: 1 },
   // Day-level ledger rows — pie filters via "Items by date"
   stockGraphRows: [],
   alertsPage: 1,
@@ -27,57 +22,34 @@ const initialState = {
   loading: false,
   alertsLoading: false,
   error: null,
+  updatedAt: null,
+}
+
+// The only IM dashboard request. Every panel is filled from this one response.
+async function loadDashboard({ page, limit }) {
+  const res = await apiClient.get(endpoints.dashboard.root, { page, limit })
+  if (!res.success || !res.data) {
+    throw new Error(res.error || 'Failed to load inventory dashboard')
+  }
+  const alerts = normalizeAlertsPayload(res.data.alerts, { page, limit })
+  return {
+    kpis: normalizeKpis(res.data.kpis),
+    alerts: alerts.items,
+    alertsPagination: alerts.pagination,
+    stockGraphRows: normalizeStockGraphRows(res.data.stockGraph),
+    alertsPage: page,
+    alertsLimit: limit,
+  }
 }
 
 export const fetchInventoryDashboard = createAsyncThunk(
   'inventoryDashboard/fetch',
   async (_, { getState, rejectWithValue }) => {
-    const page = 1
-    const limit = getState().inventoryDashboard.alertsLimit || ALERTS_PAGE_SIZE
-    const [overviewRes, alertsRes, graphRes] = await Promise.all([
-      apiClient.get(endpoints.dashboard.overview),
-      apiClient.get(endpoints.dashboard.alerts, { page, limit }),
-      apiClient.get(endpoints.dashboard.stockGraph),
-    ])
-
-    const errors = []
-    let kpis = { ...EMPTY_KPIS }
-    if (overviewRes.success && overviewRes.data) {
-      kpis = normalizeKpis(overviewRes.data)
-    } else if (overviewRes.error) {
-      errors.push(overviewRes.error)
-    }
-
-    let alerts = []
-    let alertsPagination = { page, limit, total: 0, pageCount: 1 }
-    if (alertsRes.success) {
-      const normalized = normalizeAlertsPayload(alertsRes.data, { page, limit })
-      alerts = normalized.items
-      alertsPagination = normalized.pagination
-    } else if (alertsRes.error) {
-      errors.push(alertsRes.error)
-    }
-
-    let stockGraphRows = []
-    if (graphRes.success) {
-      stockGraphRows = normalizeStockGraphRows(
-        Array.isArray(graphRes.data) ? graphRes.data : graphRes.data?.items || [],
-      )
-    } else if (graphRes.error) {
-      errors.push(graphRes.error)
-    }
-
-    if (errors.length && !overviewRes.success && !alertsRes.success && !graphRes.success) {
-      return rejectWithValue(errors[0])
-    }
-
-    return {
-      kpis,
-      alerts,
-      alertsPagination,
-      stockGraphRows,
-      alertsPage: page,
-      error: errors[0] || null,
+    const { alertsPage, alertsLimit } = getState().inventoryDashboard
+    try {
+      return await loadDashboard({ page: alertsPage || 1, limit: alertsLimit || ALERTS_PAGE_SIZE })
+    } catch (err) {
+      return rejectWithValue(err.message)
     }
   },
 )
@@ -88,20 +60,11 @@ export const fetchInventoryAlertsPage = createAsyncThunk(
     const state = getState().inventoryDashboard
     const isObj = arg != null && typeof arg === 'object'
     const page = Math.max(1, Number(isObj ? arg.page : arg) || 1)
-    const limit = Math.max(
-      1,
-      Number(isObj && arg.limit != null ? arg.limit : state.alertsLimit) || ALERTS_PAGE_SIZE,
-    )
-    const alertsRes = await apiClient.get(endpoints.dashboard.alerts, { page, limit })
-    if (!alertsRes.success) {
-      return rejectWithValue(alertsRes.error || 'Failed to load alerts')
-    }
-    const normalized = normalizeAlertsPayload(alertsRes.data, { page, limit })
-    return {
-      alerts: normalized.items,
-      alertsPagination: normalized.pagination,
-      alertsPage: page,
-      alertsLimit: limit,
+    const limit = Math.max(1, Number(isObj && arg.limit != null ? arg.limit : state.alertsLimit) || ALERTS_PAGE_SIZE)
+    try {
+      return await loadDashboard({ page, limit })
+    } catch (err) {
+      return rejectWithValue(err.message)
     }
   },
 )
@@ -119,6 +82,17 @@ const inventoryDashboardSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    const applyPayload = (state, payload) => {
+      state.kpis = payload.kpis
+      state.alerts = payload.alerts
+      state.alertsPagination = payload.alertsPagination
+      state.stockGraphRows = payload.stockGraphRows
+      state.alertsPage = payload.alertsPage
+      state.alertsLimit = payload.alertsLimit
+      state.error = null
+      state.updatedAt = new Date().toISOString()
+    }
+
     builder
       .addCase(fetchInventoryDashboard.pending, (state) => {
         state.loading = true
@@ -126,37 +100,22 @@ const inventoryDashboardSlice = createSlice({
       })
       .addCase(fetchInventoryDashboard.fulfilled, (state, action) => {
         state.loading = false
-        state.kpis = action.payload.kpis
-        state.alerts = action.payload.alerts
-        state.alertsPagination = action.payload.alertsPagination
-        state.stockGraphRows = action.payload.stockGraphRows
-        state.alertsPage = action.payload.alertsPage
-        state.error = action.payload.error
+        applyPayload(state, action.payload)
       })
       .addCase(fetchInventoryDashboard.rejected, (state, action) => {
         state.loading = false
-        state.kpis = { ...EMPTY_KPIS }
-        state.alerts = []
-        state.stockGraphRows = []
         state.error = action.payload || action.error.message
       })
       .addCase(fetchInventoryAlertsPage.pending, (state, action) => {
         const arg = action.meta.arg
         const isObj = arg != null && typeof arg === 'object'
         state.alertsPage = Math.max(1, Number(isObj ? arg.page : arg) || 1)
-        if (isObj && arg.limit != null) {
-          state.alertsLimit = Math.max(1, Number(arg.limit) || ALERTS_PAGE_SIZE)
-        }
+        if (isObj && arg.limit != null) state.alertsLimit = Math.max(1, Number(arg.limit) || ALERTS_PAGE_SIZE)
         state.alertsLoading = true
       })
       .addCase(fetchInventoryAlertsPage.fulfilled, (state, action) => {
         state.alertsLoading = false
-        state.alerts = action.payload.alerts
-        state.alertsPagination = action.payload.alertsPagination
-        state.alertsPage = action.payload.alertsPage
-        if (action.payload.alertsLimit != null) {
-          state.alertsLimit = action.payload.alertsLimit
-        }
+        applyPayload(state, action.payload)
       })
       .addCase(fetchInventoryAlertsPage.rejected, (state, action) => {
         state.alertsLoading = false

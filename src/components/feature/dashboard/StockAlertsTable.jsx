@@ -1,7 +1,5 @@
 import { memo } from 'react'
 import { Bell } from 'lucide-react'
-import { StockLegend } from '@/components/feature/dashboard/StockLegend'
-import { StockStatusDot } from '@/components/feature/dashboard/StockStatusDot'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import {
@@ -22,17 +20,16 @@ function displayAlertId(row = {}) {
 }
 
 function StatusBadge({ status }) {
-  const meta = STOCK_STATUS_META[status] || STOCK_STATUS_META.green
+  const meta = STOCK_STATUS_META[status] || STOCK_STATUS_META.in
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1',
+        'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1',
         meta.bg,
         meta.text,
         meta.ring,
       )}
     >
-      <StockStatusDot status={status} size="sm" className="ring-0" />
       {meta.label}
     </span>
   )
@@ -57,13 +54,9 @@ function StockAlertsTableComponent({
   return (
     <SurfaceCard
       id="stock-alerts-panel"
-      className={cn(
-        'cursor-pointer transition-shadow duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(65,34,131,0.1)]',
-        highlightId && 'ring-2 ring-purple-300',
-        className,
-      )}
+      className={cn(highlightId && 'ring-2 ring-purple-300', className)}
       title="Stock Alerts & Requests"
-      description="Alert or Request from branch manager — add stock via Control → Stock In, or Generate Order"
+      description="From branch managers. Add stock in Control → Stock In, or generate an order."
     >
       {loading ? (
         <TableRowsSkeleton rows={5} />
@@ -109,11 +102,11 @@ function StockAlertsTableComponent({
             <Table className="w-full table-fixed text-left text-sm">
               <TableHeader>
                 <TableRow className="text-xs tracking-wide text-slate-500 uppercase">
-                  <TableHead className="w-[16%] px-2 py-3 font-semibold">Id</TableHead>
-                  <TableHead className="w-[26%] px-2 py-3 font-semibold">Name</TableHead>
-                  <TableHead className="w-[16%] px-2 py-3 font-semibold">Remaining Number</TableHead>
+                  <TableHead className="w-[14%] px-2 py-3 font-semibold">Id</TableHead>
+                  <TableHead className="w-[30%] px-2 py-3 font-semibold">Name</TableHead>
+                  <TableHead className="w-[14%] px-2 py-3 font-semibold">Remaining</TableHead>
                   <TableHead className="w-[14%] px-2 py-3 font-semibold">Status</TableHead>
-                  <TableHead className="w-[28%] px-2 py-3 font-semibold">
+                  <TableHead className="w-[26%] px-2 py-3 font-semibold">
                     Alert or Request from branch manager
                   </TableHead>
                 </TableRow>
@@ -133,7 +126,7 @@ function StockAlertsTableComponent({
                     >
                       {displayAlertId(row)}
                     </TableCell>
-                    <TableCell className="truncate px-2 py-3 font-medium text-slate-900" title={row.name}>
+                    <TableCell className="line-clamp-2 break-words px-2 py-3 font-medium text-slate-900" title={row.name}>
                       {row.name}
                     </TableCell>
                     <TableCell className="px-2 py-3 tabular-nums text-slate-800">
@@ -164,10 +157,6 @@ function StockAlertsTableComponent({
             onPageSizeChange={onPageSizeChange}
           />
 
-          {/* Bottom hint — color meaning */}
-          <div className="mt-4 border-t border-border pt-3">
-            <StockLegend />
-          </div>
         </>
       )}
     </SurfaceCard>

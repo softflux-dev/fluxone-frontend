@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import {
   Dialog,
   DialogContent,
@@ -71,7 +72,7 @@ export function ScanItemDialog({ open, onOpenChange, loading = false, onScan, on
             <div className="rounded-xl border border-border bg-slate-50 px-3 py-3 text-sm">
               <p className="font-semibold text-slate-900">{found.name}</p>
               <p className="mt-1 font-mono text-xs text-slate-500">
-                {found.itemCode} · {found.barcode}
+                {displayItemCode(found)} · {found.barcode}
               </p>
               <Button
                 type="button"

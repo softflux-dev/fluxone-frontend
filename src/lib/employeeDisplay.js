@@ -1,7 +1,6 @@
 export function employeeDisplayId(employee) {
-  const id = employee?.staffId || employee?.id
-  return employee?.employeeId || employee?.displayId || employee?.display_id ||
-    (id ? `STF-${String(id).replace(/-/g, '').toUpperCase()}` : '—')
+  return [employee?.employeeId, employee?.displayId, employee?.display_id, employee?.staffId, employee?.id]
+    .find((value) => /^[A-Z]{3}-(?:STF|ADM)-\d{5}$/.test(value)) ?? '—'
 }
 
 export function matchesEmployee(employee, query) {

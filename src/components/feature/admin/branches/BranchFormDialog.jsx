@@ -65,7 +65,7 @@ export function BranchFormDialog({
                         id="branchId"
                         value={editingBranch ? displayBranchRef(editingBranch) : formData.id}
                         disabled
-                        title={editingBranch?.id || undefined}
+                        title={editingBranch ? displayBranchRef(editingBranch) : undefined}
                         className="bg-slate-50 font-bold text-purple-900 text-xs"
                       />
                     </div>

@@ -31,6 +31,13 @@ export function emptyBranchDashboard(date = new Date().toISOString().slice(0, 10
     counters: [],
     staff: [],
     inventory: [],
+    stockHealth: {
+      outOfStock: 0,
+      lowStock: 0,
+      openStockRequests: 0,
+      purchaseOrdersAwaitingApproval: 0,
+      oldestOpenRequestAgeSeconds: null,
+    },
   }
 }
 
