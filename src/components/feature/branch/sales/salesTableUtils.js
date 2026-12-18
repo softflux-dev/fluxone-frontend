@@ -1,6 +1,9 @@
-// Shared row shaping for Sales Transactions table (desktop + mobile).
+import { invoiceSettlement } from '@/lib/salesReceipt'
 
 export function soldLines(sale) {
+  if (sale?.invoiceId) {
+    return (sale.items || []).filter((item) => sale.documentKind === 'return' ? item.isReturned : !item.isReturned)
+  }
   return (sale?.items || []).filter((i) => !i.isExchange)
 }
 
@@ -32,6 +35,14 @@ export function moneyOrDash(formatMoney, value, currency) {
 
 // Refund flow overwrites return_amount with final_amount; for sales, change comes from paid − total.
 export function splitReturnAndChange(sale) {
+  const settlement = invoiceSettlement(sale)
+  if (settlement) {
+    return {
+      refunded: sale.documentKind === 'return' || settlement.cashBack > 0,
+      returnAmount: settlement.cashBack,
+      changeAmount: settlement.change,
+    }
+  }
   const amount = moneyNum(sale?.returnAmount ?? sale?.return_amount)
   const refunded = String(sale?.status || '').toLowerCase() === 'refunded'
   if (refunded) {
@@ -58,6 +69,12 @@ const r2 = (n) => Math.round(n * 100) / 100
 // Numbers for the invoice dialog. The POS/cloud zero the header of a fully returned sale (so revenue
 // stays net) and older rows had subtotal 0 — rebuild from the sale lines instead of showing $0.
 export function invoiceAmounts(sale) {
+  if (sale?.invoiceId) {
+    const final = moneyNum(sale.invoiceDetails?.replacementTotal ?? sale.finalAmount)
+    const tax = sale.documentKind === 'return' ? -moneyNum(sale.netTax ?? -sale.taxAmount) : moneyNum(sale.taxAmount)
+    const subtotal = moneyNum(sale.subtotal ?? final - tax)
+    return { subtotal, tax, discount: moneyNum(sale.discountAmount), final, rounding: r2(final - subtotal - tax) }
+  }
   const final = moneyNum(sale?.finalAmount)
   if (final > 0) {
     const tax = moneyNum(sale?.taxAmount ?? sale?.tax_amount)
@@ -122,6 +139,9 @@ export function invoiceStatus(sale) {
     return invoiceStatusStyles.partialRefund
   }
   if (status === 'pending') return invoiceStatusStyles.pending
+  if (sale?.invoiceId && sale.documentKind === 'exchange') {
+    return { ...invoiceStatusStyles.paid, label: 'Exchanged' }
+  }
 
   const total = invoiceAmounts(sale).final
   const paidValue = sale?.paidAmount ?? sale?.paid_amount
@@ -131,6 +151,9 @@ export function invoiceStatus(sale) {
 
 // Actions pill: Refunded | Change (cash back) | Completed
 export function saleActionStatus(sale) {
+  if (sale?.invoiceId && sale.documentKind === 'exchange') {
+    return { key: 'exchange', label: 'Exchanged', className: 'bg-violet-50 text-violet-700 ring-violet-200' }
+  }
   const { refunded, changeAmount } = splitReturnAndChange(sale)
   if (refunded) {
     return {

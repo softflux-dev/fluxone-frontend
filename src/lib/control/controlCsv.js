@@ -1,5 +1,6 @@
 // Control movement CSV helpers — Export (tab-specific, not Products CSV).
 import { exportRowsToStyledExcel, buildRangeExportFileName } from '@/lib/export/csvExport'
+import { displayItemCode } from '@/lib/formatDisplayId'
 
 export const CONTROL_CSV_HEADERS = [
   'S.N.',
@@ -90,7 +91,7 @@ export async function downloadControlExport(rows, movementType, { from, to, tabL
 
       return [
       index + 1,                                        // 1. S.N.
-      row.displayId || row.productDisplayId || row.itemCode || row.sku || '—', // 2. SKU / Item ID
+      displayItemCode(row),                             // 2. SKU / Item ID
       row.barcode || '—',                               // 3. Barcode
       productName,                                      // 4. Product Name
       category,                                         // 5. Category

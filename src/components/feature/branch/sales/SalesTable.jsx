@@ -36,11 +36,34 @@ import {
 
 // Purple Sale ID 
 
-function SaleIdBadge({ sale }) {
+function SaleIdBadge({ sale, onView }) {
   return (
-    <span className="max-w-full truncate font-mono text-xs font-semibold text-purple-800 select-all">
-      {displaySaleRef(sale)}
-    </span>
+    <div className="min-w-0 space-y-1">
+      {sale.invoiceId && (
+        <div className="truncate font-mono text-sm font-bold" title={sale.invoiceId}>{sale.invoiceId}</div>
+      )}
+      <div className="truncate font-mono text-xs font-semibold text-purple-800" title={displaySaleRef(sale)}>
+        {displaySaleRef(sale)}
+      </div>
+      {sale.matchedInvoiceId && sale.matchedInvoiceId !== sale.invoiceId && (
+        <div className="text-xs text-slate-600">Match <span className="font-mono">{sale.matchedInvoiceId}</span></div>
+      )}
+      {sale.documentRefs?.length > 1 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-slate-600">Invoice history ({sale.documentRefs.length})</summary>
+          <ul className="space-y-1 py-1">
+            {sale.documentRefs.map((document) => (
+              <li key={document.invoiceId}>
+                <button type="button" className="text-left text-purple-800 hover:underline" onClick={() => onView(document)}>
+                  <span className="font-mono">{document.invoiceId}</span>{' '}
+                  <span className="capitalize">{document.originalInvoiceId ? document.documentKind : 'Original sale'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   )
 }
 // Item name (full, wraps up to 2 lines) + "N items". No icon.
@@ -207,7 +230,7 @@ function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColu
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-slate-400">#{index}</p>
-          <SaleIdBadge sale={sale} />
+          <SaleIdBadge sale={sale} onView={onView} />
           <div className="pt-0.5 text-xs text-slate-600">
             <SaleDateTime sale={sale} showHardware={showBranchSaleDetails} />
           </div>
@@ -340,7 +363,7 @@ export function SalesTable({
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead rowSpan={2} className="w-[9rem] align-middle">Sale ID</TableHead>
+                  <TableHead rowSpan={2} className="w-40 align-middle">Invoice ID / Sale ID</TableHead>
                   {showBranchSaleDetails && <TableHead rowSpan={2} className="w-52 align-middle">Employee</TableHead>}
                   <TableHead rowSpan={2} className={cn('align-middle', showBranchSaleDetails ? 'w-56' : 'w-40')}>
                     Date &amp; Time
@@ -375,7 +398,7 @@ export function SalesTable({
                   return (
                     <TableRow key={sale.id}>
                       <TableCell className="overflow-hidden">
-                        <SaleIdBadge sale={sale} />
+                        <SaleIdBadge sale={sale} onView={onView} />
                       </TableCell>
                       {showBranchSaleDetails && (
                         <TableCell className="overflow-hidden">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { sortEmployees } from '@/lib/employeeDisplay'
 import { toast } from 'react-toastify'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -14,7 +14,9 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranchSales } from '@/hooks/branch/useBranchSales'
 import { downloadSalesReceiptPdf } from '@/lib/export/pdfDownload'
 import { exportSaleToExcel } from '@/lib/export/invoiceExport'
+import { ROLES } from '@/lib/constants'
 import { toastError } from '@/lib/toast'
+import { saleDocumentReference } from '@/lib/salesReceipt'
 
 export function SalesPage({
   showEmployeeColumns = false,
@@ -50,6 +52,8 @@ export function SalesPage({
   const [filterVariantType, setFilterVariantType] = useState('')
   const [filterVariantValue, setFilterVariantValue] = useState('')
   const [invoiceTarget, setInvoiceTarget] = useState(null)
+  const [invoiceHistory, setInvoiceHistory] = useState([])
+  const detailRequest = useRef(0)
 
   useEffect(() => {
     const params = {}
@@ -81,6 +85,7 @@ export function SalesPage({
   useEffect(() => {
     setPage(1)
   }, [
+    setPage,
     debouncedQ,
     filterFrom,
     filterTo,
@@ -112,13 +117,24 @@ export function SalesPage({
     setFilterVariantValue('')
   }
 
-  const handleView = (sale) => {
-    setInvoiceTarget(sale)
+  const handleView = async (sale) => {
+    const requested = ++detailRequest.current
+    try {
+      const reference = sale.matchedInvoiceId || saleDocumentReference(sale)
+      const result = await apiClient.get(endpoints.branch.sales.detail(reference))
+      if (requested !== detailRequest.current) return
+      if (!result.success) throw new Error(result.error || 'Failed to load invoice')
+      setInvoiceTarget(result.data.document)
+      setInvoiceHistory(result.data.history)
+    } catch (err) {
+      if (requested === detailRequest.current) toastError(err.message || 'Failed to load invoice')
+    }
   }
 
   const handleExport = async (sale) => {
     try {
-      const result = await apiClient.get(endpoints.branch.sales.exportDetails(sale.id))
+      const reference = sale.matchedInvoiceId || saleDocumentReference(sale)
+      const result = await apiClient.get(endpoints.branch.sales.exportDetails(reference))
       if (!result.success) throw new Error(result.error || 'Failed to load sale details')
       await exportSaleToExcel(result.data)
     } catch (err) {
@@ -128,8 +144,10 @@ export function SalesPage({
 
   const [companyData, setCompanyData] = useState(null)
   const [policies, setPolicies] = useState([])
+  const canLoadCompanySettings = user?.role === ROLES.B2B_ADMIN
 
   useEffect(() => {
+    if (!canLoadCompanySettings) return
     void (async () => {
       try {
         const [companyRes, policyRes] = await Promise.allSettled([
@@ -146,7 +164,7 @@ export function SalesPage({
         // Graceful: company branding falls back to user context, policies omitted
       }
     })()
-  }, [])
+  }, [canLoadCompanySettings])
 
   // One company object for both the preview modal and the PDF
   const company = {
@@ -184,8 +202,8 @@ export function SalesPage({
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             searchPlaceholder={showEmployeeColumns
-              ? 'Search sale ID, employee name or ID'
-              : 'Search sale ID (SAL-INV-… or INV-…)'}
+              ? 'Search Invoice ID, Sale ID, or employee'
+              : 'Search Invoice ID, Sale ID, or legacy reference'}
             showDates
             from={filterFrom}
             to={filterTo}
@@ -226,10 +244,19 @@ export function SalesPage({
       <SalesInvoiceModal
         open={Boolean(invoiceTarget)}
         sale={invoiceTarget}
+        history={invoiceHistory}
+        onSelectDocument={(document) => {
+          ++detailRequest.current
+          setInvoiceTarget(document)
+        }}
         showEmployee={showEmployeeColumns}
         company={company}
         policies={policies}
-        onClose={() => setInvoiceTarget(null)}
+        onClose={() => {
+          ++detailRequest.current
+          setInvoiceTarget(null)
+          setInvoiceHistory([])
+        }}
         onPrint={handlePrintPdf}
       />
     </div>

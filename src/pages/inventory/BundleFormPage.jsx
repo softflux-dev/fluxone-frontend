@@ -286,7 +286,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
       if (
         search &&
         !String(item.name || '').toLowerCase().includes(search) &&
-        !String(item.itemCode || '').toLowerCase().includes(search) &&
+        !String(getDisplayId(item) || '').toLowerCase().includes(search) &&
         !getDisplayId(item)?.toLowerCase().includes(search)
       ) {
         return false

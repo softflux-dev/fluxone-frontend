@@ -117,9 +117,8 @@ export function BranchesTable({
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-bold text-foreground">{b.name}</p>
-                                {/* Human-readable ID; title shows full UUID on hover */}
                                 <p
-                                  title={b.id || undefined}
+                                  title={displayBranchRef(b)}
                                   className="mt-0.5 font-mono text-[11px] font-semibold text-primary"
                                 >
                                   {displayBranchRef(b)}
@@ -213,7 +212,7 @@ export function BranchesTable({
                                   />
                                   <div>
                                     <p className="text-sm font-bold text-foreground">{b.name}</p>
-                                    <p title={b.id || undefined} className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                    <p title={displayBranchRef(b)} className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
                                       {displayBranchRef(b)}
                                     </p>
                                   </div>

@@ -66,11 +66,13 @@ export function LeaveDetailDialog({
   mode = 'admin',
   // presetDecision: 'approved' | 'rejected' | null — from table Approve / Reject icons
   presetDecision = null,
+  lockDecision = false,
   submitting = false,
   onConfirm,
 }) {
   const isSelf = mode === 'self'
   const isPending = !isSelf && row?.status === 'pending'
+  const decisionLocked = isPending && lockDecision && isLeaveDecision(presetDecision)
   const [decisionStatus, setDecisionStatus] = useState(UNSET_DECISION)
   const [decisionReason, setDecisionReason] = useState('')
   const { captureBaseline, isDirty } = useFormBaseline(open)
@@ -84,9 +86,8 @@ export function LeaveDetailDialog({
         : UNSET_DECISION
     setDecisionStatus(nextStatus)
     setDecisionReason('')
-    // Baseline = unset decision so choosing Approved/Rejected counts as dirty
-    captureBaseline({ status: UNSET_DECISION, reason: '' })
-  }, [open, row, presetDecision, isPending, captureBaseline])
+    captureBaseline({ status: decisionLocked ? nextStatus : UNSET_DECISION, reason: '' })
+  }, [open, row, presetDecision, isPending, decisionLocked, captureBaseline])
 
   const formSnapshot = useMemo(
     () => ({ status: decisionStatus, reason: decisionReason }),
@@ -141,7 +142,7 @@ export function LeaveDetailDialog({
                   : undefined
               }
             >
-              Confirm
+              {decisionLocked && decisionStatus === 'rejected' ? 'Confirm rejection' : 'Confirm'}
             </Button>
           </>
         ) : (
@@ -192,7 +193,7 @@ export function LeaveDetailDialog({
                 <DetailRow label="Reason">{row.reason || '—'}</DetailRow>
 
                 <DetailRow label="Status">
-                  {isPending ? (
+                  {isPending && !decisionLocked ? (
                     <LeaveDecisionSelect
                       value={decisionStatus}
                       onChange={setDecisionStatus}

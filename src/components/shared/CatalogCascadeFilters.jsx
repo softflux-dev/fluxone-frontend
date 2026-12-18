@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { LEDGER_KIND_OPTIONS } from '@/lib/control/controlTabs'
 import { deriveVariantAxes } from '@/lib/products/variantAxes'
 import {
@@ -14,7 +15,6 @@ import {
 } from '@/hooks/inventory/useInventoryControl'
 import { cn } from '@/lib/utils'
 
-// Labeled searchable select — fixed width; long labels clamp to 2 lines in the list
 function FilterSelect({
   id,
   label,
@@ -23,11 +23,10 @@ function FilterSelect({
   placeholder,
   options = [],
   onChange,
-  className,
   includeEmpty = true,
 }) {
   return (
-    <div className={cn('w-full space-y-1.5 sm:w-44 lg:w-48', className)}>
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       <SearchableSelect
         id={id}
@@ -273,7 +272,7 @@ export function CatalogCascadeFilters({
   const subcategoryOptions = subcategories.map((sub) => ({ id: sub.id, label: sub.name }))
   const productOptions = products.map((product) => ({
     id: product.id,
-    label: product.itemCode ? `${product.name} (${product.itemCode})` : product.name,
+    label: [product.name, getDisplayId(product)].filter(Boolean).join(' · '),
   }))
   const typeAxisOptions = variantAxes.map((axis) => ({ id: axis.id, label: axis.name }))
   const valueAxisOptions = selectedTypeValues.map((value) => ({
@@ -306,10 +305,10 @@ export function CatalogCascadeFilters({
   return (
     <div className={cn('space-y-4', className)}>
       <SurfaceCard padding="compact" title={title} description={description}>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:flex-wrap">
+        <div className="@container">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-end gap-3">
             {showSearch ? (
-              <div className="min-w-0 flex-1 space-y-1.5 basis-full sm:basis-64">
+              <div className="min-w-0 space-y-1.5 @lg:col-span-2">
                 <Label htmlFor={`${idPrefix}-search`}>Search</Label>
                 <div className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
@@ -365,7 +364,6 @@ export function CatalogCascadeFilters({
               disabled={!productEnabled}
               placeholder={productPlaceholder}
               options={productOptions}
-              className="sm:w-48 lg:w-52"
               onChange={(next) =>
                 patch({
                   productId: next,
@@ -410,14 +408,13 @@ export function CatalogCascadeFilters({
                   id: opt.id,
                   label: opt.label,
                 }))}
-                className="sm:w-40"
                 onChange={(next) => patch({ ledgerKind: next })}
               />
             ) : null}
 
             {showDates ? (
               <>
-                <div className="w-full space-y-1.5 sm:w-36">
+                <div className="min-w-0 space-y-1.5">
                   <Label htmlFor={`${idPrefix}-from`}>From</Label>
                   <Input
                     id={`${idPrefix}-from`}
@@ -426,7 +423,7 @@ export function CatalogCascadeFilters({
                     onChange={(event) => patch({ from: event.target.value })}
                   />
                 </div>
-                <div className="w-full space-y-1.5 sm:w-36">
+                <div className="min-w-0 space-y-1.5">
                   <Label htmlFor={`${idPrefix}-to`}>To</Label>
                   <Input
                     id={`${idPrefix}-to`}
@@ -440,7 +437,7 @@ export function CatalogCascadeFilters({
             ) : null}
 
             {showDate ? (
-              <div className="w-full space-y-1.5 sm:w-40">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor={`${idPrefix}-date`}>Date</Label>
                 <Input
                   id={`${idPrefix}-date`}
@@ -457,7 +454,6 @@ export function CatalogCascadeFilters({
                 label="Type"
                 value={type}
                 placeholder="All Types"
-                className="sm:w-36"
                 options={typeOptions}
                 onChange={(next) => patch({ type: next })}
               />
@@ -469,7 +465,6 @@ export function CatalogCascadeFilters({
                 label="Status"
                 value={status || 'active'}
                 includeEmpty={false}
-                className="sm:w-36"
                 options={statusOptions}
                 onChange={(next) => patch({ status: next })}
               />
@@ -477,14 +472,14 @@ export function CatalogCascadeFilters({
 
             {extraFilters}
 
-            <div className="shrink-0 pb-0.5">
+            <div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleReset}
                 disabled={!hasActiveFilters}
-                className="h-9 cursor-pointer px-3 text-xs text-slate-600 hover:text-slate-900 border-slate-200 disabled:cursor-not-allowed"
+                className="h-10 cursor-pointer px-3 text-xs text-slate-600 hover:text-slate-900 border-slate-200 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="mr-1.5 size-3.5" />
                 Reset

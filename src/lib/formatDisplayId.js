@@ -33,8 +33,10 @@ export function matchesDisplayRef(entityId, query, prefix) {
 }
 
 // IDs are issued by the backend (display_id) and only DISPLAYED here. When a record has none yet, show a dash, never an ID made up from the UUID.
+const ISSUED_ID = /^[A-Z]{3}-[A-Z]{3}-\d{5}$/
+
 export function getDisplayId(row) {
-  return row?.displayId ?? row?.display_id ?? null
+  return [row?.displayId, row?.display_id, row?.id].find((value) => ISSUED_ID.test(value)) ?? null
 }
 
 export function displayEntityRef(row) {
@@ -60,5 +62,6 @@ export function displaySaleRef(row = {}) {
 }
 
 export function displayItemCode(row = {}) {
-  return row.productDisplayId ?? getDisplayId(row) ?? '—'
+  return [row.productDisplayId, row.displayId, row.display_id, row.productId, row.itemId, row.id]
+    .find((value) => /^[A-Z]{3}-ITM-\d{5}$/.test(value)) ?? '—'
 }

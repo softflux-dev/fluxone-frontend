@@ -1,6 +1,7 @@
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { CategoryLines } from '@/components/shared/CategoryLines'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +23,6 @@ import {
   finalPriceFromSelling,
 } from '@/lib/products/pricing'
 import {
-  ADMIN_PRICING_LEGEND,
   FINAL_PRICE_FORMULA,
   MARGIN_FORMULA,
   PROFIT_PCT_FORMULA,
@@ -209,7 +209,7 @@ export function TaxProfitTable({
                         {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
                       </p>
                       <p className="font-mono text-[11px] text-slate-400">
-                        {p.display_id || p.itemCode || p.id}
+                        {displayItemCode(p)}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         <CategoryLines
@@ -367,7 +367,7 @@ export function TaxProfitTable({
 
                       {visibleColumns.id && (
                         <TableCell className="px-3 py-3 font-mono text-xs font-bold text-slate-700">
-                          {p.display_id || p.itemCode || p.id}
+                          {displayItemCode(p)}
                         </TableCell>
                       )}
 
@@ -450,6 +450,9 @@ export function TaxProfitTable({
                       {visibleColumns.totalRevenue && (
                         <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
                           {formatPlain(p.totalRevenue ?? 0)}
+                          <div className="text-[11px] font-normal text-slate-500">
+                            Net tax {formatPlain(p.totalTax ?? 0)}
+                          </div>
                         </TableCell>
                       )}
 

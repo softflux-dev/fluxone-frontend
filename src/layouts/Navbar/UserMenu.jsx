@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 import { PATHS, profilePathForRole } from '@/router/paths'
 import { LogoutDialog } from './LogoutDialog'
 
-export function UserMenu({ className }) {
+export function UserMenu({ className, compact = false }) {
   const navigate = useNavigate()
   const { user, role, logout, logoutAll } = useAuthSession()
   const { theme, toggleTheme } = useTheme()
@@ -43,7 +43,7 @@ export function UserMenu({ className }) {
               imageUrl={imageUrl}
               className="size-10"
             />
-            <div className="hidden min-w-0 text-left sm:block">
+            <div className={cn('hidden min-w-0 text-left', compact ? 'max-w-64 lg:block' : 'sm:block')}>
               <p className="truncate text-sm leading-tight font-semibold text-slate-900 dark:text-slate-100">
                 {name}
               </p>
@@ -151,4 +151,3 @@ export function UserMenu({ className }) {
     </div>
   )
 }
-    

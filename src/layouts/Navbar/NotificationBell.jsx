@@ -29,7 +29,7 @@ function formatRelative(value) {
 }
 
 // Shared Admin + BM + IM bell — dropdown + deep-link via notification.linkPath
-export function NotificationBell({ className }) {
+export function NotificationBell({ className, onUnreadCountChange }) {
   const { role } = useAuthSession()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -45,15 +45,16 @@ export function NotificationBell({ className }) {
         ? PATHS.inventory.notifications
         : PATHS.branch.notifications
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    const res = await fetchNotifications({ limit: 8 })
-    setLoading(false)
-    if (res.success && res.data) {
-      setItems(res.data.items || [])
-      setUnreadCount(res.data.unreadCount || 0)
-    }
-  }, [])
+  const refresh = useCallback(() => {
+    return fetchNotifications({ limit: 8 }).then((res) => {
+      if (res.success && res.data) {
+        const unread = res.data.unreadCount || 0
+        setItems(res.data.items || [])
+        setUnreadCount(unread)
+        onUnreadCountChange?.(unread)
+      }
+    })
+  }, [onUnreadCountChange])
 
   useEffect(() => {
     void refresh()
@@ -83,9 +84,15 @@ export function NotificationBell({ className }) {
     }
   }, [open])
 
-  const openDropdown = () => {
-    setOpen((v) => !v)
-    void refresh()
+  const openDropdown = async () => {
+    setOpen(!open)
+    if (open) return
+    setLoading(true)
+    try {
+      await refresh()
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleClickItem = async (n) => {

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useAuthSession } from '@/hooks/shared/useAuthSession'
 import { BRAND } from '@/lib/constants'
 import { AuthLayout } from '@/layouts/AuthLayout'
-import { AppTopNav } from '@/layouts/Navbar/AppTopNav'
+import { ModuleShell } from '@/layouts/ModuleShell'
 import { homePathForRole, PATHS } from '@/router/paths'
 
 // Shared 404 body — used inside role layouts (topbar already present) or with a shell.
@@ -69,12 +69,9 @@ export function RoleAwareNotFoundPage() {
   const homeTo = homePathForRole(role)
 
   return (
-    <div className="min-h-dvh bg-[#f7f8fc]">
-      <AppTopNav />
-      <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-        <NotFoundContent homeTo={homeTo} homeLabel="Go to dashboard" />
-      </main>
-    </div>
+    <ModuleShell>
+      <NotFoundContent homeTo={homeTo} homeLabel="Go to dashboard" />
+    </ModuleShell>
   )
 }
 
