@@ -31,7 +31,7 @@ export function ModuleShell({ children }) {
             hasSidebar && 'rounded-tl-2xl border-t border-l border-border bg-background sm:rounded-tl-3xl print:rounded-none print:border-0',
           )}
         >
-          <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+      <div className={cn('px-3 py-3 sm:px-14 sm:py-12', !hasSidebar && 'mx-auto max-w-7xl')}>
             {children}
           </div>
         </main>
