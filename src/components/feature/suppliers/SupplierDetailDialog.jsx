@@ -42,7 +42,7 @@ export function SupplierDetailDialog({ open, onOpenChange, supplier }) {
             <DialogTitle className="truncate text-base font-bold text-slate-900 sm:text-lg">
               {supplier.companyName || 'Supplier details'}
             </DialogTitle>
-            <p className="font-mono text-[11px] text-slate-400" title={supplier.id}>
+            <p className="font-mono text-[11px] text-slate-400" title={displaySupplierRef(supplier)}>
               {displaySupplierRef(supplier)}
             </p>
           </div>

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
-import { getDisplayId } from '@/lib/formatDisplayId'
+import { displayItemCode, getDisplayId } from '@/lib/formatDisplayId'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
 import { invoiceAmounts, invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
 import { receiptDocument, receiptLineTotal, receiptPaymentRows } from '@/lib/salesReceipt'
@@ -49,7 +49,7 @@ export async function downloadBarcodePdf({ product, pngUrl }) {
   })
 
   const name = product?.name || 'Product'
-  const code = product?.itemCode || ''
+  const code = displayItemCode(product || {})
   const barcode = product?.barcode || ''
 
   doc.setFont('helvetica', 'bold')
@@ -144,7 +144,7 @@ export function downloadPurchaseOrderPdf(order) {
       doc.addPage()
       y = 18
     }
-    const itemReference = line.productDisplayId || line.itemCode
+    const itemReference = displayItemCode(line)
     const title = `${line._company ? `[${line._company}] ` : ''}${line.name || 'Item'}${itemReference ? ` (${itemReference})` : ''}`
     const titleLines = doc.splitTextToSize(title, 98)
     doc.text(titleLines, cols[0].x, y)

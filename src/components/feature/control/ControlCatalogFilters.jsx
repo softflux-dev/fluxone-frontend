@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
+import { getDisplayId } from '@/lib/formatDisplayId'
 import { deriveVariantAxes } from '@/lib/products/variantAxes'
 import {
   fetchControlProductDetail,
@@ -140,7 +141,7 @@ export function ControlCatalogFilters({
   const subcategoryOptions = subs.map((sub) => ({ id: sub.id, label: sub.name }))
   const productOptions = products.map((product) => ({
     id: product.id,
-    label: product.itemCode ? `${product.name} (${product.itemCode})` : product.name,
+    label: [product.name, getDisplayId(product)].filter(Boolean).join(' · '),
   }))
   const typeAxisOptions = variantAxes.map((axis) => ({ id: axis.id, label: axis.name }))
   const valueAxisOptions = selectedTypeValues.map((value) => ({

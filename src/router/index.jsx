@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router-dom'
+import { ISSUED_ROUTE_ID_EVENT } from '@/api/api'
 import {
   PATHS,
   INVENTORY_ROLES,
@@ -208,5 +210,17 @@ const router = createBrowserRouter([
 ])
 
 export function AppRouter() {
+  useEffect(() => {
+    function replaceLegacyRecordId({ detail: { originalId, issuedId } }) {
+      const { pathname, search, hash, state } = router.state.location
+      const segments = pathname.split('/')
+      const index = segments.findIndex((segment) => segment.toLowerCase() === originalId.toLowerCase())
+      if (index < 0) return
+      segments[index] = issuedId
+      void router.navigate({ pathname: segments.join('/'), search, hash }, { replace: true, state })
+    }
+    window.addEventListener(ISSUED_ROUTE_ID_EVENT, replaceLegacyRecordId)
+    return () => window.removeEventListener(ISSUED_ROUTE_ID_EVENT, replaceLegacyRecordId)
+  }, [])
   return <RouterProvider router={router} />
 }

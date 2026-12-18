@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranchSales } from '@/hooks/branch/useBranchSales'
 import { downloadSalesReceiptPdf } from '@/lib/export/pdfDownload'
 import { exportSaleToExcel } from '@/lib/export/invoiceExport'
+import { ROLES } from '@/lib/constants'
 import { toastError } from '@/lib/toast'
 import { saleDocumentReference } from '@/lib/salesReceipt'
 
@@ -143,8 +144,10 @@ export function SalesPage({
 
   const [companyData, setCompanyData] = useState(null)
   const [policies, setPolicies] = useState([])
+  const canLoadCompanySettings = user?.role === ROLES.B2B_ADMIN
 
   useEffect(() => {
+    if (!canLoadCompanySettings) return
     void (async () => {
       try {
         const [companyRes, policyRes] = await Promise.allSettled([
@@ -161,7 +164,7 @@ export function SalesPage({
         // Graceful: company branding falls back to user context, policies omitted
       }
     })()
-  }, [])
+  }, [canLoadCompanySettings])
 
   // One company object for both the preview modal and the PDF
   const company = {
