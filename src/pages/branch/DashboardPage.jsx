@@ -1,6 +1,7 @@
 import { FileDown, Calendar } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BranchKpiCards } from '@/components/feature/branch/dashboard/BranchKpiCards'
+import { BranchStockHealthCards } from '@/components/feature/branch/dashboard/BranchStockHealthCards'
 import { BranchWelcomeBanner } from '@/components/feature/branch/dashboard/BranchWelcomeBanner'
 import { DailySalesSummary } from '@/components/feature/branch/dashboard/DailySalesSummary'
 import { CounterSalesCard } from '@/components/feature/branch/dashboard/CounterSalesCard'
@@ -126,6 +127,10 @@ export function DashboardPage() {
         )}
       >
         <BranchKpiCards kpis={data.kpis} />
+
+        <MotionReveal delay={0.02}>
+          <BranchStockHealthCards health={data.stockHealth} loading={loading} />
+        </MotionReveal>
 
         <MotionReveal delay={0.03}>
           <DailySalesSummary summary={data.dailySummary} />

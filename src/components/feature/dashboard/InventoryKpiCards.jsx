@@ -1,25 +1,15 @@
 import { memo } from 'react'
-import { Boxes, FolderTree, Layers } from 'lucide-react'
+import { AlertTriangle, ClipboardList, PackageX, ReceiptText, Tag } from 'lucide-react'
 import { StatCard } from '@/components/shared/StatsCards'
 import { cn } from '@/lib/utils'
 
-// TL Inventory Overview KPIs
+// Stock-health tiles (proposal section 4). Counts come from products stock, not catalog size.
 const KPI_META = [
-  {
-    key: 'totalCategories',
-    label: 'Total Categories',
-    icon: FolderTree,
-  },
-  {
-    key: 'totalSubCategories',
-    label: 'Total subcategories',
-    icon: Layers,
-  },
-  {
-    key: 'totalItems',
-    label: 'Total items',
-    icon: Boxes,
-  },
+  { key: 'outOfStock', label: 'Out of stock', icon: PackageX },
+  { key: 'lowStock', label: 'Low stock', icon: AlertTriangle },
+  { key: 'openBranchRequests', label: 'Open branch requests', icon: ClipboardList },
+  { key: 'purchaseOrdersAwaitingApproval', label: 'POs awaiting approval', icon: ReceiptText },
+  { key: 'priceReviewsPending', label: 'Price reviews pending', icon: Tag },
 ]
 
 function formatCount(value) {
@@ -28,7 +18,7 @@ function formatCount(value) {
 
 function InventoryKpiCardsComponent({ kpis = {}, loading = false, className }) {
   return (
-    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-3', className)}>
+    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5', className)}>
       {KPI_META.map((meta, index) => {
         const Icon = meta.icon
         return (
