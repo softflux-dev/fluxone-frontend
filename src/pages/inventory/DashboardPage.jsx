@@ -6,14 +6,13 @@ import { StockOutChart } from '@/components/feature/dashboard/StockOutChart'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SlowLoadingBanner, useSlowLoadingHint } from '@/components/shared/SlowLoadingBanner'
-import { Button } from '@/components/ui/button'
+import { RefreshCw } from 'lucide-react'
 import { useAuthSession } from '@/hooks/shared/useAuthSession'
 import { useInventoryDashboard } from '@/hooks/inventory/useInventoryDashboard'
 import { toastError, toastInfo } from '@/lib/toast'
 
 export function DashboardPage() {
   const { user } = useAuthSession()
-  const name = user?.name || user?.fullName || 'Inventory Manager'
   const [searchParams, setSearchParams] = useSearchParams()
   const focusAlerts = searchParams.get('focus') === 'alerts'
   const requestId = searchParams.get('requestId') || ''
@@ -29,6 +28,7 @@ export function DashboardPage() {
     alertsLoading,
     error,
     reload,
+    updatedAt,
   } = useInventoryDashboard()
 
   const slowHint = useSlowLoadingHint(loading || alertsLoading)
@@ -63,20 +63,24 @@ export function DashboardPage() {
     <div className="space-y-5 pb-8 sm:space-y-6">
       <MotionHeader>
         <PageHeader
-          eyebrow="Inventory"
-          title="Inventory Overview"
-          description={`Hi ${name} — Inventory Overview KPIs, stock alerts, and stock graph.`}
+          eyebrow={user?.tenantName || 'Overview'}
+          title="Inventory Dashboard"
+          description="Stock health, alerts and stock movement"
           actions={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={loading}
-              onClick={reload}
-              className="w-full sm:w-auto"
-            >
-              Refresh
-            </Button>
+            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+              <span className="text-xs text-slate-500">
+                {updatedAt ? `Last updated ${updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Not loaded yet'}
+              </span>
+              <button
+                type="button"
+                onClick={reload}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+              >
+                <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                Refresh
+              </button>
+            </div>
           }
         />
       </MotionHeader>
@@ -87,13 +91,14 @@ export function DashboardPage() {
         <MotionReveal delay={0.04}>
           <div>
             <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-slate-400 uppercase">
-              Inventory Overview KPI&apos;s
+              Stock health
             </p>
             <InventoryKpiCards kpis={kpis} loading={loading} />
           </div>
         </MotionReveal>
 
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2 xl:gap-6">
+        <div className="space-y-5">
+          {/* Stacked full width: the alert table and the stock chart need the room */}
           <MotionReveal delay={0.08}>
             <StockAlertsTable
               items={alerts}

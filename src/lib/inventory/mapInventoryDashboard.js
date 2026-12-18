@@ -1,29 +1,24 @@
 // Inventory dashboard mappers — KPIs, alerts, stock-graph pie by date
 
+// Same three states and wording as Control (Stock Alerts and Threshold tables). Plain text, no status colours.
 export const STOCK_STATUS_META = {
-  red: {
-    label: 'Red',
-    hint: 'Out of stock or critically low — replenish immediately',
-    color: '#ef4444',
-    bg: 'bg-red-50',
-    text: 'text-red-700',
-    ring: 'ring-red-100',
+  out: {
+    label: 'Out of stock',
+    bg: 'bg-slate-100',
+    text: 'text-slate-700',
+    ring: 'ring-slate-200',
   },
-  yellow: {
-    label: 'Yellow',
-    hint: 'Below reorder point — plan a purchase soon',
-    color: '#f59e0b',
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    ring: 'ring-amber-100',
+  low: {
+    label: 'Low stock',
+    bg: 'bg-slate-100',
+    text: 'text-slate-700',
+    ring: 'ring-slate-200',
   },
-  green: {
-    label: 'Green',
-    hint: 'Stock level is healthy',
-    color: '#22c55e',
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    ring: 'ring-emerald-100',
+  in: {
+    label: 'In stock',
+    bg: 'bg-slate-100',
+    text: 'text-slate-700',
+    ring: 'ring-slate-200',
   },
 }
 
@@ -41,10 +36,13 @@ export const PIE_COLORS = [
   '#a855f7',
 ]
 
+// Stock-health KPIs from GET /api/inventory/dashboard (kpis)
 export const EMPTY_KPIS = {
-  totalCategories: 0,
-  totalSubCategories: 0,
-  totalItems: 0,
+  outOfStock: 0,
+  lowStock: 0,
+  openBranchRequests: 0,
+  purchaseOrdersAwaitingApproval: 0,
+  priceReviewsPending: 0,
 }
 
 // TL source wording
@@ -66,8 +64,8 @@ function toDayKey(value) {
 }
 
 export function normalizeAlert(row = {}) {
-  const status = String(row.status || 'green').toLowerCase()
-  const safeStatus = STOCK_STATUS_META[status] ? status : 'green'
+  const status = String(row.status || 'in').toLowerCase()
+  const safeStatus = STOCK_STATUS_META[status] ? status : 'in'
   return {
     id: row.id,
     name: row.name || '—',
@@ -80,11 +78,7 @@ export function normalizeAlert(row = {}) {
 
 export function normalizeKpis(raw) {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_KPIS }
-  return {
-    totalCategories: Number(raw.totalCategories ?? raw.total_categories ?? 0),
-    totalSubCategories: Number(raw.totalSubCategories ?? raw.total_sub_categories ?? 0),
-    totalItems: Number(raw.totalItems ?? raw.total_items ?? 0),
-  }
+  return Object.fromEntries(Object.keys(EMPTY_KPIS).map((key) => [key, Number(raw[key] ?? 0)]))
 }
 
 // Keep day-level rows so the pie can filter by date dropdown

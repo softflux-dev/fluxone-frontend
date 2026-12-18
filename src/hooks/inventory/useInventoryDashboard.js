@@ -21,6 +21,7 @@ export function useInventoryDashboard() {
     loading,
     alertsLoading,
     error,
+    updatedAt,
   } = useAppSelector((state) => state.inventoryDashboard)
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export function useInventoryDashboard() {
     loading,
     alertsLoading,
     error,
+    updatedAt: updatedAt ? new Date(updatedAt) : null,
     reload: () => dispatch(fetchInventoryDashboard()),
   }
 }
