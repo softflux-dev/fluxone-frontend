@@ -3,7 +3,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import ExcelJS from 'exceljs'
 import { createServer } from 'vite'
-import { receiptDocument, receiptPaymentRows } from '../src/lib/salesReceipt.js'
+import { invoiceDocuments, receiptDocument, receiptPaymentRows } from '../src/lib/salesReceipt.js'
 
 const exchange = {
   id: '9df5372b-2ef6-45ab-997c-b37062eca9c4',
@@ -24,6 +24,31 @@ const exchange = {
   items: [{ name: 'Replacement', quantity: 1, lineTotal: 25 }, { name: 'Given back', quantity: 1, isReturned: true, lineTotal: 20 }],
 }
 
+async function createFrontendServer(t) {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const vite = await createServer({
+    configFile: false,
+    root,
+    resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
+    server: { middlewareMode: true, ws: false, watch: null },
+    logLevel: 'silent',
+  })
+  t.after(() => vite.close())
+  return vite
+}
+
+test('invoice chooser references retain the sales API order for single and multiple invoices', () => {
+  const newestFirst = [
+    { invoiceId: 'NEWEST01', documentKind: 'exchange' },
+    { invoiceId: 'OLDER001', documentKind: 'return' },
+    { invoiceId: 'ROOT0001', documentKind: 'sale' },
+  ]
+  assert.deepEqual(invoiceDocuments({ documentRefs: newestFirst }), newestFirst)
+  assert.deepEqual(invoiceDocuments({ documentRefs: [newestFirst[2]] }), [newestFirst[2]])
+  assert.deepEqual(invoiceDocuments({ documentRefs: [{ id: 'legacy-sale', invoiceId: null }] }), [])
+  assert.deepEqual(invoiceDocuments({}), [])
+})
+
 test('receipts select the exact invoice barcode and show the adjustment settlement', () => {
   assert.equal(receiptDocument(exchange).barcode, 'EXC00001')
   assert.equal(receiptDocument({ ...exchange, invoiceId: null, legacySaleNumber: 'OLD-123' }).barcode, 'OLD-123')
@@ -37,15 +62,7 @@ test('receipts select the exact invoice barcode and show the adjustment settleme
 })
 
 test('PDF and Excel retain document identity, settlement and unique filenames', async (t) => {
-  const root = fileURLToPath(new URL('../', import.meta.url))
-  const vite = await createServer({
-    configFile: false,
-    root,
-    resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
-    server: { middlewareMode: true, ws: false, watch: null },
-    logLevel: 'silent',
-  })
-  t.after(() => vite.close())
+  const vite = await createFrontendServer(t)
   const { buildSalesReceiptPdf } = await vite.ssrLoadModule('/src/lib/export/pdfDownload.js')
   const { exportSaleToExcel } = await vite.ssrLoadModule('/src/lib/export/invoiceExport.js')
   const { invoiceAmounts } = await vite.ssrLoadModule('/src/components/feature/branch/sales/salesTableUtils.js')
@@ -90,4 +107,79 @@ test('PDF and Excel retain document identity, settlement and unique filenames', 
     'Net Tender': 5,
   })) assert.equal(firstLine[headers.indexOf(field)], expected)
   assert.equal(secondLine[headers.indexOf('Line Total')], -20)
+})
+
+test('short receipt stays full size and a long receipt fits one page', async (t) => {
+  const vite = await createFrontendServer(t)
+  const { buildSalesReceiptPdf } = await vite.ssrLoadModule('/src/lib/export/pdfDownload.js')
+  const originalDocument = globalThis.document
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII='
+  globalThis.document = {
+    createElement: () => {
+      const context = {
+        save() {},
+        restore() {},
+        translate() {},
+        clearRect() {},
+        fillRect() {},
+        fillText() {},
+        measureText: (text) => ({ width: String(text).length * 6 }),
+      }
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => context,
+        toDataURL: () => png,
+      }
+    },
+  }
+  t.after(() => {
+    if (originalDocument === undefined) delete globalThis.document
+    else globalThis.document = originalDocument
+  })
+  const shortSale = {
+    saleNumber: 'SHORT-SALE',
+    soldAt: '2026-02-13T12:00:00Z',
+    status: 'completed',
+    subtotal: 30,
+    finalAmount: 30,
+    paidAmount: 30,
+    items: [
+      { name: 'Tea', quantity: 1, unitPrice: 10, lineTotal: 10 },
+      { name: 'Coffee', quantity: 2, unitPrice: 10, lineTotal: 20 },
+    ],
+  }
+  const shortReceipt = await buildSalesReceiptPdf(shortSale)
+  assert.equal(shortReceipt.scale, 1)
+  assert.equal(shortReceipt.doc.getNumberOfPages(), 1)
+  const shortPdf = shortReceipt.doc.output()
+  assert.ok(shortPdf.includes('THANK YOU!'))
+  assert.ok(shortPdf.includes('Receipt No: SHORT-SALE'))
+
+  const longSale = {
+    saleNumber: 'LONG-SALE',
+    soldAt: '2026-02-13T12:00:00Z',
+    status: 'completed',
+    subtotal: 480,
+    finalAmount: 480,
+    paidAmount: 480,
+    items: Array.from({ length: 30 }, (_, index) => ({
+      name: `Long invoice item ${String(index + 1).padStart(2, '0')} with a wrapped description`,
+      variantLabel: 'Large variant',
+      quantity: 1,
+      unitPrice: 16,
+      lineTotal: 16,
+    })),
+  }
+  const policies = [
+    { name: 'Returns', detail: 'Items may be returned according to the store policy. '.repeat(5) },
+    { name: 'Warranty', detail: 'Keep the original receipt for warranty support. '.repeat(5) },
+  ]
+  const longReceipt = await buildSalesReceiptPdf(longSale, { name: 'FluxOne Test' }, policies)
+  const pdf = longReceipt.doc.output()
+  assert.ok(longReceipt.scale < 1)
+  assert.equal(longReceipt.doc.getNumberOfPages(), 1)
+  for (const value of ['FluxOne Test', 'Long invoice item 30', 'Total', 'Returns', 'Warranty', 'Payment Status', 'THANK YOU!', 'Receipt No: LONG-SALE', '/Subtype /Image']) {
+    assert.ok(pdf.includes(value), value)
+  }
 })

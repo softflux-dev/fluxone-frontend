@@ -149,24 +149,10 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleRowActions({ sale, onView, onExport }) {
-  const [exporting, setExporting] = useState(false)
-
-  async function handleExport() {
-    setExporting(true)
-    try {
-      await onExport(sale)
-    } finally {
-      setExporting(false)
-    }
-  }
-
+function SaleRowActions({ sale, onView }) {
   return (
     <div className="inline-flex items-center gap-1">
       <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
-      {onExport && (
-        <ActionIconButton action="export" onClick={handleExport} disabled={exporting} aria-busy={exporting} />
-      )}
     </div>
   )
 }
@@ -215,7 +201,7 @@ function SaleDateTime({ sale, showHardware }) {
   )
 }
 
-function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColumns, showBranchSaleDetails }) {
+function SaleMobileCard({ sale, index, money, onView, showEmployeeColumns, showBranchSaleDetails }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -280,7 +266,7 @@ function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColu
       </div>
 
       <div className="mt-3 flex justify-end">
-        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
+        <SaleRowActions sale={sale} onView={onView} />
       </div>
     </DataCard>
   )
@@ -297,7 +283,6 @@ export function SalesTable({
   onPageChange,
   onPageSizeChange,
   onView,
-  onExport,
   sort,
   onSort,
   showEmployeeColumns = false,
@@ -349,7 +334,6 @@ export function SalesTable({
               index={rowOffset + i + 1}
               money={money}
               onView={onView}
-              onExport={onExport}
             />
           ))}
           desktop={
@@ -449,7 +433,7 @@ export function SalesTable({
                         </div>
                       </TableCell>
                       <TableActionsCell sticky width={96}>
-                        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
+                        <SaleRowActions sale={sale} onView={onView} />
                       </TableActionsCell>
                     </TableRow>
                   )

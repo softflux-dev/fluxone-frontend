@@ -87,7 +87,6 @@ export const endpoints = {
     sales: {
       list: '/branch/sales',
       detail: (id) => `/branch/sales/${id}`,
-      exportDetails: (id) => `/branch/sales/${id}/export`,
       refund: (id) => `/branch/sales/${id}/refund`,
     },
     discounts: {

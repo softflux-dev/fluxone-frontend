@@ -1,7 +1,7 @@
 import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { useEffect, useRef } from 'react'
 import JsBarcode from 'jsbarcode'
-import { X, Check } from 'lucide-react'
+import { ArrowLeft, X, Check, Receipt, RefreshCcw, Undo2, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useCurrency } from '@/hooks/shared/useCurrency'
@@ -27,6 +27,33 @@ function itemExtras(item) {
   return { variant, child: child && child !== item.name ? child : '' }
 }
 
+// Visual style per document type in the invoice list
+const KIND_STYLES = {
+  sale: {
+    label: 'Sale',
+    Icon: Receipt,
+    wrap: 'bg-purple-100 text-purple-700',
+    badge: 'bg-purple-50 text-purple-700 ring-purple-200',
+  },
+  exchange: {
+    label: 'Exchange',
+    Icon: RefreshCcw,
+    wrap: 'bg-amber-100 text-amber-700',
+    badge: 'bg-amber-50 text-amber-700 ring-amber-200',
+  },
+  return: {
+    label: 'Return',
+    Icon: Undo2,
+    wrap: 'bg-rose-100 text-rose-700',
+    badge: 'bg-rose-50 text-rose-700 ring-rose-200',
+  },
+}
+
+function kindStyle(entry) {
+  const key = entry.originalInvoiceId ? String(entry.documentKind || '').toLowerCase() : 'sale'
+  return KIND_STYLES[key] || KIND_STYLES.sale
+}
+
 function Dashed() {
   return <div className="my-3 border-t border-dashed border-slate-300" />
 }
@@ -42,7 +69,19 @@ function Row({ label, value }) {
 
 // Invoice preview dialog: same design as the receipt image.
 // Scrollable body with a hidden scrollbar; only a Print (PDF) button in the footer.
-export function SalesInvoiceModal({ open, sale, history = [], onSelectDocument, showEmployee = false, company = {}, policies = [], onClose, onPrint }) {
+export function SalesInvoiceModal({
+  open,
+  sale,
+  invoiceList = [],
+  listTitle = '',
+  onSelectDocument,
+  onBackToList,
+  showEmployee = false,
+  company = {},
+  policies = [],
+  onClose,
+  onPrint,
+}) {
   const { currency: tenantCurrency } = useCurrency()
   const barcodeRef = useRef(null)
 
@@ -93,13 +132,113 @@ export function SalesInvoiceModal({ open, sale, history = [], onSelectDocument, 
       <DialogContent
         className="flex max-h-[92vh] w-[94vw] max-w-md flex-col gap-0 overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 shadow-2xl print:border-none print:shadow-none [&>button]:hidden"
       >
-        {sale ? (
+        {!sale && invoiceList.length > 0 ? (
+          <>
+            {/* Header */}
+            <div className="relative shrink-0 border-b border-slate-100  from-purple-50 via-white to-white px-6 pt-6 pb-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-11 items-center justify-center rounded-2xl bg-purple-800 text-white shadow-md shadow-purple-800/25">
+                    <Receipt className="size-5" />
+                  </div>
+                  <div>
+                    <DialogTitle className="text-lg font-semibold tracking-tight text-slate-900">
+                      Invoices
+                    </DialogTitle>
+                    {listTitle ? (
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Sale{' '}
+                        <span className="font-mono font-medium text-slate-700">{listTitle}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => onClose?.()}
+                  className="cursor-pointer rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 [scrollbar-width:thin]">
+              <ul className="space-y-3">
+                {invoiceList.map((entry) => {
+                  const { label, Icon, wrap, badge } = kindStyle(entry)
+                  return (
+                    <li key={entry.invoiceId}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectDocument(entry)}
+                        className="group flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-300 hover:bg-purple-50/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                      >
+                        <span
+                          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${wrap}`}
+                        >
+                          <Icon className="size-5" />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-900">{label}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${badge}`}
+                            >
+                              {label}
+                            </span>
+                          </span>
+                          {entry.soldAt ? (
+                            <span className="mt-1 block text-xs text-slate-500">
+                              {formatDateTimeInline(entry.soldAt)}
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-purple-800 transition group-hover:bg-white">
+                            {entry.invoiceId}
+                          </span>
+                          <ChevronRight className="size-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-purple-700" />
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+
+            {/* Footer */}
+            <div className="flex shrink-0 items-center justify-between border-t border-slate-100 bg-slate-50/60 px-6 py-3">
+              <span className="text-xs text-slate-500">
+                {invoiceList.length} {invoiceList.length === 1 ? 'document' : 'documents'}
+              </span>
+              <span className="text-[11px] text-slate-400">Select one to view the receipt</span>
+            </div>
+          </>
+        ) : sale ? (
           <>
             {/* Header: title + close */}
             <div className="flex shrink-0 items-center justify-between px-6 pt-5 pb-3">
-              <DialogTitle className="text-base font-semibold text-slate-800">
-                {document.label} {document.invoiceId || document.legacyReference || document.saleNumber}
-              </DialogTitle>
+              <div className="flex min-w-0 items-center gap-3">
+                {onBackToList ? (
+                  <button
+                    type="button"
+                    aria-label="Back to invoices"
+                    onClick={onBackToList}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-purple-800 hover:bg-purple-50"
+                  >
+                    <ArrowLeft className="size-4" />
+                    Invoices
+                  </button>
+                ) : null}
+                <DialogTitle className="truncate text-base font-semibold text-slate-800">
+                  {document.label} {document.invoiceId || document.legacyReference || document.saleNumber}
+                </DialogTitle>
+              </div>
               <button
                 type="button"
                 aria-label="Close"
@@ -236,27 +375,6 @@ export function SalesInvoiceModal({ open, sale, history = [], onSelectDocument, 
                   {paymentStatus.label}
                 </span>
               </div>
-
-              {history.length > 1 && (
-                <section className="mt-4 border-t border-dashed border-slate-300 pt-3 print:hidden">
-                  <h3 className="text-sm font-semibold">Invoice history</h3>
-                  <ul className="mt-2 space-y-1 text-xs">
-                    {[...history].sort((a, b) => Number(Boolean(a.originalInvoiceId)) - Number(Boolean(b.originalInvoiceId))).map((entry) => (
-                      <li key={entry.invoiceId}>
-                        <button
-                          type="button"
-                          aria-current={entry.invoiceId === sale.invoiceId ? 'true' : undefined}
-                          className="flex w-full justify-between rounded px-2 py-1 text-left text-purple-800 hover:bg-purple-50 aria-current:bg-purple-100"
-                          onClick={() => onSelectDocument(entry)}
-                        >
-                          <span className="capitalize">{entry.originalInvoiceId ? entry.documentKind : 'Original sale'}</span>
-                          <span className="font-mono">{entry.invoiceId}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {/* Policies */}
               {activePolicies.length ? (
