@@ -36,7 +36,7 @@ import {
 
 // Purple Sale ID 
 
-function SaleIdBadge({ sale, onView }) {
+function SaleIdBadge({ sale }) {
   return (
     <div className="min-w-0 space-y-1">
       {sale.invoiceId && (
@@ -47,21 +47,6 @@ function SaleIdBadge({ sale, onView }) {
       </div>
       {sale.matchedInvoiceId && sale.matchedInvoiceId !== sale.invoiceId && (
         <div className="text-xs text-slate-600">Match <span className="font-mono">{sale.matchedInvoiceId}</span></div>
-      )}
-      {sale.documentRefs?.length > 1 && (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-slate-600">Invoice history ({sale.documentRefs.length})</summary>
-          <ul className="space-y-1 py-1">
-            {sale.documentRefs.map((document) => (
-              <li key={document.invoiceId}>
-                <button type="button" className="text-left text-purple-800 hover:underline" onClick={() => onView(document)}>
-                  <span className="font-mono">{document.invoiceId}</span>{' '}
-                  <span className="capitalize">{document.originalInvoiceId ? document.documentKind : 'Original sale'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
     </div>
   )
@@ -216,7 +201,7 @@ function SaleMobileCard({ sale, index, money, onView, showEmployeeColumns, showB
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-slate-400">#{index}</p>
-          <SaleIdBadge sale={sale} onView={onView} />
+          <SaleIdBadge sale={sale} />
           <div className="pt-0.5 text-xs text-slate-600">
             <SaleDateTime sale={sale} showHardware={showBranchSaleDetails} />
           </div>
@@ -382,7 +367,7 @@ export function SalesTable({
                   return (
                     <TableRow key={sale.id}>
                       <TableCell className="overflow-hidden">
-                        <SaleIdBadge sale={sale} onView={onView} />
+                        <SaleIdBadge sale={sale} />
                       </TableCell>
                       {showBranchSaleDetails && (
                         <TableCell className="overflow-hidden">
