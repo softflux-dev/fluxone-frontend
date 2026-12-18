@@ -3,11 +3,13 @@ import { DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency
 import { formatClockTime, formatDateTimeInline, formatDateTimeParts } from '@/lib/formatDateTime'
 import { getDisplayId } from '@/lib/formatDisplayId'
 import { imageUrlToPngDataUrl } from '@/lib/export/pdfImage'
-import { invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
+import { invoiceAmounts, invoiceStatus } from '@/components/feature/branch/sales/salesTableUtils'
+import { receiptDocument, receiptLineTotal, receiptPaymentRows } from '@/lib/salesReceipt'
 import JsBarcode from 'jsbarcode'
 
 function safeFilename(value, fallback = 'download') {
   const base = String(value || fallback)
+    // eslint-disable-next-line no-control-regex -- control characters are invalid in filenames.
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
     .replace(/\s+/g, '-')
     .slice(0, 80)
@@ -384,10 +386,19 @@ export function downloadBranchDashboardPdf({
   // Key KPIs — Profit only (no Average Ticket)
   y = drawBwRow(
     doc,
-    [`Total sales: ${money(kpis.totalSales)}`, `Profit: ${money(kpis.profit)}`],
+    [`Net sales: ${money(kpis.totalSales)}`, `Profit: ${money(kpis.profit)}`],
     y,
     margin,
   )
+  y = drawBwRow(doc, [
+    `Gross sales: ${money(kpis.grossSales ?? kpis.totalSales)}`,
+    `Returns: ${money(kpis.totalReturns)}`,
+    `Exchange credit: ${money(kpis.exchangeCredit)}`,
+  ], y, margin)
+  y = drawBwRow(doc, [
+    `Net tax: ${money(kpis.totalTax)}`,
+    `Net tender: ${money(kpis.netTender)}`,
+  ], y, margin)
   y = drawBwRow(
     doc,
     [`Sales change: ${pct(kpis.salesChangePct)}`, `Profit change: ${pct(kpis.profitChangePct)}`],
@@ -406,7 +417,7 @@ export function downloadBranchDashboardPdf({
   y = drawBwRow(
     doc,
     [
-      `Revenue: ${money(dailySummary.revenue || kpis.totalSales)}`,
+      `Revenue: ${money(dailySummary.revenue ?? kpis.totalSales)}`,
       `Items sold: ${Number(dailySummary.itemsSold || 0).toLocaleString()}`,
     ],
     y,
@@ -524,8 +535,8 @@ export function downloadBranchDashboardPdf({
 
 /** Generate a Code128 barcode as a PNG data URL for the given value. */
 async function generateBarcodeDataUrl(value) {
-  const canvas = document.createElement('canvas')
   try {
+    const canvas = document.createElement('canvas')
     JsBarcode(canvas, String(value), {
       format: 'CODE128',
       width: 2,
@@ -549,35 +560,21 @@ function moneyNum(value) {
 }
 
 // Narrow receipt layout (80 mm) matching the approved design.
-export async function downloadSalesReceiptPdf(sale, company = {}, policies = []) {
+export async function buildSalesReceiptPdf(sale, company = {}, policies = []) {
   if (!sale) throw new Error('Sale is missing')
   const currency = normalizeCurrency(sale.currency || DEFAULT_CURRENCY)
   const money0 = (amount) => formatMoney(amount, currency)
 
   const items = Array.isArray(sale.items) ? sale.items : []
-  const amounts = sale.invoiceAmounts
-    ? sale.invoiceAmounts
-    : {
-        subtotal: moneyNum(sale.subtotal ?? 0),
-        tax: moneyNum(sale.taxAmount ?? 0),
-        discount: moneyNum(sale.discountAmount ?? 0),
-        final: moneyNum(sale.finalAmount ?? 0),
-        rounding: 0,
-      }
-
-  // Actual Amount = items before discount. Sub Total = Actual - Discount.
-  const linesTotal = items.reduce(
-    (sum, i) => sum + (moneyNum(i.lineTotal ?? i.line_total) || 0),
-    0,
-  )
+  const document = receiptDocument(sale)
+  const amounts = invoiceAmounts(sale)
   const discount = moneyNum(amounts.discount)
-  const actualAmount = linesTotal || moneyNum(amounts.subtotal) + discount
-  const subTotal = actualAmount - discount
+  const subTotal = moneyNum(amounts.subtotal)
+  const actualAmount = subTotal + discount
   const tax1 = moneyNum(amounts.tax)
   const tax2 = 0
   const rounding = moneyNum(amounts.rounding)
   const finalTotal = moneyNum(amounts.final)
-  const paid = moneyNum(sale.paidAmount ?? sale.paid_amount ?? finalTotal)
   const paymentStatus = invoiceStatus(sale)
 
   const W = 80
@@ -646,7 +643,7 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   doc.setTextColor(0)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
-  doc.text('Cash Receipt', cx, y, { align: 'center' })
+  doc.text(`${document.label} Receipt`, cx, y, { align: 'center' })
   y += 4
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
@@ -657,9 +654,10 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
 
   // ---- Meta ----
   const parts = formatDateTimeParts(sale.soldAt)
-  const saleDisplayId = getDisplayId(sale)
-  if (saleDisplayId) row('Sale ID', saleDisplayId)
-  row('# Transaction', sale.saleNumber || '—')
+  row('Sale ID', document.saleNumber || '—')
+  row('Invoice ID', document.invoiceId || '—')
+  if (document.legacyReference) row('Legacy reference', document.legacyReference)
+  if (document.originalInvoiceId) row('Original Invoice ID', document.originalInvoiceId)
   row('Date', formatDateTimeInline(sale.soldAt) || parts.date)
   row('Time', parts.time)
   row('Cashier', sale.cashierName || '—')
@@ -688,7 +686,7 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
     doc.setTextColor(0)
     doc.text(nameLines, margin, y)
     doc.text(String(Number(item.quantity || 0)), qtyX, y, { align: 'center' })
-    doc.text(money0(item.lineTotal ?? item.line_total ?? 0), R, y, { align: 'right' })
+    doc.text(money0(receiptLineTotal(sale, item)), R, y, { align: 'right' })
     y += nameLines.length * 4
     if (variant) {
       doc.setFontSize(7.5)
@@ -707,6 +705,7 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   row('Sub Total', money0(subTotal))
   row('Tax 1', money0(tax1))
   row('Tax 2', money0(tax2))
+  if (sale.invoiceId && document.kind === 'exchange') row('Tax reversed', money0(tax1 - Number(sale.netTax)))
   row('Rounding', money0(rounding))
   y += 1
 
@@ -717,13 +716,14 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10.5)
   doc.setTextColor(0)
-  doc.text('Total', margin + 2, y + 0.8)
+  doc.text(document.kind === 'exchange' ? 'Replacement total' : document.kind === 'return' ? 'Refund total' : 'Total', margin + 2, y + 0.8)
   doc.text(money0(finalTotal), R - 2, y + 0.8, { align: 'right' })
   y += 9
 
   // ---- Payment ----
   row('Payment', '', { bold: true, size: 9.5, gap: 5 })
-  row('Cash', money0(paid), { gap: 5 })
+  if (sale.invoiceDetails?.paymentMethod) row('Method', sale.invoiceDetails.paymentMethod)
+  for (const [label, amount] of receiptPaymentRows(sale)) row(label, money0(amount), { gap: 5 })
   dashed()
 
   // Payment status pill
@@ -785,7 +785,7 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
   y += 5
 
   // ---- Barcode ----
-  const barcodeValue = sale.saleNumber || sale.id || ''
+  const barcodeValue = document.barcode
   if (barcodeValue) {
     const barcodeDataUrl = await generateBarcodeDataUrl(barcodeValue)
     if (barcodeDataUrl) {
@@ -807,14 +807,18 @@ export async function downloadSalesReceiptPdf(sale, company = {}, policies = [])
     y += 4.5
     doc.setFontSize(7.5)
     doc.setTextColor(130)
-    const kind = sale.type || sale.saleType || (sale.refunded ? 'Refund' : 'Sale')
-    doc.text(`Type: ${String(kind).replace(/^./, (c) => c.toUpperCase())}`, cx, y, {
+    doc.text(`Type: ${document.label}`, cx, y, {
       align: 'center',
     })
     doc.setTextColor(0)
   }
 
-  const filename = `receipt-${safeFilename(sale.saleNumber || 'sale')}.pdf`
+  const filename = `receipt-${safeFilename(document.fileKey)}.pdf`
+  return { doc, filename }
+}
+
+export async function downloadSalesReceiptPdf(sale, company, policies) {
+  const { doc, filename } = await buildSalesReceiptPdf(sale, company, policies)
   doc.save(filename)
   return { filename }
 }

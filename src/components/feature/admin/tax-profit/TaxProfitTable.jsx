@@ -22,7 +22,6 @@ import {
   finalPriceFromSelling,
 } from '@/lib/products/pricing'
 import {
-  ADMIN_PRICING_LEGEND,
   FINAL_PRICE_FORMULA,
   MARGIN_FORMULA,
   PROFIT_PCT_FORMULA,
@@ -450,6 +449,9 @@ export function TaxProfitTable({
                       {visibleColumns.totalRevenue && (
                         <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
                           {formatPlain(p.totalRevenue ?? 0)}
+                          <div className="text-[11px] font-normal text-slate-500">
+                            Net tax {formatPlain(p.totalTax ?? 0)}
+                          </div>
                         </TableCell>
                       )}
 

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 const KPI_META = [
   {
     key: 'totalSales',
-    label: 'Total Sales',
+    label: 'Net Sales',
     subtitle: 'Daily branch turnover',
     icon: CircleDollarSign,
     money: true,

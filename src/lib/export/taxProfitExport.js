@@ -41,6 +41,7 @@ function buildRows(items = []) {
       profit: `${formatAmount(profitAmount)} (${profitPercent}%)`,
       unitsSold: String(p.unitsSold ?? 0),
       totalRevenue: formatAmount(p.totalRevenue ?? 0),
+      totalTax: formatAmount(p.totalTax ?? 0),
       totalProfit: formatAmount(p.totalProfit ?? 0),
     }
   })
@@ -64,7 +65,8 @@ export async function exportTaxProfitCsv({ items = [], currency = 'PKR', from, t
     `Final Price incl. Tax (${code})`,
     'Profit % · Profit Amount',
     'Total Units Sold',
-    `Total Revenue (${code})`,
+    `Net Revenue (${code})`,
+    `Net Transaction Tax (${code})`,
     `Total Profit (${code})`,
   ]
 
@@ -89,6 +91,7 @@ export async function exportTaxProfitCsv({ items = [], currency = 'PKR', from, t
       r.profit,
       r.unitsSold,
       r.totalRevenue,
+      r.totalTax,
       r.totalProfit,
     ]),
   })
@@ -117,17 +120,18 @@ export function exportTaxProfitPdf({ items = [], currency = 'PKR', from, to } = 
   y += 6
 
   const cols = [
-    { label: 'SKU', w: 24 },
-    { label: 'Product', w: 34 },
+    { label: 'SKU', w: 22 },
+    { label: 'Product', w: 28 },
     { label: 'Barcode', w: 22 },
-    { label: 'Category', w: 24 },
+    { label: 'Category', w: 22 },
     { label: 'Purchase', w: 18 },
     { label: 'Selling', w: 18 },
-    { label: 'Tax', w: 26 },
+    { label: 'Catalog Tax', w: 24 },
     { label: 'Final (incl. Tax)', w: 22 },
-    { label: 'Profit', w: 28 },
+    { label: 'Profit', w: 26 },
     { label: 'Units Sold', w: 16 },
-    { label: 'Revenue', w: 22 },
+    { label: 'Net Revenue', w: 22 },
+    { label: 'Net Tax', w: 15 },
     { label: 'Total Profit', w: 22 },
   ]
   const startX = margin
@@ -168,6 +172,7 @@ export function exportTaxProfitPdf({ items = [], currency = 'PKR', from, to } = 
       r.profit,
       r.unitsSold,
       r.totalRevenue,
+      r.totalTax,
       r.totalProfit,
     ]
     let x = startX

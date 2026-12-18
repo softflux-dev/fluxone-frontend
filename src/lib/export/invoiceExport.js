@@ -4,12 +4,13 @@ import { downloadBillingInvoicePdf } from '@/lib/export/pdfDownload'
 import { currencyAmountLabel, DEFAULT_CURRENCY, formatMoney, normalizeCurrency } from '@/lib/currency'
 import { employeeDisplayId } from '@/lib/employeeDisplay'
 import { formatDateTimeInline } from '@/lib/formatDateTime'
-import { displaySaleRef } from '@/lib/formatDisplayId'
 import { moneyNum } from '@/components/feature/branch/sales/salesTableUtils'
+import { invoiceSettlement, receiptDocument, receiptLineTotal } from '@/lib/salesReceipt'
 
 const SALE_EXPORT_HEADERS = [
-  'Sale ID', 'Invoice Number', 'Date & Time', 'Employee Name', 'Employee ID',
-  'Designation', 'Hardware ID', 'Status', 'Currency', 'Sale Total',
+  'Sale ID', 'Invoice ID', 'Document Kind', 'Original Invoice ID', 'Legacy Reference', 'Date & Time',
+  'Employee Name', 'Employee ID', 'Designation', 'Hardware ID', 'Status', 'Currency',
+  'Document Total', 'Net Sales', 'Net Tax', 'Tendered', 'Exchange Credit', 'Refund Paid', 'Change', 'Net Tender',
   'Item', 'Variant', 'Quantity', 'Unit Price', 'Item Discount', 'Item Tax', 'Line Total',
   'Returned', 'Exchange',
 ]
@@ -17,11 +18,15 @@ const SALE_EXPORT_HEADERS = [
 export async function exportSaleToExcel(sale) {
   if (!sale?.id) throw new Error('Sale details are missing')
 
-  const saleId = displaySaleRef(sale)
+  const document = receiptDocument(sale)
+  const settlement = invoiceSettlement(sale)
   const employee = sale.employee
   const details = [
-    saleId,
-    sale.saleNumber,
+    document.saleNumber,
+    document.invoiceId,
+    document.label,
+    document.originalInvoiceId,
+    document.legacyReference,
     formatDateTimeInline(sale.soldAt),
     employee?.fullName || sale.cashierName,
     employee ? employeeDisplayId(employee) : '',
@@ -30,25 +35,34 @@ export async function exportSaleToExcel(sale) {
     sale.status,
     sale.currency,
   ]
-  const saleTotal = moneyNum(sale.finalAmount)
+  const totals = [
+    moneyNum(settlement?.replacement ?? sale.finalAmount),
+    moneyNum(sale.netSales),
+    moneyNum(sale.netTax),
+    moneyNum(sale.paidAmount),
+    settlement?.credit ?? 0,
+    settlement?.cashBack ?? moneyNum(sale.refundAmount),
+    settlement?.change ?? 0,
+    moneyNum(sale.netTender),
+  ]
   const rows = sale.items?.length ? sale.items.map((item, index) => [
     ...details,
-    index === 0 ? saleTotal : '',
+    ...totals.map((value) => index === 0 ? value : ''),
     item.name,
     item.variantLabel,
     moneyNum(item.quantity),
     moneyNum(item.unitPrice),
     moneyNum(item.discountAmount),
     moneyNum(item.taxAmount),
-    moneyNum(item.lineTotal),
+    receiptLineTotal(sale, item),
     item.isReturned ? 'Yes' : 'No',
     item.isExchange ? 'Yes' : 'No',
-  ]) : [[...details, saleTotal]]
+  ]) : [[...details, ...totals]]
 
   await exportRowsToStyledExcel({
-    filename: `Sale-${saleId === '—' ? sale.saleNumber || sale.id : saleId}`,
+    filename: `Sale-${safeFilename(document.fileKey, 'sale')}`,
     exactFileName: true,
-    sheetName: 'Sale Details',
+    sheetName: 'Invoice Details',
     headers: SALE_EXPORT_HEADERS,
     rows,
   })
@@ -56,6 +70,7 @@ export async function exportSaleToExcel(sale) {
 
 function safeFilename(value, fallback = 'download') {
   const base = String(value || fallback)
+    // eslint-disable-next-line no-control-regex -- control characters are invalid in filenames.
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
     .replace(/\s+/g, '-')
     .slice(0, 80)
