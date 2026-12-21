@@ -20,6 +20,7 @@ import {
 import { CATEGORY_NAME_MAX, SUBCATEGORY_NAME_MAX } from '@/lib/constants'
 import { TABLE_PAGE_SIZE } from '@/lib/tablePagination'
 import { toastError, toastSuccess } from '@/lib/toast'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -283,20 +284,6 @@ export function CategoriesPage() {
       ? 'No sub categories match your filters.'
       : 'No sub categories yet. Add one from a category or use Add Sub Category.'
 
-  function categoryAvatar(row) {
-    if (!row.imageUrl) return null
-    return (
-      <img src={row.imageUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-    )
-  }
-
-  function subAvatar(row) {
-    if (!row.imageUrl) return null
-    return (
-      <img src={row.imageUrl} alt="" className="size-7 shrink-0 rounded object-cover" />
-    )
-  }
-
   return (
     <div className="space-y-5 pb-8 sm:space-y-6">
       <MotionHeader>
@@ -358,7 +345,7 @@ export function CategoriesPage() {
                 parentSummaryEmpty: 'No sub categories yet',
               }}
               statusUpdatingId={statusUpdatingId}
-              renderNameLeading={categoryAvatar}
+              renderNameLeading={(row) => <TableThumbnail key={row.imageUrl} src={row.imageUrl} />}
               onEdit={(row) => openEdit(row, 'category')}
               onToggleActive={handleStatusChange}
               onDelete={(row) => void openDeleteTarget(row)}
@@ -385,7 +372,7 @@ export function CategoriesPage() {
                 parent: 'Category',
               }}
               statusUpdatingId={statusUpdatingId}
-              renderNameLeading={subAvatar}
+              renderNameLeading={(row) => <TableThumbnail key={row.imageUrl} src={row.imageUrl} />}
               onEdit={(row) => openEdit(row, 'subcategory')}
               onToggleActive={handleStatusChange}
               onDelete={(row) => void openDeleteTarget(row)}

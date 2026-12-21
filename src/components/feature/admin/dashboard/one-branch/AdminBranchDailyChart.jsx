@@ -5,6 +5,7 @@ import { ToggleChip } from '@/components/shared/SegmentedControl'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { AVERAGE_LINE_COLOR } from '@/lib/admin/adminBranchDetail'
 import { localIsoDate } from '@/lib/admin/dateRangePresets'
+import { formatRevenueAxisDate, formatRevenueTooltipDate } from '@/lib/formatDateTime'
 
 const BRANCH_LINE_COLOR = '#8E238F'
 
@@ -57,9 +58,16 @@ export function AdminBranchDailyChart({ days = [], branchName }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={rows} margin={{ top: 12, right: 12, left: 4, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickLine={false} tickFormatter={(v) => v.slice(5)} />
+                <XAxis
+                  dataKey="date"
+                  stroke="#64748b"
+                  fontSize={11}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                  tickFormatter={formatRevenueAxisDate}
+                />
                 <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => format(v)} width={80} />
-                <Tooltip formatter={(value) => format(value)} labelFormatter={(label) => label} />
+                <Tooltip formatter={(value) => format(value)} labelFormatter={formatRevenueTooltipDate} />
                 {visible.branch ? (
                   <>
                     <Line type="linear" dataKey="solid" name={branchName} stroke={BRANCH_LINE_COLOR} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />

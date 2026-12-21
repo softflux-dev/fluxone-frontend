@@ -7,6 +7,17 @@
 
 const EMPTY = '—'
 
+const revenueAxisDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+const revenueTooltipDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+export function formatRevenueAxisDate(date) {
+  return revenueAxisDate.format(new Date(date))
+}
+
+export function formatRevenueTooltipDate(date) {
+  return revenueTooltipDate.format(new Date(date))
+}
+
 function toValidDate(value) {
   if (value == null || value === '') return null
   const date = value instanceof Date ? value : new Date(value)

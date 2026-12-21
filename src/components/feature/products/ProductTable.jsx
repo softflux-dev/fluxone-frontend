@@ -262,7 +262,7 @@ export function ProductTable({
                           lines={2}
                           className="text-sm font-semibold text-slate-900"
                         />
-                        <p className="font-mono text-[11px] text-slate-400">{displayItemCode(row)}</p>
+                        <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">{displayItemCode(row)}</p>
                         <ProductTypePill type={row.type} className="mt-1" />
                       </div>
                       <ProductStatusToggle
@@ -321,22 +321,21 @@ export function ProductTable({
           </div>
 
           {/*
-            Desktop pins: Select + Image (left), Actions (right).
-            Select / Image / Item code / Barcode / Actions share one vertical line (rowSpan 2).
+            Desktop pins: Select + Name (left), Actions (right).
+            Select / Name / Barcode / Actions share one vertical line (rowSpan 2).
             Prices + purchase groups keep their 2-tier header (unchanged pattern).
           */}
           <div className="hidden md:block">
             <TableScroll className="rounded-lg">
               <Table
                 scroll={false}
-                className="min-w-[2004px] table-fixed border-separate border-spacing-0 text-left text-sm"
+                className="min-w-[1896px] table-fixed border-separate border-spacing-0 text-left text-sm"
               >
                 <colgroup>
                   {/* Left pins */}
                   <col style={{ width: TABLE_PIN.select }} />
                   <col style={{ width: TABLE_PIN.identity }} />
                   {/* Scrollable middle — widths sized so long labels do not collide */}
-                  <col style={{ width: 108 }} />
                   <col style={{ width: 120 }} />
                   <col style={{ width: 90 }} />
                   <col style={{ width: 90 }} />
@@ -361,18 +360,15 @@ export function ProductTable({
                 <TableHeader>
                   {/*
                     Row 1 — single-line pins + groups.
-                    rowSpan={2} on Select/Image/Item code/Barcode/Actions = one shared baseline.
+                    rowSpan={2} on Select/Name/Barcode/Actions = one shared baseline.
                   */}
                   <TableRow className="text-[11px] tracking-wide text-slate-500 uppercase">
                     <TableSelectHead sticky rowSpan={2} className="align-middle">
                       {selectAllCheckbox}
                     </TableSelectHead>
                     <TableIdentityHead sticky rowSpan={2} className="align-middle">
-                      Image
+                      Name
                     </TableIdentityHead>
-                    <TableHead rowSpan={2} className="px-2 py-2 align-middle font-semibold whitespace-nowrap">
-                      Item code
-                    </TableHead>
                     <TableHead rowSpan={2} className="px-2 py-2 align-middle font-semibold whitespace-nowrap">
                       Barcode
                     </TableHead>
@@ -449,15 +445,13 @@ export function ProductTable({
                               lines={2}
                               className="font-medium text-slate-900"
                             />
+                            <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">{displayItemCode(row)}</p>
                             <ProductTypePill type={row.type} className="mt-1" />
                           </div>
                         </div>
                       </TableIdentityCell>
 
                       {/* Scrollable center (includes Status) */}
-                      <TableCell className="px-2 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
-                        {displayItemCode(row)}
-                      </TableCell>
                       <TableCell className="px-2 py-3 whitespace-nowrap">
                         <BarcodeCell value={row.barcode} />
                       </TableCell>

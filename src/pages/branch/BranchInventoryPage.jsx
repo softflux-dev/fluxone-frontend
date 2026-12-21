@@ -1,3 +1,4 @@
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Settings2 } from 'lucide-react'
@@ -257,17 +258,7 @@ export function BranchInventoryPage() {
                           className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                         >
                           <div className="flex items-start gap-3">
-                            {prod.imageUrl ? (
-                              <img
-                                src={prod.imageUrl}
-                                alt={prod.name}
-                                className="size-12 shrink-0 rounded-lg border border-slate-100 object-cover"
-                              />
-                            ) : (
-                              <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-400 uppercase">
-                                N/A
-                              </div>
-                            )}
+                            <TableThumbnail key={prod.imageUrl} src={prod.imageUrl} name={prod.name} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
@@ -276,8 +267,8 @@ export function BranchInventoryPage() {
                                     maxChars={10}
                                     className="text-sm font-bold text-slate-900"
                                   />
-                                  <p className="font-mono text-[11px] text-slate-400">
-                                    Item code: {displayItemCode(prod)}
+                                  <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                    {displayItemCode(prod)}
                                   </p>
                                 </div>
                                 {status ? (
@@ -334,8 +325,7 @@ export function BranchInventoryPage() {
                     <Table className="w-full min-w-[62rem] table-fixed text-left text-sm">
                       <TableHeader>
                         <TableRow className="text-xs text-slate-500 uppercase">
-                          <TableHead rowSpan={2} className="w-14 px-2 py-3 align-middle whitespace-nowrap">Image</TableHead>
-                          <TableHead rowSpan={2} className="w-[8rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
+                          <TableHead rowSpan={2} className="w-[13rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
                           <TableHead rowSpan={2} className="w-[7rem] px-2 py-3 align-middle whitespace-nowrap">Category</TableHead>
                           <TableHead rowSpan={2} className="w-[10rem] px-2 py-3 align-middle whitespace-nowrap">In Stock</TableHead>
                           <TableHead rowSpan={2} className="w-[6.5rem] px-2 py-3 align-middle whitespace-nowrap">Status</TableHead>
@@ -363,26 +353,18 @@ export function BranchInventoryPage() {
                           return (
                             <TableRow key={prod.id} className="group">
                               <TableCell className="px-2 py-3">
-                                {prod.imageUrl ? (
-                                  <img
-                                    src={prod.imageUrl}
-                                    alt={prod.name}
-                                    className="size-10 rounded-lg border border-slate-100 object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-400 uppercase">
-                                    N/A
+                                <div className="flex items-center gap-2">
+                                  <TableThumbnail key={prod.imageUrl} src={prod.imageUrl} name={prod.name} />
+                                  <div className="min-w-0">
+                                    <TruncatedText
+                                      text={prod.name}
+                                      maxChars={10}
+                                      className="font-bold text-slate-900"
+                                    />
+                                    <div className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                      {displayItemCode(prod)}
+                                    </div>
                                   </div>
-                                )}
-                              </TableCell>
-                              <TableCell className="max-w-[10rem] overflow-hidden px-2 py-3">
-                                <TruncatedText
-                                  text={prod.name}
-                                  maxChars={10}
-                                  className="font-bold text-slate-900"
-                                />
-                                <div className="truncate font-mono text-[10px] text-slate-400">
-                                  Item code: {displayItemCode(prod)}
                                 </div>
                               </TableCell>
                               <TableCell className="overflow-hidden px-2 py-3 text-slate-600">

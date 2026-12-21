@@ -54,8 +54,6 @@ export function TaxProfitPage() {
   const [defaultProfitValue, setDefaultProfitValue] = useState('0')
 
   const [visibleColumns, setVisibleColumns] = useState({
-    id: true,
-    image: true,
     name: true,
     barcode: true,
     category: true,

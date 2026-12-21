@@ -5,8 +5,6 @@ import { cn } from '@/lib/utils'
 import { Award, Columns, RotateCcw, Search, TrendingUp } from 'lucide-react'
 import { removeArabicScript } from '@/lib/validation/formValidators'
 const COLUMN_LABELS = {
-  id: 'SKU ID',
-  image: 'Image',
   name: 'Product',
   barcode: 'Barcode',
   category: 'Category',

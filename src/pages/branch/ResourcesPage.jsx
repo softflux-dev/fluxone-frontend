@@ -445,7 +445,7 @@ export function ResourcesPage() {
                                 <p className="truncate text-sm font-semibold text-slate-900">
                                   {hw.name}
                                 </p>
-                                <p className="font-mono text-[11px] text-slate-400">
+                                <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
                                   {displayCode(hw)}
                                 </p>
                               </div>
@@ -509,8 +509,6 @@ export function ResourcesPage() {
                     <Table className="w-full text-left text-sm">
                       <TableHeader>
                         <TableRow className="text-xs text-slate-500 uppercase">
-                          <TableHead className="px-2 py-3">ID</TableHead>
-                          <TableHead className="w-[72px] px-2 py-3">Image</TableHead>
                           <TableHead className="px-2 py-3">Name</TableHead>
                           <TableHead className="px-2 py-3">Company</TableHead>
                           <TableHead className="px-2 py-3">Type</TableHead>
@@ -522,13 +520,17 @@ export function ResourcesPage() {
                       <TableBody>
                         {hwPaging.slice.map((hw) => (
                           <TableRow key={hw.id} className="group">
-                            <TableCell className="px-2 py-3 font-mono font-bold text-slate-900">
-                              {displayCode(hw)}
+                            <TableCell className="px-2 py-3">
+                              <div className="flex items-center gap-2">
+                                <HardwareThumb src={hw.image || hw.imageUrl} name={hw.name} />
+                                <div>
+                                  <p className="text-sm font-bold text-foreground">{hw.name}</p>
+                                  <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                    {displayCode(hw)}
+                                  </p>
+                                </div>
+                              </div>
                             </TableCell>
-                          <TableCell className="w-[72px] px-2 py-3">
-                            <HardwareThumb src={hw.image || hw.imageUrl} name={hw.name} />
-                          </TableCell>
-                          <TableCell className="px-2 py-3 font-semibold text-slate-800">{hw.name}</TableCell>
                             <TableCell className="px-2 py-3 text-slate-600">
                               {hw.companyName}
                             </TableCell>

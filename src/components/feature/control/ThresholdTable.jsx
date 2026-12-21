@@ -1,7 +1,5 @@
-import { PencilIcon } from 'lucide-react'
 import { MovementHistoryTable } from '@/components/feature/control/MovementHistoryTable'
-import { ProductImageCell } from '@/components/feature/products/ProductStatusToggle'
-import { Button } from '@/components/ui/button'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { cn } from '@/lib/utils'
 import { ActionIconButton } from '@/components/shared/ActionIconButton'
@@ -32,11 +30,11 @@ const columns = [
     key: 'product',
     label: 'Product',
     render: (row) => (
-      <div className="flex min-w-0 items-center gap-2">
-        <ProductImageCell src={row.imageUrl} name={row.name} />
+      <div className="flex min-w-0 items-center gap-2.5">
+        <TableThumbnail key={row.imageUrl} src={row.imageUrl} name={row.name} />
         <div className="min-w-0">
-          <p className="font-medium text-slate-900">{row.name}</p>
-          <p className="font-mono text-xs text-slate-400">{displayItemCode(row)}</p>
+          <p className="text-sm font-bold text-foreground">{row.name}</p>
+          <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">{displayItemCode(row)}</p>
         </div>
       </div>
     ),
