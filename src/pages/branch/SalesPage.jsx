@@ -210,7 +210,7 @@ export function SalesPage({
             onSearchChange={setSearchQuery}
             searchPlaceholder={showEmployeeColumns
               ? 'Search Invoice ID, Sale ID, or employee'
-              : 'Search Invoice ID, Sale ID, or legacy reference'}
+              : 'Search Invoice ID, Sale ID'}
             showDates
             from={filterFrom}
             to={filterTo}
