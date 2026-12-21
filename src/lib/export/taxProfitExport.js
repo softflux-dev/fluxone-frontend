@@ -4,6 +4,7 @@ import { formatAmount, normalizeCurrency } from '@/lib/currency'
 import { formatDateTimeInline } from '@/lib/formatDateTime'
 import { finalPriceFromSelling } from '@/lib/products/pricing'
 import { FINAL_PRICE_FORMULA } from '@/lib/products/pricingFormulaCopy'
+import { displayItemCode } from '@/lib/formatDisplayId'
 
 function categoryLabel(row = {}) {
   const cat = row.category || 'Uncategorized'
@@ -30,7 +31,7 @@ function buildRows(items = []) {
       p.profitPercent ??
       (baseCost > 0 ? Math.round((profitAmount / baseCost) * 10000) / 100 : 0)
     return {
-      sku: p.display_id || p.itemCode || p.id || '',
+      sku: displayItemCode(p),
       product: productLabel(p),
       barcode: p.barcode || '',
       category: categoryLabel(p),

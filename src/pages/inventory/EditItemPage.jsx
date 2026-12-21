@@ -179,7 +179,6 @@ export function EditItemPage() {
         categoryId: product.categoryId || '',
         subcategoryId: product.subcategoryId || '',
         productKind: kind,
-        sku: product.itemCode || '',
         displayId: product.displayId ?? null,
         barcode: product.barcode || '',
         purchasePrice:

@@ -12,6 +12,20 @@ const NO_SESSION_CLEAR_PATHS = new Set([
   endpoints.auth.logoutAll,
 ])
 
+export const ISSUED_ROUTE_ID_EVENT = 'fluxone:issued-route-id'
+const LEGACY_ROUTE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+const ISSUED_ROUTE_ID = /^[A-Z]{3}-[A-Z]{3}-\d{5}$/
+
+function announceIssuedRouteId(method, path, data) {
+  if (method !== 'GET' || typeof window === 'undefined') return
+  const originalId = mockPath(path).split('/').at(-1)
+  if (!LEGACY_ROUTE_ID.test(originalId)) return
+  const issuedId = data?.id ?? data?.employee?.staffId
+  if (ISSUED_ROUTE_ID.test(issuedId)) {
+    window.dispatchEvent(new CustomEvent(ISSUED_ROUTE_ID_EVENT, { detail: { originalId, issuedId } }))
+  }
+}
+
 function delay(ms = 250) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -192,6 +206,7 @@ export async function api(path, options = {}) {
       cache: 'no-store',
       signal: options.signal || controller.signal,
       headers: {
+        'X-Record-Ids': 'issued',
         ...(asForm || options.responseType === 'blob' ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
@@ -231,6 +246,7 @@ export async function api(path, options = {}) {
 
     if (payload && typeof payload === 'object' && 'success' in payload) {
       if (!payload.success) return fail(payload.error || 'Request failed')
+      announceIssuedRouteId(method, path, payload.data)
       return ok(payload.data)
     }
     return ok(payload?.data ?? payload)

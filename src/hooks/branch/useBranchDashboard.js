@@ -9,7 +9,7 @@ import {
 
 export function useBranchDashboard(initialDate) {
   const dispatch = useAppDispatch()
-  const { data, date, from, to, loading, source, error } = useAppSelector(
+  const { data, date, from, to, loading, source, error, updatedAt } = useAppSelector(
     (state) => state.branchDashboard,
   )
 
@@ -47,6 +47,7 @@ export function useBranchDashboard(initialDate) {
     loading,
     source,
     error,
+    updatedAt: updatedAt ? new Date(updatedAt) : null,
     reload: () => dispatch(fetchBranchDashboard({ from, to })),
   }
 }

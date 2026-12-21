@@ -112,7 +112,7 @@ function enrichRows(rows = []) {
 function mapProductExportCells(row = {}) {
   return [
     row.name || '',
-    getDisplayId(row) || row.itemCode || '',
+    getDisplayId(row) || '',
     row.barcode || '',
     rowTypeLabel(row.rowKind),
     productTypeLabel(row.type),
@@ -128,12 +128,11 @@ function mapProductExportCells(row = {}) {
     blankNum(row.threshold ?? row.reorderPoint),
     yesNo(row.dailyPriceChange),
     statusLabel(row.status),
-    row.parentItemCode || '',
-    row.componentItemCode || '',
+    row.parentDisplayId || '',
+    row.componentDisplayId || '',
     blankNum(row.componentQty),
     row.description || '',
-    // Keep the reference used by Parent Item Code and Component Item Code.
-    row.itemCode || '',
+    getDisplayId(row) || row.importRef || '',
   ]
 }
 export async function exportProductsToStyledExcel(apiRows = []) {

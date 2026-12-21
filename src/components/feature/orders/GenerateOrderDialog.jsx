@@ -17,6 +17,7 @@ import { FieldError } from '@/components/shared/FieldError'
 import { WholeNumberInput } from '@/components/shared/WholeNumberInput'
 import { BRAND } from '@/lib/constants'
 import { money } from '@/lib/products/mapProduct'
+import { displayItemCode } from '@/lib/formatDisplayId'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
@@ -235,7 +236,7 @@ export function GenerateOrderDialog({
                             (other, i) => i !== index && other.productId === p.id,
                           )}
                         >
-                          {p.name} ({p.itemCode}) — last {money(p.purchasePrice)}
+                          {p.name} ({displayItemCode(p)}) — last {money(p.purchasePrice)}
                           {lines.some((other, i) => i !== index && other.productId === p.id)
                             ? ' — added'
                             : ''}

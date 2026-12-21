@@ -64,9 +64,7 @@ export const endpoints = {
     readAll: '/notifications/read-all',
   },
   dashboard: {
-    overview: '/inventory/dashboard/overview',
-    alerts: '/inventory/dashboard/alerts',
-    stockGraph: '/inventory/dashboard/stock-graph',
+    root: '/inventory/dashboard',
   },
   branch: {
     dashboard: '/branch/dashboard',
