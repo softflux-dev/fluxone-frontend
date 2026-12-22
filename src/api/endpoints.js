@@ -44,8 +44,8 @@ export const endpoints = {
       currency: '/admin/settings/currency',
     },
     invoices: {
+      overview: '/admin/invoices/overview',
       list: '/admin/invoices',
-      summary: '/admin/invoices/summary',
       detail: (id) => `/admin/invoices/${id}`,
     },
     leaves: {

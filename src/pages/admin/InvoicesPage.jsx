@@ -1,687 +1,349 @@
-import { useEffect, useMemo, useState } from 'react'
-import { SurfaceCard } from '@/components/shared/SurfaceCard'
+import { useState } from 'react'
+import { AlertTriangle, Copy, Receipt, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
-import { StatCard } from '@/components/shared/StatsCards'
-import { EmptyState } from '@/components/shared/EmptyState'
-import { SlowLoadingBanner, useSlowLoadingHint } from '@/components/shared/SlowLoadingBanner'
+import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/select'
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
-  TablePagination,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  ADMIN_INVOICES_PAGE_SIZE,
-  useAdminInvoices,
-} from '@/hooks/admin/useAdminInvoices'
-import { useAdminCompany } from '@/hooks/admin/useAdminCompany'
-import { useAdminPolicies } from '@/hooks/admin/useAdminPolicies'
-import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
-import { useCurrency } from '@/hooks/shared/useCurrency'
-import { BRAND, UI_RADIUS } from '@/lib/constants'
-import { formatDateLine } from '@/lib/formatDateTime'
-import { DateTimeLines } from '@/components/shared/DateTimeLines'
-import { ExportCsvButton } from '@/components/shared/ExportCsvButton'
+import { toastSuccess } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { downloadBillingInvoicePdf } from '@/lib/export/pdfDownload'
-import {
-  exportInvoicesToExcel,
-  exportSingleInvoiceToExcel,
-  downloadInvoicesTablePdf,
-} from '@/lib/export/invoiceExport'
-import { toastSuccess, toastError } from '@/lib/toast'
-import { TableRowsSkeleton } from '@/components/ui/skeleton'
-import {
-  FileText,
-  FileSpreadsheet,
-  Download,
-  Printer,
-  Calendar,
-  Receipt,
-  Search,
-  Building,
-  ReceiptText,
-} from 'lucide-react'
-import { removeArabicScript } from '@/lib/validation/formValidators'
-const MONTHS_OPTIONS = [
-  { value: 'all', label: 'All Months' },
-  { value: '01', label: 'January' },
-  { value: '02', label: 'February' },
-  { value: '03', label: 'March' },
-  { value: '04', label: 'April' },
-  { value: '05', label: 'May' },
-  { value: '06', label: 'June' },
-  { value: '07', label: 'July' },
-  { value: '08', label: 'August' },
-  { value: '09', label: 'September' },
-  { value: '10', label: 'October' },
-  { value: '11', label: 'November' },
-  { value: '12', label: 'December' },
+import { useAdminInvoices, ADMIN_INVOICES_PAGE_SIZE } from '@/hooks/admin/useAdminInvoices'
+
+// Company Admin Invoices page (spec §7): plan first, then usage, upcoming invoice and invoices.
+const money = (amount, currency) => `${currency} ${new Intl.NumberFormat('en-GB').format(amount)}`
+const fmt = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+const range = (inv) => (inv.periodFrom ? `${fmt(inv.periodFrom)} – ${fmt(inv.periodTo)}` : 'One-time')
+
+// Filter values are the API's status values; 'history' is every invoice except the upcoming one.
+const STATUS_OPTIONS = [
+  { value: 'history', label: 'All' },
+  { value: 'unpaid', label: 'Unpaid' },
+  { value: 'overdue', label: 'Overdue' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'cancelled', label: 'Cancelled' },
 ]
 
-function formatRenewal(dateValue) {
-  if (!dateValue) return 'Not scheduled'
-  const formatted = formatDateLine(dateValue)
-  return formatted === '—' ? 'Not scheduled' : formatted
+// Status uses text and weight; colour only reinforces it.
+const STATUS_CLASS = {
+  Upcoming: 'border-slate-200 bg-slate-50 text-slate-700',
+  Unpaid: 'border-amber-200 bg-amber-50 text-amber-800',
+  Overdue: 'border-red-200 bg-red-50 text-red-700',
+  Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  Cancelled: 'border-slate-200 bg-slate-100 text-slate-500',
 }
 
-export function InvoicesPage() {
-  const { format: money, currency } = useCurrency()
-  const [selectedMonth, setSelectedMonth] = useState('all')
-  const [selectedYear, setSelectedYear] = useState(String(new Date().getFullYear()))
-  const [searchQuery, setSearchQuery] = useState('')
-  const debouncedQ = useDebouncedValue(searchQuery.trim(), 300)
-  const [selectedInvoice, setSelectedInvoice] = useState(null)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(ADMIN_INVOICES_PAGE_SIZE)
-
-  useEffect(() => {
-    setPage(1)
-  }, [debouncedQ, selectedMonth, selectedYear])
-
-  const {
-    items: invoices,
-    summary,
-    pagination,
-    loading,
-    summaryLoading,
-    error,
-  } = useAdminInvoices({
-    q: debouncedQ,
-    month: selectedMonth,
-    year: selectedYear,
-    page,
-    limit,
-  })
-
-  const { company } = useAdminCompany()
-  // Enabled policies marked "print on slip" go on every invoice (preview + PDF)
-  const { items: allPolicies } = useAdminPolicies({ limit: 100 })
-  const slipPolicies = useMemo(
-    () => allPolicies.filter((p) => p.isActive && p.printOnSlip),
-    [allPolicies],
-  )
-  const slowHint = useSlowLoadingHint(loading)
-  const hasFilters =
-    Boolean(debouncedQ) || selectedMonth !== 'all' || selectedYear !== 'all'
-
-  const yearOptions = useMemo(() => {
-    const current = new Date().getFullYear()
-    return [current, current - 1, current - 2]
-  }, [])
-
-  function handlePreviewInvoice(inv) {
-    setSelectedInvoice(inv)
-    setPreviewOpen(true)
-  }
-
-  async function handleDownloadPDF(inv = selectedInvoice) {
-    if (!inv) return
-    try {
-      await downloadBillingInvoicePdf(inv, {
-        name: company?.name,
-        supportEmail: company?.supportEmail,
-        registrationTaxId: company?.registrationTaxId,
-        logoUrl: company?.logoUrl,
-        policies: slipPolicies,
-      })
-      toastSuccess(`Downloaded PDF for ${inv.trackingId}`)
-    } catch (err) {
-      toastError(err?.message || 'Failed to generate PDF')
-    }
-  }
-
-  function handleDownloadSingleExcel(inv = selectedInvoice) {
-    if (!inv) return
-    try {
-      exportSingleInvoiceToExcel(inv, {
-        name: company?.name,
-      })
-      toastSuccess(`Downloaded Excel (CSV) for ${inv.trackingId}`)
-    } catch (err) {
-      toastError(err?.message || 'Failed to export invoice to Excel')
-    }
-  }
-
-  function handleExportTableExcel() {
-    if (!invoices.length) {
-      toastError('No invoice records to export')
-      return
-    }
-    try {
-      const monthObj = MONTHS_OPTIONS.find((m) => m.value === selectedMonth)
-      exportInvoicesToExcel(invoices, {
-        companyName: company?.name || 'FluxOne Enterprise Solutions',
-        filterMonth: monthObj ? monthObj.label : selectedMonth,
-        filterYear: selectedYear,
-        currency,
-      })
-      toastSuccess(`Exported ${invoices.length} invoice records to Excel (CSV)`)
-    } catch (err) {
-      toastError(err?.message || 'Failed to export Excel')
-    }
-  }
-
-  function handleExportTablePDF() {
-    if (!invoices.length) {
-      toastError('No invoice records to export')
-      return
-    }
-    try {
-      const monthObj = MONTHS_OPTIONS.find((m) => m.value === selectedMonth)
-      downloadInvoicesTablePdf(invoices, {
-        company,
-        filterMonth: selectedMonth,
-        filterYear: selectedYear,
-        monthLabel: monthObj?.label || selectedMonth,
-        searchQuery: debouncedQ,
-        currency,
-      })
-      toastSuccess(`Downloaded invoice report PDF (${invoices.length} records)`)
-    } catch (err) {
-      toastError(err?.message || 'Failed to generate PDF report')
-    }
-  }
-
-  function handlePrintInvoice(inv = selectedInvoice) {
-    if (!inv) return
-    handleDownloadPDF(inv)
-  }
-
+function StatusBadge({ status }) {
   return (
-    <div className="space-y-6 pb-8">
-      <MotionHeader>
-        <PageHeader
-          eyebrow="Billing & Licensing"
-          title="Subscription & Invoices"
-          description="View enterprise platform subscriptions, licensing history, and download official payment receipts"
-        />
-      </MotionHeader>
+    <span className={cn('inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', STATUS_CLASS[status])}>
+      {status}
+    </span>
+  )
+}
 
-      <SlowLoadingBanner show={slowHint} />
-
-      {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
+// Below md the table becomes one card per invoice, so nothing needs sideways scrolling.
+function InvoiceCard({ inv, action }) {
+  return (
+    <li className="space-y-3 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-semibold break-all">{inv.id}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{range(inv)}</p>
         </div>
-      ) : null}
+        <StatusBadge status={inv.status} />
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-xs">
+        <div><dt className="text-slate-500">Issue</dt><dd className="mt-0.5 font-medium">{fmt(inv.issueDate)}</dd></div>
+        <div><dt className="text-slate-500">Due</dt><dd className="mt-0.5 font-medium">{fmt(inv.dueDate)}</dd></div>
+        <div className="text-right"><dt className="text-slate-500">Amount</dt><dd className="mt-0.5 font-semibold tnum">{money(inv.amount, inv.currency)}</dd></div>
+      </dl>
+      {action}
+    </li>
+  )
+}
 
-      <MotionReveal delay={0.05}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard
-            index={0}
-            label="Active Tier"
-            value={
-              summaryLoading
-                ? '—'
-                : summary.planName || (summary.totalCount > 0 ? 'Platform License' : 'No plan yet')
-            }
-            subtitle={
-              summary.branchCount > 0
-                ? `${summary.branchCount} active branch${summary.branchCount === 1 ? '' : 'es'}`
-                : 'No open branches yet'
-            }
-            badge={summary.branchLimit ? `${summary.branchLimit} limit` : 'SaaS'}
-            icon={Building}
-          />
-          <StatCard
-            index={1}
-            label="Next Billing Renewal"
-            value={summaryLoading ? '—' : formatRenewal(summary.nextRenewalAt)}
-            subtitle={
-              summary.autoPay
-                ? `Auto-pay · ${summary.paymentMethod || 'Configured'}`
-                : 'Manual billing · no gateway yet'
-            }
-            badge={summary.autoPay ? 'Auto-Pay' : 'Manual'}
-            icon={Calendar}
-          />
-          <StatCard
-            index={2}
-            label="YTD Total Invoiced"
-            value={summaryLoading ? '—' : summary.ytdFormatted || money(0)}
-            subtitle={
-              summary.ytdCount > 0
-                ? `${summary.ytdCount} invoice${summary.ytdCount === 1 ? '' : 's'} this year`
-                : 'No invoices logged yet'
-            }
-            badge={`YTD ${new Date().getFullYear()}`}
-            icon={Receipt}
-          />
-        </div>
-      </MotionReveal>
-
-      <MotionReveal delay={0.1}>
-        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search by Tracking ID or Source..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(removeArabicScript(e.target.value))}
-              className={cn(
-                'w-full border border-border bg-muted/70 py-2 pl-9 pr-4 text-xs sm:text-sm text-foreground outline-none focus:border-primary focus:bg-card focus:ring-1 focus:ring-primary',
-                UI_RADIUS,
-              )}
-            />
-          </div>
-
-          {/* Month / Year — rectangular 8px radius (QA Bug 1) */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div
-              className={cn(
-                'flex items-center border border-border bg-card px-2.5 py-1.5',
-                UI_RADIUS,
-              )}
-            >
-              <NativeSelect
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                aria-label="Filter by month"
-                className="h-7 border-0 bg-transparent py-0 text-xs font-semibold text-foreground shadow-none focus:ring-0"
-              >
-                {MONTHS_OPTIONS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-
-            <div
-              className={cn(
-                'flex items-center border border-border bg-card px-2.5 py-1.5',
-                UI_RADIUS,
-              )}
-            >
-              <NativeSelect
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                aria-label="Filter by year"
-                className="h-7 border-0 bg-transparent py-0 text-xs font-semibold text-foreground shadow-none focus:ring-0"
-              >
-                <option value="all">All Years</option>
-                {yearOptions.map((y) => (
-                  <option key={y} value={String(y)}>
-                    {y}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          </div>
-        </div>
-      </MotionReveal>
-
-      <MotionReveal delay={0.15}>
-        <SurfaceCard
-          title="Invoices & Payment History"
-          description="SaaS platform billing records (not POS sales)"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ExportCsvButton
-                onClick={handleExportTableExcel}
-                disabled={loading || invoices.length === 0}
-                label="Export Excel"
-                title="Export current table to Excel / CSV"
-                format="csv"
-              />
-              <ExportCsvButton
-                onClick={handleExportTablePDF}
-                disabled={loading || invoices.length === 0}
-                label="Export PDF"
-                title="Download table report as PDF"
-                format="pdf"
-              />
-            </div>
-          }
-        >
-          {loading && invoices.length === 0 ? (
-            <TableRowsSkeleton rows={5} />
-          ) : invoices.length === 0 ? (
-            <EmptyState
-              icon={ReceiptText}
-              title={
-                hasFilters
-                  ? 'No invoices match these filters'
-                  : 'No subscription invoices yet'
-              }
-              description={
-                hasFilters
-                  ? 'Try another month/year or clear the search.'
-                  : 'Billing invoices will appear here when SaaS subscription charges are issued for this company. Payment gateway is out of scope for this phase.'
-              }
-              compact
-            />
-          ) : (
-            <>
-              <div className="space-y-3 md:hidden">
-                {invoices.map((inv) => (
-                  <article
-                    key={inv.id || inv.trackingId}
-                    className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
-                        {inv.trackingId}
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className="border-emerald-200 bg-emerald-50 font-semibold text-emerald-700"
-                      >
-                        {inv.status}
-                      </Badge>
-                    </div>
-                    <p className="mt-2 text-sm font-semibold text-slate-800">{inv.source}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {inv.billedAt ? <DateTimeLines value={inv.billedAt} /> : inv.dateTime}
-                    </p>
-                    <p className="mt-2 text-base font-extrabold text-slate-900">
-                      {inv.formattedPrice}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePreviewInvoice(inv)}
-                        className="h-8 cursor-pointer text-xs"
-                      >
-                        <FileText className="mr-1 size-3.5" />
-                        View
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDownloadSingleExcel(inv)}
-                        className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        title="Download Excel breakdown"
-                      >
-                        <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
-                        Excel
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleDownloadPDF(inv)}
-                        className="h-8 cursor-pointer text-xs font-semibold text-white"
-                        style={{ background: BRAND.purple }}
-                      >
-                        <Download className="mr-1 size-3.5" />
-                        PDF
-                      </Button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              <div className="hidden overflow-x-auto md:block">
-                <Table className="min-w-[42rem] text-left text-sm">
-                  <TableHeader>
-                    <TableRow className="text-xs text-slate-500 uppercase">
-                      <TableHead className="px-4 py-3 font-medium">Tracking ID</TableHead>
-                      <TableHead className="px-4 py-3 font-medium">Date & Time</TableHead>
-                      <TableHead className="px-4 py-3 font-medium">Name of Source / Plan</TableHead>
-                      <TableHead className="px-4 py-3 font-medium">Price</TableHead>
-                      <TableHead className="hidden px-4 py-3 font-medium sm:table-cell">Status</TableHead>
-                      <TableHead className="sticky right-0 z-[1] bg-slate-200/80 px-4 py-3 text-right font-medium">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {invoices.map((inv) => (
-                      <TableRow
-                        key={inv.id || inv.trackingId}
-                        className="group transition-colors hover:bg-slate-50/50"
-                      >
-                        <TableCell className="px-4 py-3.5 font-bold text-slate-900">
-                          <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
-                            {inv.trackingId}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 text-xs font-medium text-slate-600">
-                          {inv.billedAt ? (
-                            <DateTimeLines value={inv.billedAt} />
-                          ) : (
-                            inv.dateTime || '—'
-                          )}
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 text-xs font-semibold text-slate-800">
-                          {inv.source}
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 font-extrabold text-slate-900">
-                          {inv.formattedPrice}
-                        </TableCell>
-                        <TableCell className="hidden px-4 py-3.5 sm:table-cell">
-                          <Badge
-                            variant="outline"
-                            className="border-emerald-200 bg-emerald-50 font-semibold text-emerald-700"
-                          >
-                            {inv.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="sticky right-0 z-[1] bg-card px-4 py-3.5 text-right group-hover:bg-muted">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handlePreviewInvoice(inv)}
-                              className="h-8 cursor-pointer text-xs"
-                            >
-                              <FileText className="mr-1 size-3.5" />
-                              View
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDownloadSingleExcel(inv)}
-                              className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
-                              title="Download invoice Excel / CSV"
-                            >
-                              <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
-                              Excel
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => handleDownloadPDF(inv)}
-                              className="h-8 cursor-pointer text-xs font-semibold text-white"
-                              style={{ background: BRAND.purple }}
-                            >
-                              <Download className="mr-1 size-3.5" />
-                              Download PDF
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              <TablePagination
-                page={pagination.page || page}
-                pageCount={pagination.pageCount || 1}
-                totalItems={pagination.total || 0}
-                pageSize={limit}
-                onPageChange={setPage}
-                onPageSizeChange={(next) => {
-                  setLimit(next)
-                  setPage(1)
-                }}
-                loading={loading}
-              />
-            </>
-          )}
-        </SurfaceCard>
-      </MotionReveal>
-
-      {selectedInvoice && (
-        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center justify-between gap-3">
-                <span>Official Billing Invoice</span>
-                <span className="text-xs font-mono text-primary bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                  {selectedInvoice.trackingId}
-                </span>
-              </DialogTitle>
-              <DialogDescription>
-                SaaS platform licensing receipt for this company
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs text-xs">
-              <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-                <div>
-                  {company?.logoUrl ? (
-                    <img
-                      src={company.logoUrl}
-                      alt={`${company?.name || 'Company'} logo`}
-                      className="mb-2 max-h-12 max-w-[10rem] object-contain"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
-                    />
-                  ) : null}
-                  <h4 className="font-extrabold text-slate-900 text-sm">
-                    {company?.name || 'FluxOne'}
-                  </h4>
-                  {company?.registrationTaxId ? (
-                    <p className="text-[11px] text-slate-500">Tax ID: {company.registrationTaxId}</p>
-                  ) : null}
-                  {company?.supportEmail ? (
-                    <p className="text-[11px] text-slate-500">{company.supportEmail}</p>
-                  ) : null}
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase text-[10px]">
-                    Status: {selectedInvoice.status}
-                  </span>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {selectedInvoice.billedAt ? (
-                      <DateTimeLines value={selectedInvoice.billedAt} />
-                    ) : (
-                      selectedInvoice.dateTime
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {slipPolicies.length ? (
-                <div className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px]">
-                  <p className="font-bold uppercase tracking-wide text-slate-500">Terms &amp; Policies</p>
-                  {slipPolicies.map((p) => (
-                    <p key={p.id} className="text-slate-600">
-                      <span className="font-semibold text-slate-800">{p.name}: </span>
-                      {p.detail}
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div>
-                  <span className="text-slate-400 block font-medium">Plan / Source:</span>
-                  <p className="font-bold text-slate-900">{selectedInvoice.source}</p>
-                  <p className="text-slate-600">{selectedInvoice.billingCycle || '—'}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Payment Mode:</span>
-                  <p className="font-semibold text-slate-800">
-                    {selectedInvoice.paymentMethod || '—'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-200 pt-2">
-                <Table className="w-full text-left">
-                  <TableHeader>
-                    <TableRow className="border-b border-slate-200 text-slate-400 uppercase text-[10px]">
-                      <TableHead className="py-1">Description</TableHead>
-                      <TableHead className="py-1 text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(selectedInvoice.items?.length
-                      ? selectedInvoice.items
-                      : [{ description: selectedInvoice.source, amount: selectedInvoice.price }]
-                    ).map((item, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="py-2 text-slate-700">{item.description}</TableCell>
-                        <TableCell className="py-2 text-right font-semibold text-slate-900">
-                          {money(item.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow className="border-t-2 border-slate-900 font-extrabold text-sm text-slate-900">
-                      <TableCell className="py-2">Total Paid:</TableCell>
-                      <TableCell className="py-2 text-right text-purple-900">
-                        {selectedInvoice.formattedPrice}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
-              </div>
-            </div>
-
-            <DialogFooter className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleDownloadSingleExcel(selectedInvoice)}
-                className="cursor-pointer"
-              >
-                <FileSpreadsheet className="mr-1.5 size-4 text-emerald-600" />
-                Download Excel
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handlePrintInvoice(selectedInvoice)}
-                className="cursor-pointer"
-              >
-                <Printer className="mr-1.5 size-4" />
-                Print / PDF
-              </Button>
-              <Button
-                type="button"
-                onClick={() => handleDownloadPDF(selectedInvoice)}
-                className="text-white cursor-pointer font-semibold"
-                style={{ background: BRAND.purple }}
-              >
-                <Download className="mr-1.5 size-4" />
-                Download PDF
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+// Green below 80%, amber 80–99%, red at 100%, as in the spec. Unlimited shows the number only.
+function UsageRow({ row }) {
+  if (row.limit === null) {
+    return (
+      <div className="flex items-center justify-between gap-3 py-3">
+        <span className="text-sm font-medium">{row.label}</span>
+        <span className="tnum text-sm text-slate-600">{row.used} / Unlimited</span>
+      </div>
+    )
+  }
+  const pct = row.limit === 0 ? (row.used > 0 ? 100 : 0) : Math.min(100, Math.round((row.used / row.limit) * 100))
+  const tone = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+  return (
+    <div className="py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium">{row.label}</span>
+        <span className="tnum text-sm text-slate-600">{row.used} / {row.limit}</span>
+      </div>
+      <div
+        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
+        role="progressbar" aria-label={`${row.label} usage`} aria-valuemin={0} aria-valuemax={row.limit} aria-valuenow={row.used}
+      >
+        <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   )
 }
 
-export default InvoicesPage
+function CopyLine({ label, value }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      toastSuccess(`${label} copied.`)
+    } catch {
+      toastSuccess(`${label}: ${value}`)
+    }
+  }
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5">
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className="truncate text-sm font-semibold">{value}</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`}>
+        <Copy className="size-4" aria-hidden />
+        Copy
+      </Button>
+    </div>
+  )
+}
+
+function InvoiceDetailDialog({ invoice, support, onClose }) {
+  const paid = invoice.status === 'Paid'
+  const contact = invoice.status === 'Unpaid' || invoice.status === 'Overdue'
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Invoice {invoice.id}</DialogTitle>
+          <DialogDescription>{invoice.plan} · {invoice.type}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center justify-between"><StatusBadge status={invoice.status} /><span className="font-semibold tnum">{money(invoice.amount, invoice.currency)}</span></div>
+          <dl className="grid grid-cols-2 gap-3">
+            <dt className="text-slate-500">Billing period</dt><dd className="text-right">{range(invoice)}</dd>
+            <dt className="text-slate-500">Issue date</dt><dd className="text-right">{fmt(invoice.issueDate)}</dd>
+            <dt className="text-slate-500">Due date</dt><dd className="text-right">{fmt(invoice.dueDate)}</dd>
+          </dl>
+          {invoice.lines.length > 0 && (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {invoice.lines.map((l) => (
+                <li key={l.description} className="flex justify-between gap-3 px-3.5 py-2.5"><span>{l.description}</span><span className="tnum">{money(l.amount, invoice.currency)}</span></li>
+              ))}
+            </ul>
+          )}
+          {paid && (
+            <dl className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5">
+              <dt className="text-slate-500">Paid on</dt><dd className="text-right">{fmt(invoice.paidAt)}</dd>
+              <dt className="text-slate-500">Method</dt><dd className="text-right">{invoice.paymentMethod}</dd>
+              <dt className="text-slate-500">Reference</dt><dd className="text-right">{invoice.paymentReference}</dd>
+            </dl>
+          )}
+          {contact && (
+            <p className="rounded-xl bg-slate-50 p-3.5 text-slate-700">
+              For payment details, contact {support.email} or {support.phone}.
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button onClick={onClose}>Close</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function UpgradeDialog({ support, onClose }) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Upgrade your plan</DialogTitle>
+          <DialogDescription>To upgrade your plan, please contact our support team.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2.5">
+          <CopyLine label="Support email" value={support.email} />
+          <CopyLine label="Support phone" value={support.phone} />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export default function InvoicesPage() {
+  const [statusFilter, setStatusFilter] = useState('history')
+  const [page, setPage] = useState(1)
+  const [viewing, setViewing] = useState(null)
+  const [upgrading, setUpgrading] = useState(false)
+
+  const { overview, items, pagination, loading, error } = useAdminInvoices({
+    status: statusFilter === 'history' ? 'history' : statusFilter,
+    page,
+    limit: ADMIN_INVOICES_PAGE_SIZE,
+  })
+
+  const plan = overview?.plan
+  const support = overview?.support || { email: '', phone: '' }
+  const upcoming = overview?.next
+  const banners = overview?.banners || []
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Invoices"
+        description="Your current plan, how much of it you use, and your invoices."
+        actions={<Button variant="brand" onClick={() => setUpgrading(true)}><Sparkles className="size-4" aria-hidden />Upgrade plan</Button>}
+      />
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+      )}
+
+      {banners.length > 0 && (
+        <div className="space-y-2">
+          {banners.map((b) => (
+            <div
+              key={b.text}
+              role={b.tone === 'red' ? 'alert' : undefined}
+              className={cn(
+                'flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm',
+                b.tone === 'red' ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900',
+              )}
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{b.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <SurfaceCard title="Current plan" description="Changes to your plan take effect from your next billing cycle.">
+        {plan ? (
+          <>
+            <dl className="grid gap-4 sm:grid-cols-4">
+              <div><dt className="text-xs text-slate-500">Plan</dt><dd className="mt-1 flex items-center gap-2 text-sm font-semibold">{plan.name}<span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold">{plan.type}</span></dd></div>
+              <div><dt className="text-xs text-slate-500">Price</dt><dd className="mt-1 text-sm font-semibold tnum">{money(plan.price, overview.currency)} / {plan.cycle}</dd></div>
+              <div><dt className="text-xs text-slate-500">Plan started</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.startDate)}</dd></div>
+              <div><dt className="text-xs text-slate-500">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.nextBillingDate)}</dd></div>
+            </dl>
+            {overview.scheduled && (
+              <p className="mt-4 text-sm text-slate-600">Scheduled: {overview.scheduled.name} from {fmt(String(overview.scheduled.startsAt).slice(0, 10))}.</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-slate-600">No plan is assigned to your company yet. Contact support.</p>
+        )}
+      </SurfaceCard>
+
+      {overview && overview.usage.length > 0 && (
+        <SurfaceCard title="Usage" description="Counted from your records. Lowering a limit never deletes anything.">
+          <div className="divide-y divide-slate-100">
+            {overview.usage.map((row) => <UsageRow key={row.key} row={row} />)}
+          </div>
+        </SurfaceCard>
+      )}
+
+      {upcoming && (
+        <SurfaceCard title="Upcoming invoice" description="Issued on the date shown. Payment is made outside the system." padding="none">
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
+              <tbody>
+                <tr className="border-t border-slate-100 first:border-t-0">
+                  <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap sm:px-5">{upcoming.id}</td>
+                  <td className="px-3 py-3 text-xs whitespace-nowrap">{range(upcoming)}</td>
+                  <td className="px-3 py-3 text-xs whitespace-nowrap">Issue {fmt(upcoming.issueDate)}</td>
+                  <td className="px-3 py-3 text-xs whitespace-nowrap">Due {fmt(upcoming.dueDate)}</td>
+                  <td className="px-3 py-3 text-right tnum whitespace-nowrap">{money(upcoming.amount, upcoming.currency)}</td>
+                  <td className="px-3 py-3"><StatusBadge status={upcoming.status} /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            <InvoiceCard inv={upcoming} />
+          </ul>
+        </SurfaceCard>
+      )}
+
+      <SurfaceCard title="Invoices" description="Newest first." padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <label className="flex w-full items-center gap-2 text-sm sm:w-auto">
+            <span className="text-slate-600">Status</span>
+            <NativeSelect value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} aria-label="Filter invoices by status" className="h-9 w-40 max-sm:w-full">
+              {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </NativeSelect>
+          </label>
+        </div>
+        {loading && items.length === 0 ? (
+          <div className="px-6 py-12 text-center text-sm text-slate-500">Loading invoices…</div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-sm text-slate-500">
+            <Receipt className="size-6" aria-hidden />
+            No invoices with this status.
+          </div>
+        ) : (
+          <>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5 sm:px-5">Invoice</th>
+                  <th className="px-3 py-2.5">Billing period</th>
+                  <th className="px-3 py-2.5">Issue</th>
+                  <th className="px-3 py-2.5">Due</th>
+                  <th className="px-3 py-2.5 text-right">Amount</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-4 py-2.5 sm:px-5"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((inv) => (
+                  <tr key={inv.uid} className="border-t border-slate-100">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap sm:px-5">{inv.id}</td>
+                    <td className="px-3 py-3 text-xs whitespace-nowrap">{range(inv)}</td>
+                    <td className="px-3 py-3 text-xs whitespace-nowrap">{fmt(inv.issueDate)}</td>
+                    <td className="px-3 py-3 text-xs whitespace-nowrap">{fmt(inv.dueDate)}</td>
+                    <td className="px-3 py-3 text-right tnum whitespace-nowrap">{money(inv.amount, inv.currency)}</td>
+                    <td className="px-3 py-3"><StatusBadge status={inv.status} /></td>
+                    <td className="px-4 py-3 text-right sm:px-5">
+                      <Button variant="ghost" size="sm" onClick={() => setViewing(inv)}>View<span className="sr-only"> invoice {inv.id}</span></Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {items.map((inv) => (
+              <InvoiceCard key={inv.uid} inv={inv} action={
+                <Button variant="outline" size="sm" className="w-full" onClick={() => setViewing(inv)}>View<span className="sr-only"> invoice {inv.id}</span></Button>
+              } />
+            ))}
+          </ul>
+          </>
+        )}
+        {pagination.total > ADMIN_INVOICES_PAGE_SIZE && (
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-sm sm:px-5">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+            <span className="text-slate-600">Page {page} of {pagination.pageCount}</span>
+            <Button variant="outline" size="sm" disabled={page >= pagination.pageCount} onClick={() => setPage((p) => p + 1)}>Next</Button>
+          </div>
+        )}
+      </SurfaceCard>
+
+      {viewing && <InvoiceDetailDialog invoice={viewing} support={support} onClose={() => setViewing(null)} />}
+      {upgrading && <UpgradeDialog support={support} onClose={() => setUpgrading(false)} />}
+    </div>
+  )
+}
+
+export { InvoicesPage }
