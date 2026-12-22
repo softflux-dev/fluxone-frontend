@@ -82,7 +82,7 @@ function StockAlertsTableComponent({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{row.name}</p>
-                    <p className="mt-0.5 font-mono text-[11px] text-slate-400">{displayAlertId(row)}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-primary">{displayAlertId(row)}</p>
                   </div>
                   <StatusBadge status={row.status} />
                 </div>
@@ -121,7 +121,7 @@ function StockAlertsTableComponent({
                     )}
                   >
                     <TableCell
-                      className="truncate px-2 py-3 font-mono text-xs text-slate-500"
+                      className="truncate px-2 py-3 font-mono text-xs text-primary"
                       title={displayAlertId(row)}
                     >
                       {displayAlertId(row)}

@@ -1,6 +1,6 @@
 import { ClipboardList } from 'lucide-react'
 import { ActionIconButton } from '@/components/shared/ActionIconButton'
-import { DateTimeLines } from '@/components/shared/DateTimeLines'
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import {
@@ -32,6 +32,11 @@ function DemandRequestActions({ row, onView, onEdit }) {
   )
 }
 // Parent: BM Demand Requests list
+function ManagerIdentity({ row }) {
+  const employee = row.createdByEmployee || { fullName: row.createdByName || 'Inventory Manager' }
+  return <EmployeeDisplay employee={employee} variant="identity" />
+}
+
 export function DemandRequestsTable({
   items = [],
   loading = false,
@@ -77,15 +82,10 @@ export function DemandRequestsTable({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-xs font-semibold text-slate-700">
+                    <p className="font-mono text-xs font-semibold text-primary">
                       {displayOrderRef(row)}
                     </p>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-900">
-                      {row.createdByName || 'Inventory Manager'}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      <DateTimeLines value={row.createdAt} />
-                    </p>
+                    <ManagerIdentity row={row} />
                   </div>
                   <OrderStatusBadge status={row.status} />
                 </div>
@@ -104,7 +104,6 @@ export function DemandRequestsTable({
               <TableHeader>
                 <TableRow className="text-xs uppercase tracking-wide text-slate-400">
                   <TableHead className="px-2 py-3 font-semibold">Order ID</TableHead>
-                  <TableHead className="px-2 py-3 font-semibold">Timestamp</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">IM</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Companies</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Items</TableHead>
@@ -121,14 +120,11 @@ export function DemandRequestsTable({
                       highlightId === row.id && 'bg-purple-50/60',
                     )}
                   >
-                    <TableCell className="px-2 py-3 font-mono text-xs text-slate-700">
+                    <TableCell className="px-2 py-3 font-mono text-xs text-primary">
                       {displayOrderRef(row)}
                     </TableCell>
                     <TableCell className="px-2 py-3">
-                      <DateTimeLines value={row.createdAt} />
-                    </TableCell>
-                    <TableCell className="px-2 py-3 font-medium text-slate-800">
-                      {row.createdByName || '—'}
+                      <ManagerIdentity row={row} />
                     </TableCell>
                     <TableCell className="px-2 py-3 text-slate-600">
                       {row.companiesNumber ?? 0}

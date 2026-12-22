@@ -84,7 +84,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span
                         title={displayStaffRef(person)}
-                        className="font-mono text-[11px] font-bold whitespace-nowrap text-purple-800 select-all"
+                        className="font-mono text-[11px] font-bold whitespace-nowrap text-primary select-all"
                       >
                         {displayStaffRef(person)}
                       </span>
@@ -123,7 +123,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
                       <TableCell className="px-2 py-3">
                         <span
                           title={displayStaffRef(person)}
-                          className="font-mono text-xs font-bold text-purple-800 select-all"
+                          className="font-mono text-xs font-bold text-primary select-all"
                         >
                           {displayStaffRef(person)}
                         </span>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
 import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -142,28 +142,6 @@ function SaleRowActions({ sale, onView }) {
   )
 }
 
-function HardwareThumbnail({ src, name }) {
-  const [failed, setFailed] = useState(false)
-
-  if (!src || failed) {
-    return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-[10px] text-muted-foreground">
-        <span className="sr-only">Hardware image: </span>N/A
-      </span>
-    )
-  }
-
-  return (
-    <img
-      src={src}
-      alt={name || 'Sale hardware'}
-      onError={() => setFailed(true)}
-      loading="lazy"
-      className="size-8 shrink-0 rounded border border-border bg-muted object-cover"
-    />
-  )
-}
-
 function SaleDateTime({ sale, showHardware }) {
   if (!showHardware) {
     return <DateTimeLines value={sale.soldAt} className="whitespace-nowrap text-xs" />
@@ -174,9 +152,9 @@ function SaleDateTime({ sale, showHardware }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <HardwareThumbnail key={hardware?.imageUrl} src={hardware?.imageUrl} name={hardware?.name} />
+      <TableThumbnail key={hardware?.imageUrl} src={hardware?.imageUrl} name={hardware?.name} />
       <div className="min-w-0 space-y-0.5">
-        <p className="font-mono text-xs font-semibold text-foreground" title={sourceLabel}>
+        <p className="font-mono text-xs font-semibold text-primary" title={sourceLabel}>
           <span className="sr-only">Hardware ID </span>
           {hardware?.hardwareDisplayId ? displayHardwareRef(hardware) : 'N/A'}
         </p>

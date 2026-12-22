@@ -270,7 +270,7 @@ export function DiscountsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">{disc.name}</p>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-primary">
                           {displayDiscountRef(disc)}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
@@ -308,7 +308,7 @@ export function DiscountsPage() {
                   <TableBody>
                     {pagedDiscounts.map((disc) => (
                       <TableRow key={disc.id} className="group">
-                        <TableCell className="px-2 py-3 font-mono font-bold text-purple-800">
+                        <TableCell className="px-2 py-3 font-mono font-bold text-primary">
                           {displayDiscountRef(disc)}
                         </TableCell>
                         <TableCell className="px-2 py-3 font-semibold text-slate-800">

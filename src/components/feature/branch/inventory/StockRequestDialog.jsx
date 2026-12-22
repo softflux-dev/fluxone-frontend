@@ -95,7 +95,7 @@ export function StockRequestDialog({ open, target, onOpenChange, onSent }) {
               {skuCode && skuCode !== '—' ? (
                 <div className="flex items-start justify-between gap-3">
                   <span className="shrink-0 text-slate-500">SKU</span>
-                  <span className="text-right font-mono text-xs text-slate-700">{skuCode}</span>
+                  <span className="text-right font-mono text-xs text-primary">{skuCode}</span>
                 </div>
               ) : null}
               <div className="flex items-start justify-between gap-3">

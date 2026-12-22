@@ -133,6 +133,7 @@ export const endpoints = {
     import: '/inventory/products/import',
     export: '/inventory/products/export',
     scan: '/inventory/products/scan',
+    history: (id) => `/inventory/products/${id}/history`,
     detail: (id) => `/inventory/products/${id}`,
     deleteInfo: (id) => `/inventory/products/${id}/delete-info`,
     update: (id) => `/inventory/products/${id}`,

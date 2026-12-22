@@ -779,7 +779,7 @@ export function SettingsPage() {
                                   <p className="truncate text-sm font-semibold text-slate-900">
                                     {sys.deviceName}
                                   </p>
-                                  <p className="mt-0.5 font-mono text-[11px] font-semibold text-purple-900">
+                                  <p className="mt-0.5 font-mono text-[11px] font-semibold text-primary">
                                     {displayHardwareRef(sys)}
                                   </p>
                                   <p className="mt-0.5 text-[11px] font-medium text-slate-500">
@@ -811,7 +811,7 @@ export function SettingsPage() {
                                   <p className="truncate text-xs font-semibold text-slate-900">
                                     {sys.userName}
                                   </p>
-                                  <p className="font-mono text-[11px] text-slate-500">
+                                  <p className="font-mono text-[11px] text-primary">
                                     {displayStaffRef({ displayId: sys.staffDisplayId })}
                                   </p>
                                   <p className="truncate text-[11px] text-slate-400">
@@ -866,7 +866,7 @@ export function SettingsPage() {
                                       <p className="text-xs leading-tight font-semibold text-slate-900">
                                         {sys.deviceName}
                                       </p>
-                                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-purple-900">
+                                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-primary">
                                         {displayHardwareRef(sys)}
                                       </p>
                                     </div>
@@ -895,7 +895,7 @@ export function SettingsPage() {
                                       <p className="truncate text-xs font-semibold text-slate-900">
                                         {sys.userName}
                                       </p>
-                                      <p className="font-mono text-[11px] text-slate-500">
+                                      <p className="font-mono text-[11px] text-primary">
                                         {displayStaffRef({ displayId: sys.staffDisplayId })}
                                       </p>
                                       <p className="truncate text-[11px] text-slate-400">

@@ -92,7 +92,7 @@ function ReceivalLinesTable({ rows, loading, patchRow }) {
               </TableCell>
               <TableCell className="px-3 py-2">
                 <span className="font-medium text-slate-900">{row.name}</span>
-                <span className="mt-0.5 block font-mono text-[11px] text-slate-400">
+                <span className="mt-0.5 block font-mono text-[11px] text-primary">
                   {displayItemCode(row)}
                 </span>
               </TableCell>

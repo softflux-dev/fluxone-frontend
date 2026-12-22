@@ -45,7 +45,7 @@ export function PurchaseHistoryList({ open, onOpenChange, history = null }) {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-medium text-slate-800">{line.name}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{displayItemCode(line)}</p>
+                      <p className="font-mono text-[11px] text-primary">{displayItemCode(line)}</p>
                     </div>
                     {dir ? (
                       <span className={`text-xs font-semibold ${dir.className}`}>{dir.text}</span>

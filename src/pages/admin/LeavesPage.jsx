@@ -329,7 +329,7 @@ export function LeavesPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-mono text-xs font-semibold text-purple-800">
+                      <p className="font-mono text-xs font-semibold text-primary">
                         {displayLeaveRef(row)}
                       </p>
                       <EmployeeDisplay employee={row.employee} className="mt-1" />
@@ -375,7 +375,7 @@ export function LeavesPage() {
                           highlightId === row.id && 'bg-purple-50/60',
                         )}
                       >
-                        <TableCell className="px-3 py-3 font-mono text-xs font-bold text-purple-800">
+                        <TableCell className="px-3 py-3 font-mono text-xs font-bold text-primary">
                           {displayLeaveRef(row)}
                         </TableCell>
                         <EmployeeTableCells employee={row.employee} />

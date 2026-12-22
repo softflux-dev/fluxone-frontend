@@ -186,7 +186,7 @@ export function VariantSkusDialog({
                             </p>
                           ) : null}
                         </TableCell>
-                        <TableCell className="px-3 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
+                        <TableCell className="px-3 py-3 font-mono text-xs whitespace-nowrap text-primary">
                           {displayItemCode(sku)}
                         </TableCell>
                         <TableCell className="px-3 py-3 font-mono text-xs whitespace-nowrap text-slate-700">

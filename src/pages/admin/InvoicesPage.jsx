@@ -379,7 +379,7 @@ export function InvoicesPage() {
                     className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-purple-700">
+                      <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
                         {inv.trackingId}
                       </span>
                       <Badge
@@ -454,7 +454,7 @@ export function InvoicesPage() {
                         className="group transition-colors hover:bg-slate-50/50"
                       >
                         <TableCell className="px-4 py-3.5 font-bold text-slate-900">
-                          <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-purple-700">
+                          <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
                             {inv.trackingId}
                           </span>
                         </TableCell>
@@ -543,7 +543,7 @@ export function InvoicesPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center justify-between gap-3">
                 <span>Official Billing Invoice</span>
-                <span className="text-xs font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                <span className="text-xs font-mono text-primary bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                   {selectedInvoice.trackingId}
                 </span>
               </DialogTitle>

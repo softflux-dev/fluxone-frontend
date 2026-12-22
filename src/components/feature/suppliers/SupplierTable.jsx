@@ -133,7 +133,7 @@ export function SupplierTable({
                         <p className="truncate text-sm font-semibold text-slate-900">
                           {row.companyName}
                         </p>
-                        <p className="font-mono text-[11px] text-slate-400" title={displaySupplierRef(row)}>
+                        <p className="font-mono text-[11px] text-primary" title={displaySupplierRef(row)}>
                           {displaySupplierRef(row)}
                         </p>
                       </div>
@@ -207,7 +207,7 @@ export function SupplierTable({
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="px-2 py-3 font-mono text-xs text-slate-600" title={displaySupplierRef(row)}>
+                    <TableCell className="px-2 py-3 font-mono text-xs text-primary" title={displaySupplierRef(row)}>
                       {displaySupplierRef(row)}
                     </TableCell>
                  <TableCell className="px-2 py-3 text-slate-600">

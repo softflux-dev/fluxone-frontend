@@ -90,7 +90,7 @@ export function OrderLinesTable({
             <TableRow key={line.productId || line.itemId} className="align-middle">
               <TableCell className="px-3 py-3">
                 <span className="block font-medium text-slate-900">{line.name}</span>
-                <span className="font-mono text-[11px] text-purple-700">{displayItemCode(line)}</span>
+                <span className="font-mono text-[11px] text-primary">{displayItemCode(line)}</span>
               </TableCell>
               <TableCell className="px-3 py-3 text-slate-600">{line.categoryPath || '—'}</TableCell>
               <TableCell className="px-3 py-3">

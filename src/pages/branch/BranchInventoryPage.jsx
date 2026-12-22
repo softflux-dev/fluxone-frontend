@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/table'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { useBranchInventoryCatalog } from '@/hooks/branch/useBranchInventoryCatalog'
-import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { CategoryLines } from '@/components/shared/CategoryLines'
 import { TruncatedText } from '@/components/shared/TruncatedText'
@@ -64,17 +63,20 @@ export function BranchInventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabFromUrl = searchParams.get('tab') === 'demand' ? 'demand' : 'stock'
   const [activeTab, setActiveTab] = useState(tabFromUrl)
-  const { products, categories, loading, fetchInventory, fetchCategories } =
-    useBranchInventoryCatalog()
   const {
+    products,
+    categories,
+    loading,
+    error,
+    fetchInventory,
+    fetchCategories,
     page,
     setPage,
     pageSize,
     setPageSize,
     pageCount,
     total,
-    slice: pagedProducts,
-  } = useClientPagination(products)
+  } = useBranchInventoryCatalog()
 
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedQ = useDebouncedValue(searchQuery, 300)
@@ -89,7 +91,8 @@ export function BranchInventoryPage() {
   const [variantsTarget, setVariantsTarget] = useState(null)
 
   useEffect(() => {
-    const params = { limit: 100, status: 'active' }
+    if (searchQuery !== debouncedQ) return
+    const params = {}
     if (debouncedQ.trim()) params.q = debouncedQ.trim()
     if (filterCategory) params.categoryId = filterCategory
     if (filterSubcategory) params.subcategoryId = filterSubcategory
@@ -99,6 +102,7 @@ export function BranchInventoryPage() {
     void fetchInventory(params)
   }, [
     fetchInventory,
+    searchQuery,
     debouncedQ,
     filterCategory,
     filterSubcategory,
@@ -133,18 +137,8 @@ export function BranchInventoryPage() {
     selectTab('demand')
   }
 
-  useEffect(() => {
-    setPage(1)
-  }, [
-    debouncedQ,
-    filterCategory,
-    filterSubcategory,
-    filterProduct,
-    filterVariantType,
-    filterVariantValue,
-  ])
-
   const handleCatalogChange = (patch = {}) => {
+    setPage(1)
     if ('categoryId' in patch) setFilterCategory(patch.categoryId || '')
     if ('subcategoryId' in patch) setFilterSubcategory(patch.subcategoryId || '')
     if ('productId' in patch) setFilterProduct(patch.productId || '')
@@ -153,6 +147,7 @@ export function BranchInventoryPage() {
   }
 
   const handleClearFilters = () => {
+    setPage(1)
     setSearchQuery('')
     setFilterCategory('')
     setFilterSubcategory('')
@@ -217,7 +212,10 @@ export function BranchInventoryPage() {
             <ProductCatalogFilters
               searchId="stock-search"
               searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
+              onSearchChange={(value) => {
+                setPage(1)
+                setSearchQuery(value)
+              }}
               searchPlaceholder="Item name or item code…"
               categories={categories}
               categoryId={filterCategory}
@@ -238,12 +236,14 @@ export function BranchInventoryPage() {
             >
               {loading ? (
                 <TableRowsSkeleton rows={5} />
+              ) : error ? (
+                <p role="alert" className="py-8 text-center text-sm text-red-600">{error}</p>
               ) : products.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-400">No stock products found</p>
               ) : (
                 <>
                   <div className="space-y-3 md:hidden">
-                    {pagedProducts.map((prod) => {
+                    {products.map((prod) => {
                       const variantParent = isVariantParent(prod)
                       const status = variantParent ? null : stockStatusFor(prod)
                       const cat = categories.find((c) => c.id === prod.categoryId)?.name || '—'
@@ -341,7 +341,7 @@ export function BranchInventoryPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {pagedProducts.map((prod) => {
+                        {products.map((prod) => {
                           const variantParent = isVariantParent(prod)
                           const status = variantParent ? null : stockStatusFor(prod)
                           const cat = categories.find((c) => c.id === prod.categoryId)?.name || '—'
@@ -422,6 +422,7 @@ export function BranchInventoryPage() {
               )}
 
               <TablePagination
+                loading={loading || searchQuery !== debouncedQ}
                 page={page}
                 pageCount={pageCount}
                 totalItems={total}

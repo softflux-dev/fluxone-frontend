@@ -36,7 +36,7 @@ export function PerformanceDetailHeader({
                 </Badge>
               ) : null}
             </div>
-            <p className="mt-0.5 font-mono text-xs font-bold text-purple-800">
+            <p className="mt-0.5 font-mono text-xs font-bold text-primary">
               {displayStaffRef(employee || {})}
             </p>
             <p className="mt-0.5 text-sm text-slate-500">

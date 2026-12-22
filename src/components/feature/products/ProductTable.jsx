@@ -1,5 +1,4 @@
-import { useMemo } from 'react'
-import { Package, Printer, PackagePlus, Trash2 } from 'lucide-react'
+import { Eye, Package, Printer, PackagePlus, Trash2 } from 'lucide-react'
 import { BarcodeCell } from '@/components/feature/products/BarcodeCell'
 import { priceOrDash, PricingColumns } from '@/components/feature/products/PricingColumns'
 import { ProductImageCell, ProductStatusToggle, ProductTypePill } from '@/components/feature/products/ProductStatusToggle'
@@ -49,6 +48,7 @@ import {
 // Print / Add Stock / Edit / Deactivate|Activate / Delete for one catalog row
 function ProductRowActions({
   row,
+  onView,
   onPrintBarcode,
   onAddStock,
   onEdit,
@@ -62,6 +62,15 @@ function ProductRowActions({
 
   return (
     <>
+      <button
+        type="button"
+        onClick={() => onView(row.id)}
+        title="View product"
+        aria-label={`View product ${row.name}`}
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-primary hover:bg-primary/10"
+      >
+        <Eye className="size-4" />
+      </button>
       <Button
         type="button"
         size="icon"
@@ -134,15 +143,6 @@ function InventoryStockCell({ row, onViewVariants, className = '' }) {
   )
 }
 
-function VendorCell({ name }) {
-  const label = name || EMPTY_DASH
-  return (
-    <span className="block max-w-[120px] truncate text-xs text-slate-600" title={name || undefined}>
-      {label}
-    </span>
-  )
-}
-
 export function ProductTable({
   items = [],
   loading = false,
@@ -161,6 +161,7 @@ export function ProductTable({
   onPageSizeChange,
   onEdit,
   onAddStock,
+  onView,
   onPrintBarcode,
   onBlock,
   onUnblock,
@@ -277,26 +278,6 @@ export function ProductTable({
                       <PromotionColumns row={row} />
                     </div>
                     <div className="mt-2 space-y-1 text-xs leading-snug text-slate-600">
-                      <p>
-                        <span className="text-slate-400">Last purchase</span>{' '}
-                        {priceOrDash(row, row.lastPurchasePrice)}
-                        {row.lastPurchaseVendorName ? ` · ${row.lastPurchaseVendorName}` : ''}
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Current purchase</span>{' '}
-                        {priceOrDash(row, row.purchasePrice)}
-                        {row.currentPurchaseVendorName
-                          ? ` · ${row.currentPurchaseVendorName}`
-                          : ''}
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Last selling</span>{' '}
-                        {priceOrDash(row, row.lastSellingPrice)}
-                      </p>
-                      <p>
-                        <span className="text-slate-400">Current selling</span>{' '}
-                        {priceOrDash(row, row.sellingPrice)}
-                      </p>
                       <p className="flex flex-wrap items-center gap-1.5">
                         <span className="text-slate-400">Inventory stock</span>{' '}
                         <InventoryStockCell row={row} onViewVariants={onViewVariants} />
@@ -305,6 +286,7 @@ export function ProductTable({
                     <div className="mt-3 flex flex-wrap items-center gap-1">
                       <ProductRowActions
                         row={row}
+                        onView={onView}
                         onPrintBarcode={onPrintBarcode}
                         onAddStock={onAddStock}
                         onEdit={onEdit}
@@ -323,13 +305,12 @@ export function ProductTable({
           {/*
             Desktop pins: Select + Name (left), Actions (right).
             Select / Name / Barcode / Actions share one vertical line (rowSpan 2).
-            Prices + purchase groups keep their 2-tier header (unchanged pattern).
           */}
           <div className="hidden md:block">
             <TableScroll className="rounded-lg">
               <Table
                 scroll={false}
-                className="min-w-[1896px] table-fixed border-separate border-spacing-0 text-left text-sm"
+                className="min-w-[1314px] table-fixed border-separate border-spacing-0 text-left text-sm"
               >
                 <colgroup>
                   {/* Left pins */}
@@ -345,16 +326,10 @@ export function ProductTable({
                   <col style={{ width: 90 }} />
                   {/* Discount & Offers — slightly wider; long text wraps instead of overflowing */}
                   <col style={{ width: 132 }} />
-                  <col style={{ width: 90 }} />
-                  <col style={{ width: 108 }} />
-                  <col style={{ width: 90 }} />
-                  <col style={{ width: 108 }} />
-                  <col style={{ width: 118 }} />
-                  <col style={{ width: 128 }} />
                   <col style={{ width: 128 }} />
                   <col style={{ width: TABLE_PIN.status }} />
                   {/* Right pin */}
-                  <col style={{ width: TABLE_PIN.actions }} />
+                  <col style={{ width: 260 }} />
                 </colgroup>
 
                 <TableHeader>
@@ -379,20 +354,6 @@ export function ProductTable({
                     >
                       Discount & Offers
                     </TableHead>
-                    <TableGroupHead colSpan={2}>Last purchase</TableGroupHead>
-                    <TableGroupHead colSpan={2}>Current purchase</TableGroupHead>
-                    <TableHead
-                      rowSpan={2}
-                      className="px-2 py-2 align-middle font-semibold leading-tight whitespace-normal"
-                    >
-                      Last selling
-                    </TableHead>
-                    <TableHead
-                      rowSpan={2}
-                      className="px-2 py-2 align-middle font-semibold leading-tight whitespace-normal"
-                    >
-                      Current selling
-                    </TableHead>
                     <TableHead
                       rowSpan={2}
                       className="px-2 py-2 align-middle font-semibold leading-tight whitespace-normal"
@@ -400,12 +361,11 @@ export function ProductTable({
                       Inventory stock
                     </TableHead>
                     <TableStatusHead rowSpan={2} className="align-middle" />
-                    <TableActionsHead sticky rowSpan={2} className="align-middle">
+                    <TableActionsHead sticky width={260} rowSpan={2} className="align-middle">
                       Action
                     </TableActionsHead>
                   </TableRow>
 
-                  {/* Row 2 — only subheads under Prices / Last purchase / Current purchase */}
                   <TableRow className="text-[10px] tracking-wide text-slate-500 uppercase">
                     <TableSubHead>Purchase</TableSubHead>
                     <TableSubHead title={SELLING_PRICE_FORMULA}>Selling</TableSubHead>
@@ -413,10 +373,6 @@ export function ProductTable({
                     <TableSubHead>Discount %</TableSubHead>
                     <TableSubHead title={FINAL_PRICE_FORMULA}>Final</TableSubHead>
                     <TableSubHead title={MARGIN_FORMULA}>Profit</TableSubHead>
-                    <TableSubHead>Price</TableSubHead>
-                    <TableSubHead>Vendor</TableSubHead>
-                    <TableSubHead>Price</TableSubHead>
-                    <TableSubHead>Vendor</TableSubHead>
                   </TableRow>
                 </TableHeader>
 
@@ -490,24 +446,6 @@ export function ProductTable({
                           <PromotionColumns row={row} />
                         </div>
                       </TableCell>
-                      <TableCell className="px-2 py-3 text-xs tabular-nums font-medium text-slate-800 whitespace-nowrap">
-                        {priceOrDash(row, row.lastPurchasePrice)}
-                      </TableCell>
-                      <TableCell className="px-2 py-3">
-                        <VendorCell name={row.lastPurchaseVendorName} />
-                      </TableCell>
-                      <TableCell className="px-2 py-3 text-xs tabular-nums font-medium text-slate-800 whitespace-nowrap">
-                        {priceOrDash(row, row.purchasePrice)}
-                      </TableCell>
-                      <TableCell className="px-2 py-3">
-                        <VendorCell name={row.currentPurchaseVendorName} />
-                      </TableCell>
-                      <TableCell className="px-2 py-3 text-xs tabular-nums font-medium text-slate-800 whitespace-nowrap">
-                        {priceOrDash(row, row.lastSellingPrice)}
-                      </TableCell>
-                      <TableCell className="px-2 py-3 text-xs tabular-nums font-medium text-slate-800 whitespace-nowrap">
-                        {priceOrDash(row, row.sellingPrice)}
-                      </TableCell>
                       <TableCell className="px-2 py-3">
                         <InventoryStockCell row={row} onViewVariants={onViewVariants} />
                       </TableCell>
@@ -519,9 +457,10 @@ export function ProductTable({
                       </TableStatusCell>
 
                       {/* Right sticky — Actions only */}
-                      <TableActionsCell sticky>
+                      <TableActionsCell sticky width={260}>
                         <ProductRowActions
                           row={row}
+                          onView={onView}
                           onPrintBarcode={onPrintBarcode}
                           onAddStock={onAddStock}
                           onEdit={onEdit}

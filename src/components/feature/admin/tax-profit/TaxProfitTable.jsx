@@ -201,7 +201,7 @@ export function TaxProfitTable({
                       <p className="truncate text-sm font-bold text-slate-900">
                         {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-400">
+                      <p className="font-mono text-[11px] text-primary">
                         {displayItemCode(p)}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">

@@ -6,6 +6,7 @@ import { PrintBarcodeDialog } from '@/components/feature/products/PrintBarcodeDi
 import { ProductFilters } from '@/components/feature/products/ProductFilters'
 import { ProductTable } from '@/components/feature/products/ProductTable'
 import { ScanItemDialog } from '@/components/feature/products/ScanItemDialog'
+import { ProductDetailDialog } from '@/components/feature/products/ProductDetailDialog'
 import { VariantSkusDialog } from '@/components/feature/products/VariantSkusDialog'
 import { AddStockInDialog } from '@/components/feature/control/AddStockInDialog'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
@@ -76,6 +77,7 @@ const [bulkIds, setBulkIds] = useState([])
   const [stockSaving, setStockSaving] = useState(false)
 
   // Variant parent → View opens per-SKU stock / pricing modal
+  const [detailId, setDetailId] = useState(null)
   const [variantsTarget, setVariantsTarget] = useState(null)
 
   const activeParents = (catalog.parents || []).filter((row) => row.isActive !== false)
@@ -493,6 +495,7 @@ async function handleExport() {
           onPageSizeChange={(limit) => updateFilters({ limit })}
           onEdit={handleEdit}
           onAddStock={handleAddStock}
+          onView={setDetailId}
           onPrintBarcode={setPrintTarget}
           onBlock={(row) => handleStatusChange(row, PRODUCT_STATUS.INACTIVE)}
           onUnblock={(row) => handleStatusChange(row, PRODUCT_STATUS.ACTIVE)}
@@ -500,6 +503,8 @@ async function handleExport() {
           onViewVariants={setVariantsTarget}
         />
       </MotionReveal>
+
+      {detailId && <ProductDetailDialog id={detailId} onClose={() => setDetailId(null)} />}
 
       <VariantSkusDialog
         open={Boolean(variantsTarget)}

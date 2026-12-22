@@ -768,7 +768,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-slate-500">Item code</dt>
-              <dd className="font-mono font-semibold text-slate-900">{displayItemCode(saved)}</dd>
+              <dd className="font-mono font-semibold text-primary">{displayItemCode(saved)}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Barcode</dt>

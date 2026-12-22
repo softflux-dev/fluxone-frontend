@@ -11,8 +11,8 @@ export function TableThumbnail({ src, name }) {
         title="No Image Available"
       >
         <ImageOff className="size-4" />
-        <span className="mt-0.5 text-center text-[8px] leading-tight font-semibold">
-          No Image Available
+        <span className="mt-0.5 w-full whitespace-normal text-center text-[8px] leading-tight font-semibold">
+          No Image<br />Available
         </span>
       </div>
     )
