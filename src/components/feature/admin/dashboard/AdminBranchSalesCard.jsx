@@ -32,6 +32,7 @@ export function AdminBranchSalesCard({ rows = [], colorMap = new Map(), saleCoun
 
   return (
     <SurfaceCard
+      className="rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none"
       title="Branch sales"
       description="Revenue share and profit by branch for the selected range"
       actions={<SegmentedControl options={MODE_OPTIONS} value={mode} onChange={setMode} label="Show top or lowest branches" />}
@@ -58,7 +59,7 @@ export function AdminBranchSalesCard({ rows = [], colorMap = new Map(), saleCoun
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-xs text-slate-500">Total revenue</span>
             <span className="text-lg font-bold text-slate-900">{format(totals.revenue)}</span>
-            <span className="text-xs text-slate-500">{rows.length} branches</span>
+            <span className="text-xs text-slate-500">{rows.length} {rows.length === 1 ? 'branch' : 'branches'}</span>
           </div>
         </div>
 

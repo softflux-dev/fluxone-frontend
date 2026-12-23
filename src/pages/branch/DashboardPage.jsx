@@ -1,13 +1,14 @@
 import { FileDown, Calendar, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BranchKpiCards } from '@/components/feature/branch/dashboard/BranchKpiCards'
-import { BranchStockHealthCards } from '@/components/feature/branch/dashboard/BranchStockHealthCards'
 import { BranchWelcomeBanner } from '@/components/feature/branch/dashboard/BranchWelcomeBanner'
 import { DailySalesSummary } from '@/components/feature/branch/dashboard/DailySalesSummary'
 import { CounterSalesCard } from '@/components/feature/branch/dashboard/CounterSalesCard'
 import { ProductSalesInsights } from '@/components/feature/branch/dashboard/ProductSalesInsights'
 import { SalesChart } from '@/components/feature/branch/dashboard/SalesChart'
 import { StaffPerformanceTable } from '@/components/feature/branch/dashboard/StaffPerformanceTable'
+import { BranchStockSnapshot } from '@/components/feature/branch/dashboard/BranchStockSnapshot'
+import { PendingRequests, PeriodComparison } from '@/components/feature/branch/dashboard/BranchActions'
 // Phase 2 — restore when AI Business Insights ships
 // import { AiBusinessInsights } from '@/components/feature/branch/dashboard/AiBusinessInsights'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
@@ -142,34 +143,39 @@ export function DashboardPage() {
       >
         <BranchKpiCards kpis={data.kpis} />
 
-        <MotionReveal delay={0.02}>
-          <BranchStockHealthCards health={data.stockHealth} loading={loading} />
-        </MotionReveal>
-
-        <MotionReveal delay={0.03}>
-          <DailySalesSummary summary={data.dailySummary} />
-        </MotionReveal>
-
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-5 lg:gap-6">
-          <MotionReveal delay={0.06} className="h-full">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+          <MotionReveal delay={0.03} className="h-full min-w-0">
             <SalesChart series={data.salesByHour} className="h-full" />
           </MotionReveal>
-          <MotionReveal delay={0.09} className="h-full">
-            <ProductSalesInsights
-              topProducts={data.topProducts}
-              lowProducts={data.lowProducts}
-              className="h-full"
-            />
+          <MotionReveal delay={0.06} className="h-full min-w-0">
+            <DailySalesSummary summary={data.dailySummary} className="h-full" />
           </MotionReveal>
         </div>
 
-        <MotionReveal delay={0.11}>
-          <CounterSalesCard counters={data.counters} />
-        </MotionReveal>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+          <MotionReveal delay={0.09} className="h-full min-w-0">
+            <ProductSalesInsights topProducts={data.topProducts} lowProducts={data.lowProducts} className="h-full" />
+          </MotionReveal>
+          <MotionReveal delay={0.11} className="h-full min-w-0">
+            <CounterSalesCard counters={data.counters} className="h-full" />
+          </MotionReveal>
+        </div>
 
-        <div className="grid grid-cols-1 items-stretch">
-          <MotionReveal delay={0.13} className="h-full">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6">
+          <MotionReveal delay={0.13} className="h-full min-w-0">
             <StaffPerformanceTable staff={data.staff} className="h-full" />
+          </MotionReveal>
+          <MotionReveal delay={0.15} className="h-full min-w-0">
+            <BranchStockSnapshot snapshot={data.stockSnapshot} loading={loading} />
+          </MotionReveal>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6">
+          <MotionReveal delay={0.17} className="h-full min-w-0">
+            <PendingRequests requests={data.pendingRequests} health={data.stockHealth} loading={loading} reload={reload} />
+          </MotionReveal>
+          <MotionReveal delay={0.19} className="h-full min-w-0">
+            <PeriodComparison current={data.kpis} previous={data.previousPeriod} range={data.range} loading={loading} />
           </MotionReveal>
         </div>
 

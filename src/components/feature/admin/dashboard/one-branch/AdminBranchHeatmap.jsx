@@ -12,7 +12,7 @@ import {
 } from '@/lib/admin/adminBranchDetail'
 
 // "When this branch sells": average revenue per weekday and hour.
-export function AdminBranchHeatmap({ cells = [] }) {
+export function AdminBranchHeatmap({ cells = [], branchName, periodLabel }) {
   const { format } = useCurrency()
 
   const { byKey, min, max, facts } = useMemo(() => {
@@ -28,22 +28,34 @@ export function AdminBranchHeatmap({ cells = [] }) {
   }, [cells])
 
   return (
-    <SurfaceCard title="When it sells" description="Average revenue by weekday and hour">
+    <SurfaceCard
+      padding="none"
+      className="min-w-0 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none"
+      title={`When ${branchName} sells`}
+      description={`Average revenue by weekday and hour · ${periodLabel}`}
+    >
       {!cells.length ? (
         <p className="py-10 text-center text-sm text-slate-500">No sales in this period.</p>
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-md bg-slate-100 px-2 py-1">Busiest: {facts.busiest.label}</span>
-            <span className="rounded-md bg-slate-100 px-2 py-1">Best day: {facts.bestDay.label}</span>
-            <span className="rounded-md bg-slate-100 px-2 py-1">Quietest: {facts.quietest.label}</span>
-          </div>
+          <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {[
+              ['Busiest hour', facts.busiest.label],
+              ['Best day', `${facts.bestDay.label} · ${format(facts.bestDay.value)}`],
+              ['Quietest hour', facts.quietest.label],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-primary/5 px-3 py-2 last:col-span-2 sm:last:col-span-1">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 text-sm font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
           <div className="overflow-x-auto">
-            <table className="border-separate border-spacing-1 text-xs">
+            <table className="w-full min-w-[420px] table-fixed border-separate border-spacing-1 text-xs">
               <thead>
                 <tr>
-                  <th />
+                  <th className="w-10" />
                   {HEATMAP_HOURS.map((hour) => (
                     <th key={hour} className="px-1 font-medium text-slate-500">
                       {String(hour).padStart(2, '0')}
@@ -63,7 +75,7 @@ export function AdminBranchHeatmap({ cells = [] }) {
                         <td
                           key={hour}
                           title={`${WEEKDAY_LABELS[weekday]} ${formatHour(hour)}–${formatHour(hour + 1)} · Avg ${format(value)} · about ${cell?.avgSales ?? 0} sales`}
-                          className="size-7 rounded-sm"
+                          className="h-7 rounded-sm hover:ring-2 hover:ring-primary"
                           style={{ backgroundColor: HEATMAP_COLORS[band] }}
                         />
                       )
@@ -74,7 +86,8 @@ export function AdminBranchHeatmap({ cells = [] }) {
             </table>
           </div>
 
-          <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+          <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
+            <span className="mr-auto hidden sm:inline">Hover over a cell for average revenue and sales.</span>
             Less
             {HEATMAP_COLORS.map((color) => (
               <span key={color} className="size-3 rounded-sm" style={{ backgroundColor: color }} />

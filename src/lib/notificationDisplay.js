@@ -42,7 +42,7 @@ export function displayNotification(n = {}) {
   if (type === 'custom_variant_catalog') {
     return {
       title: n.title || 'New Custom Variant Added to Catalog',
-      body: n.body && n.body !== n.title ? n.body : n.body || '',
+      body: (n.body || '').replace(/ Review in Resources\.$/, ''),
       branchName,
     }
   }

@@ -1,3 +1,7 @@
+import { Link } from 'react-router-dom'
+import { PATHS } from '@/router/paths'
+import { SurfaceCard } from '@/components/shared/SurfaceCard'
+import { formatDateLine } from '@/lib/formatDateTime'
 import { useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
@@ -67,6 +71,7 @@ export function DashboardPage() {
     detail.reload()
     company.reload()
   }
+  const periodLabel = [from, to].filter(Boolean).map(day => formatDateLine(day + 'T00:00:00')).join(' – ')
   const branchOptions = branches.map((b) => ({ value: b.id, label: b.name }))
   // Plain select for a short list; searchable once there are 10 or more branches.
   const manyBranches = branches.filter((b) => b.id !== 'all').length >= 10
@@ -94,11 +99,16 @@ export function DashboardPage() {
     <div className="space-y-5 pb-8 sm:space-y-6">
       <MotionHeader>
         <PageHeader
+          className="sm:flex-wrap"
           eyebrow={user?.tenantName || 'Overview'}
           title="Admin Dashboard"
-          description="Consolidated sales, profit, branch inventory & business insights"
+          description={
+            <span className="inline-flex flex-wrap rounded-md bg-primary/5 px-2 py-1 text-xs font-medium text-primary">
+              Showing {branches.find(b => b.id === selectedBranch)?.name || 'All branches'} · {periodLabel}
+            </span>
+          }
           actions={
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               {manyBranches ? (
                 <div className="flex w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm shadow-sm sm:w-72">
                   <span className="shrink-0 text-slate-500">Branch</span>
@@ -185,8 +195,8 @@ export function DashboardPage() {
 
       <div className="space-y-5 sm:space-y-6">
         {loading && !kpis ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
+          <div className={isOneBranch ? "grid gap-4 sm:grid-cols-3" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"}>
+            {(isOneBranch ? [0, 1, 2] : [0, 1, 2, 3, 4]).map((i) => (
               <div
                 key={i}
                 className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -197,7 +207,7 @@ export function DashboardPage() {
           <AdminKpiCards
             kpis={kpis || {}}
             marginSummary={branchProfitOverview?.summary}
-            companyMarginPct={isOneBranch ? detail.data?.companyMarginPct ?? null : null}
+            earningsOnly={isOneBranch}
           />
         )}
 
@@ -206,56 +216,63 @@ export function DashboardPage() {
             detail={detail.data}
             loading={detail.loading}
             error={detail.error}
-            from={from}
-            to={to}
-            onShowAll={() => setSelectedBranch('all')}
+            summary={branchProfitOverview?.summary}
+            transactions={kpis?.totalSale?.transactions}
+            periodLabel={periodLabel}
             onDecideLeave={handleDecideLeave}
           />
         ) : (
           <>
-        <MotionReveal delay={0.05}>
-          {loading && !branchProfitOverview ? (
-            <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-          ) : (
-            <AdminBranchSalesCard rows={branchRows} colorMap={branchColors} saleCounts={saleCounts} />
-          )}
-        </MotionReveal>
+            <MotionReveal delay={0.05}>
+              <SurfaceCard padding="none" bodyClassName="divide-y divide-border">
+                {loading && !branchProfitOverview ? (
+                  <div className="h-64 animate-pulse rounded-2xl bg-slate-50" />
+                ) : (
+                  <AdminBranchSalesCard rows={branchRows} colorMap={branchColors} saleCounts={saleCounts} />
+                )}
+                {company.error && (
+                  <p className="px-5 py-3 text-sm text-red-800">{company.error}</p>
+                )}
+                {company.data ? (
+                  <div>
+                    <AdminCompanyDailyChart
+                      daily={company.data.daily}
+                      colorMap={branchColors}
+                      totals={{
+                        ...companyTotals(branchRows),
+                        sales: [...saleCounts.values()].reduce((sum, n) => sum + (n || 0), 0),
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-5 text-xs">
+                      <span className="text-muted-foreground">Select a branch in the legend to hide or show its revenue.</span>
+                      <Link className="font-semibold text-primary hover:underline" to={PATHS.admin.sales}>Open Sales Report →</Link>
+                    </div>
+                  </div>
+                ) : !company.error ? (
+                  <div className="h-64 animate-pulse bg-slate-50" />
+                ) : null}
+              </SurfaceCard>
+            </MotionReveal>
+            {company.data && (
+              <>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <AdminCompanyTopProducts
+                    top={company.data.products.top}
+                    lowest={company.data.products.lowest}
+                    totals={company.data.products.totals}
+                    topTotals={company.data.products.topTotals}
+                    colorMap={branchColors}
+                  />
+                  <AdminBranchTopEmployees
+                    employees={company.data.employees}
+                    description={`Performance score out of 100 · All branches · ${periodLabel}`}
+                    showBranch
+                  />
+                </div>
 
-
-        {company.error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{company.error}</div>
-        ) : null}
-        {!company.data ? (
-          <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        ) : (
-          <>
-            <AdminCompanyDailyChart
-              daily={company.data.daily}
-              colorMap={branchColors}
-              totals={{
-                ...companyTotals(branchRows),
-                sales: [...saleCounts.values()].reduce((sum, n) => sum + (n || 0), 0),
-              }}
-            />
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              <AdminCompanyTopProducts
-                top={company.data.products.top}
-                lowest={company.data.products.lowest}
-                totals={company.data.products.totals}
-                topTotals={company.data.products.topTotals}
-                colorMap={branchColors}
-              />
-              <AdminBranchTopEmployees
-                employees={company.data.employees}
-                description="By performance score across all branches"
-                showBranch
-              />
-            </div>
-
-            <AdminNeedsAttentionCard pending={company.data.pendingLeaves} onDecide={handleDecideLeave} />
-          </>
-        )}
+                <AdminNeedsAttentionCard pending={company.data.pendingLeaves} onDecide={handleDecideLeave} />
+              </>
+            )}
           </>
         )}
       </div>

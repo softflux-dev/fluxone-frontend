@@ -19,7 +19,7 @@ export function DailySalesSummary({ summary = {}, className }) {
 
   const items = [
     {
-      label: 'Today revenue',
+      label: 'Net revenue',
       value: format(summary.revenue),
       icon: ShoppingBag,
     },
@@ -31,7 +31,8 @@ export function DailySalesSummary({ summary = {}, className }) {
     {
       label: 'Peak window',
       value: formatPeakWindow(summary.peakHour),
-      sub: summary.peakHourSales != null ? format(summary.peakHourSales) : null,
+      sub: summary.peakHour && summary.peakHour !== '—' && summary.peakHourSales != null
+        ? format(summary.peakHourSales) : null,
       icon: Clock3,
     },
   ]
@@ -40,17 +41,17 @@ export function DailySalesSummary({ summary = {}, className }) {
     <SurfaceCard
       className={className}
       title="Daily Sales Summary"
-      description="Snapshot of today’s POS throughput"
+      description="POS activity for the selected period"
       actions={
         <span
           className="rounded-full px-2.5 py-1 text-xs font-semibold text-white"
           style={{ background: BRAND.purple }}
         >
-          {Number(summary.orders || 0).toLocaleString()} orders
+          {Number(summary.orders || 0).toLocaleString()} {Number(summary.orders) === 1 ? 'order' : 'orders'}
         </span>
       }
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 lg:min-h-[260px]">
         {items.map((item) => {
           const Icon = item.icon
           return (
@@ -66,7 +67,7 @@ export function DailySalesSummary({ summary = {}, className }) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-slate-500">{item.label}</p>
-                <p className="truncate text-sm font-semibold text-slate-900">{item.value}</p>
+                <p className="break-words text-base font-semibold text-slate-900">{item.value}</p>
                 {item.sub ? <p className="text-xs text-slate-400">{item.sub} at peak</p> : null}
               </div>
             </div>
