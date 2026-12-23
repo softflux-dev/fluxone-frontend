@@ -1,6 +1,6 @@
 import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -42,6 +42,8 @@ function formatAxisTick(value) {
 }
 
 export function SalesChart({ series, className }) {
+  const { currency } = useCurrency()
+  const revenueLabel = `Revenue (${currency})`
   // API sends 24h labels ("14:00"); convert to 12h AM/PM for display
   const data = (Array.isArray(series) ? series : []).map((row) => ({
     ...row,
@@ -53,21 +55,16 @@ export function SalesChart({ series, className }) {
   return (
     <SurfaceCard
       className={className}
-      title="Today's sales by hour"
-      description="Hourly revenue (Rs) — when sales increased vs dropped"
+      title="Hourly Sales"
+      description={`Net revenue by hour for the selected period (${currency})`}
     >
       <div className="w-full" style={{ height: CHART_H, minHeight: CHART_H }}>
         <ResponsiveContainer width="100%" height={CHART_H}>
-          <AreaChart data={data} margin={{ top: 10, right: 12, left: 8, bottom: 4 }}>
-            <defs>
-              <linearGradient id="salesHourFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={BRAND.purple} stopOpacity={0.28} />
-                <stop offset="100%" stopColor={BRAND.purple} stopOpacity={0.03} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid stroke="#e8edf3" />
+          <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
+            <CartesianGrid vertical={false} stroke="#e8edf3" />
             <XAxis
               dataKey="hourLabel"
+              height={42}
               tick={{ fill: '#64748b', fontSize: 11 }}
               axisLine={{ stroke: '#e2e8f0' }}
               tickLine={false}
@@ -85,29 +82,26 @@ export function SalesChart({ series, className }) {
               tick={{ fill: '#64748b', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
-              width={52}
+              width={72}
               tickCount={6}
               tickFormatter={formatAxisTick}
               label={{
-                value: 'Revenue (Rs)',
+                value: revenueLabel,
                 angle: -90,
                 position: 'insideLeft',
                 offset: 8,
                 style: { fill: '#64748b', fontSize: 11, fontWeight: 600 },
               }}
             />
-            <Tooltip content={<SalesTooltip />} />
-            <Area
-              type="monotone"
+            <Tooltip cursor={{ fill: BRAND.soft }} content={<SalesTooltip />} />
+            <Bar
               dataKey="chartValue"
-              name="Revenue (Rs)"
-              stroke={BRAND.purple}
-              strokeWidth={2.5}
-              fill="url(#salesHourFill)"
-              dot={{ r: 3, fill: BRAND.purple, stroke: '#fff', strokeWidth: 2 }}
-              activeDot={{ r: 5, fill: BRAND.purple, stroke: '#fff', strokeWidth: 2 }}
+              name={revenueLabel}
+              fill={BRAND.purple}
+              maxBarSize={32}
+              radius={[3, 3, 0, 0]}
             />
-          </AreaChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </SurfaceCard>

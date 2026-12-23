@@ -37,7 +37,7 @@ export function AdminBranchTopEmployees({ employees = [], description = 'By perf
                   </td>
                   {showBranch ? (
                     <td className="py-2 pr-2">
-                      <span className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-700">{employee.branchName}</span>
+                      {employee.branchName}
                     </td>
                   ) : null}
                   <td className="py-2 pr-2 text-right">

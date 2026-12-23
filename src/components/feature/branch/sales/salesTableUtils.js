@@ -33,7 +33,14 @@ export function moneyOrDash(formatMoney, value, currency) {
   return formatMoney(value, currency)
 }
 
-// Refund flow overwrites return_amount with final_amount; for sales, change comes from paid − total.
+// Legacy returns use the same reported refund as the dashboard and receipt.
+function legacyRefund(sale) {
+  const recorded = moneyNum(sale.refundAmount) || moneyNum(sale.returnAmount ?? sale.return_amount)
+  if (recorded || sale.status !== 'refunded') return recorded
+  return moneyNum(sale.finalAmount ?? sale.final_amount) ||
+    r2(soldLines(sale).reduce((sum, line) => sum + moneyNum(line.lineTotal), 0))
+}
+
 export function splitReturnAndChange(sale) {
   const settlement = invoiceSettlement(sale)
   if (settlement) {
@@ -44,11 +51,11 @@ export function splitReturnAndChange(sale) {
     }
   }
   const amount = moneyNum(sale?.returnAmount ?? sale?.return_amount)
-  const refunded = String(sale?.status || '').toLowerCase() === 'refunded'
-  if (refunded) {
+  const status = String(sale?.status || '').toLowerCase()
+  if (status === 'refunded' || status === 'partial_refund') {
     return {
       refunded: true,
-      returnAmount: amount > 0 ? amount : moneyNum(sale?.finalAmount),
+      returnAmount: legacyRefund(sale),
       changeAmount: 0,
     }
   }
@@ -76,21 +83,22 @@ export function invoiceAmounts(sale) {
     return { subtotal, tax, discount: moneyNum(sale.discountAmount), final, rounding: r2(final - subtotal - tax) }
   }
   const final = moneyNum(sale?.finalAmount)
+  const refunded = sale?.status === 'refunded'
   if (final > 0) {
     const tax = moneyNum(sale?.taxAmount ?? sale?.tax_amount)
     const discount = moneyNum(sale?.discountAmount ?? sale?.discount_amount)
     const head = moneyNum(sale?.subtotal)
     const subtotal = head > 0 ? head : r2(final - tax)
-    return { subtotal, tax, discount, final, rounding: r2(final - subtotal - tax) }
+    return { subtotal, tax, discount, final: refunded ? legacyRefund(sale) : final, rounding: r2(final - subtotal - tax) }
   }
-  const lines = sale?.items || []
+  const lines = refunded ? soldLines(sale) : sale?.items || []
   const sum = (pick) => r2(lines.reduce((s, i) => s + pick(i), 0))
   const gross = sum((i) => moneyNum(i.quantity) * moneyNum(i.unitPrice))
   const discount = sum((i) => moneyNum(i.discountAmount))
   const tax = sum((i) => moneyNum(i.taxAmount))
   const total = sum((i) => moneyNum(i.lineTotal))
   const subtotal = r2(gross - discount)
-  return { subtotal, tax, discount, final: total, rounding: r2(total - subtotal - tax) }
+  return { subtotal, tax, discount, final: refunded ? legacyRefund(sale) : total, rounding: r2(total - subtotal - tax) }
 }
 
 const invoiceStatusStyles = {

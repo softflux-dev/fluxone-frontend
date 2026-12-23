@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, LabelList, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { useCurrency } from '@/hooks/shared/useCurrency'
@@ -35,7 +35,7 @@ export function AdminCompanyTopProducts({ top = [], lowest = [], colorMap, total
 
   return (
     <SurfaceCard
-      title="Top 5 products"
+      title={mode === 'top' ? 'Top 5 products' : 'Lowest 5 products'}
       description="Revenue across all branches, stacked by branch"
       actions={<SegmentedControl label="Product list" options={MODE_OPTIONS} value={mode} onChange={setMode} />}
     >
@@ -43,21 +43,40 @@ export function AdminCompanyTopProducts({ top = [], lowest = [], colorMap, total
         <p className="py-10 text-center text-sm text-slate-500">No product sales in this period.</p>
       ) : (
         <>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="productName" stroke="#64748b" fontSize={11} tickLine={false} interval={0} />
-                <YAxis hide />
-                <Tooltip
-                  formatter={(value, name) => [format(value), name]}
-                  labelFormatter={(label, payload) => `${label} · ${payload?.[0]?.payload?.units ?? 0} units`}
-                />
-                {segments.map((segment) => (
-                  <Bar key={segment.id} dataKey={`b_${segment.id}`} name={segment.name} stackId="products" fill={segment.color || OTHER_BRANCH_COLOR} />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="overflow-x-auto">
+            <div className="h-72 min-w-[520px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={rows} margin={{ top: 28, right: 8, left: 4, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="productName" stroke="#64748b" fontSize={11} tickLine={false} interval={0} height={48}
+                    tick={({ x, y, index, payload }) => {
+                      const name = String(payload.value)
+                      const units = rows[index]?.units
+                      return (
+                        <text x={x} y={y} textAnchor="middle" fontSize={11} fill="currentColor">
+                          <title>{name}</title>
+                          <tspan x={x} dy={13}>{name.length > 14 ? name.slice(0, 13) + '…' : name}</tspan>
+                          <tspan x={x} dy={16} fill="#64748b">{units} {units === 1 ? 'unit' : 'units'}</tspan>
+                        </text>
+                      )
+                    }}
+                  />
+                  <YAxis hide />
+                  <Tooltip
+                    formatter={(value, name) => [format(value), name]}
+                    labelFormatter={(label, payload) => `${label} · ${payload?.[0]?.payload?.units ?? 0} units`}
+                  />
+                  {segments.map((segment, index) => (
+                    <Bar key={segment.id} dataKey={`b_${segment.id}`} name={segment.name} stackId="products" fill={segment.color || OTHER_BRANCH_COLOR}>
+                      {index === segments.length - 1 && (
+                        <LabelList dataKey="revenue" position="top" formatter={value => format(value)}
+                          fontSize={11} fontWeight={600} fill="currentColor" />
+                      )}
+                    </Bar>
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
             {segments.map((segment) => (
@@ -75,7 +94,7 @@ export function AdminCompanyTopProducts({ top = [], lowest = [], colorMap, total
               </div>
               {mode === 'top' && topTotals ? (
                 <div className="mt-1 text-slate-600">
-                  These 5: {topTotals.units.toLocaleString('en-US')} units · {format(topTotals.revenue)} · {shareOfTotal(topTotals.revenue, totals.revenue)}% of revenue
+                  Selected products · {topTotals.units.toLocaleString('en-US')} units · {format(topTotals.revenue)} · {shareOfTotal(topTotals.revenue, totals.revenue)}% of revenue
                 </div>
               ) : null}
             </div>

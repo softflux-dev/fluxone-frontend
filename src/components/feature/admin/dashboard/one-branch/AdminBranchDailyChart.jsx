@@ -36,8 +36,8 @@ export function AdminBranchDailyChart({ days = [], branchName }) {
   const toggle = (key) => setVisible((current) => ({ ...current, [key]: !current[key] }))
 
   return (
-    <SurfaceCard
-      title="Daily revenue"
+    <SurfaceCard className="min-w-0 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none"
+      title="Daily revenue vs average trading branch"
       description={`${branchName} against the average of all trading branches`}
       actions={
         <div className="flex flex-wrap gap-2">

@@ -104,8 +104,11 @@ export function NotificationBell({ className, onUnreadCountChange }) {
     const isApprovalLink = n.linkPath?.includes('pricing-approvals')
     const canOpen = !(isApprovalLink && role !== ROLES.INVENTORY_MANAGER)
     if (canOpen) {
-      const target = n.linkPath || notificationsPath
-      navigate(target)
+      if (role === ROLES.BRANCH_MANAGER && n.type === 'custom_variant_catalog') {
+        navigate(PATHS.branch.logs)
+      } else {
+        navigate(n.linkPath || notificationsPath)
+      }
     }
     void refresh()
   }

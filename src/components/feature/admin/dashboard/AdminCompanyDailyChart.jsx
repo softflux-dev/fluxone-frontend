@@ -61,6 +61,7 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
 
   return (
     <SurfaceCard
+      className="rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none"
       title="Daily revenue by branch"
       description="Top 5 branches as lines; the rest grouped as Other"
       actions={
