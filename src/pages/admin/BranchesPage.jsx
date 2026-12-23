@@ -343,6 +343,7 @@ export function BranchesPage() {
                 onClick={handleExportBranches}
                 disabled={loading || filteredBranches.length === 0}
                 label="Export"
+                appearance="download"
                 title="Export branches to Excel / CSV"
               />
               <Button
