@@ -56,9 +56,9 @@ function resolveRowPricing(p) {
     p.marginAmount ?? actualMarginAmount(baseCost, sellingPrice)
   const marginPercent =
     p.marginPercent ?? actualMarginPercent(baseCost, sellingPrice)
-  const profitAmount = p.profitAmount ?? Math.round((finalPrice - baseCost) * 100) / 100
+  const profitAmount = p.profitAmount ?? actualMarginAmount(baseCost, sellingPrice)
   const discountPct = discountPercent
-  const profitPercent = p.profitPercent ?? (baseCost > 0 ? Math.round((profitAmount / baseCost) * 10000) / 100 : 0)
+  const profitPercent = p.profitPercent ?? actualMarginPercent(baseCost, sellingPrice)
   return { discountPct, sellingPrice, finalPrice, marginAmount, marginPercent, baseCost, profitAmount, profitPercent }
 }
 
@@ -162,6 +162,7 @@ export function TaxProfitTable({
                 <span className="font-semibold text-slate-700">Formulas: </span> <br />
                 {FINAL_PRICE_FORMULA}. <br />
                 {MARGIN_FORMULA}. <br />
+                Table values: Profit = Selling − Purchase. Profit % = (Selling − Purchase) ÷ Purchase × 100. <br />
                 {PROFIT_PCT_FORMULA}. <br />
                 {TAX_PCT_FORMULA}. <br />
                 {SELLING_PRICE_FORMULA}. <br />

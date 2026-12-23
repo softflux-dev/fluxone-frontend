@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import { exportRowsToCsv, buildRangeExportFileName } from '@/lib/export/csvExport'
 import { formatAmount, normalizeCurrency } from '@/lib/currency'
 import { formatDateTimeInline } from '@/lib/formatDateTime'
-import { finalPriceFromSelling } from '@/lib/products/pricing'
+import { actualMarginAmount, actualMarginPercent, finalPriceFromSelling } from '@/lib/products/pricing'
 import { FINAL_PRICE_FORMULA } from '@/lib/products/pricingFormulaCopy'
 import { displayItemCode } from '@/lib/formatDisplayId'
 
@@ -26,10 +26,8 @@ function buildRows(items = []) {
     const baseCost = Number(p.baseCost ?? 0)
     const finalPrice =
       p.finalPrice ?? finalPriceFromSelling(sellingPrice, discountPercent, taxPct)
-    const profitAmount = p.profitAmount ?? Math.round((finalPrice - baseCost) * 100) / 100
-    const profitPercent =
-      p.profitPercent ??
-      (baseCost > 0 ? Math.round((profitAmount / baseCost) * 10000) / 100 : 0)
+    const profitAmount = p.profitAmount ?? actualMarginAmount(baseCost, sellingPrice)
+    const profitPercent = p.profitPercent ?? actualMarginPercent(baseCost, sellingPrice)
     return {
       sku: displayItemCode(p),
       product: productLabel(p),
