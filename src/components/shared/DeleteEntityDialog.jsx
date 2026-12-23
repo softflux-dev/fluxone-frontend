@@ -21,7 +21,9 @@ export function DeleteEntityDialog({
   hardHint,
   canHardDelete = false,
   hardDisabledReason = 'Linked records exist — permanent delete is not available.',
+  showHardAction = true,
   showSoftAction = true,
+  showUndoWarning = true,
   loading = false,
   onSoftDelete,
   onHardDelete,
@@ -63,15 +65,19 @@ export function DeleteEntityDialog({
             </div>
           ) : null}
 
-          {!canHardDelete ? (
-            <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">{hardDisabledReason}</p>
-          ) : hardHint ? (
-            <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">{hardHint}</p>
-          ) : showSoftAction ? null : (
-            <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">
-              This action cannot be undone.
-            </p>
-          )}
+          {showHardAction ? (
+            !canHardDelete ? (
+              <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">
+                {hardDisabledReason}
+              </p>
+            ) : hardHint ? (
+              <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">{hardHint}</p>
+            ) : showSoftAction || !showUndoWarning ? null : (
+              <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">
+                This action cannot be undone.
+              </p>
+            )
+          ) : null}
         </div>
 
         {/* Stack on phone; wrap on tablet if 3 actions; row on desktop */}
@@ -99,7 +105,7 @@ export function DeleteEntityDialog({
             </Button>
           ) : null}
 
-          {onHardDelete ? (
+          {showHardAction && onHardDelete ? (
             <Button
               type="button"
               variant="destructive"
