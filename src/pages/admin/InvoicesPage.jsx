@@ -49,7 +49,6 @@ import { toastSuccess, toastError } from '@/lib/toast'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import {
   FileText,
-  FileSpreadsheet,
   Download,
   Printer,
   Calendar,
@@ -415,7 +414,7 @@ export function InvoicesPage() {
                         className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
                         title="Download Excel breakdown"
                       >
-                        <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
+                        <Download className="mr-1 size-3.5" aria-hidden="true" />
                         Excel
                       </Button>
                       <Button
@@ -499,7 +498,7 @@ export function InvoicesPage() {
                               className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
                               title="Download invoice Excel / CSV"
                             >
-                              <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
+                              <Download className="mr-1 size-3.5" aria-hidden="true" />
                               Excel
                             </Button>
                             <Button
@@ -655,7 +654,7 @@ export function InvoicesPage() {
                 onClick={() => handleDownloadSingleExcel(selectedInvoice)}
                 className="cursor-pointer"
               >
-                <FileSpreadsheet className="mr-1.5 size-4 text-emerald-600" />
+                <Download className="mr-1.5 size-4" aria-hidden="true" />
                 Download Excel
               </Button>
               <Button
