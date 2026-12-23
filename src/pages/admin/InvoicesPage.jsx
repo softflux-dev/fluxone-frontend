@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { AlertTriangle, Copy, Receipt, Sparkles } from 'lucide-react'
+import { AlertTriangle, Copy, Download, Eye, Receipt, Sparkles } from 'lucide-react'
+import { api } from '@/api/api'
+import { endpoints } from '@/api/endpoints'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Button } from '@/components/ui/button'
@@ -10,6 +12,7 @@ import {
 import { toastSuccess } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useAdminInvoices, ADMIN_INVOICES_PAGE_SIZE } from '@/hooks/admin/useAdminInvoices'
+import { PlanLimitsCard } from '@/components/admin/PlanLimitsCard'
 
 // Company Admin Invoices page (spec §7): plan first, then usage, upcoming invoice and invoices.
 const money = (amount, currency) => `${currency} ${new Intl.NumberFormat('en-GB').format(amount)}`
@@ -64,30 +67,23 @@ function InvoiceCard({ inv, action }) {
 }
 
 // Green below 80%, amber 80–99%, red at 100%, as in the spec. Unlimited shows the number only.
-function UsageRow({ row }) {
-  if (row.limit === null) {
-    return (
-      <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-sm font-medium">{row.label}</span>
-        <span className="tnum text-sm text-slate-600">{row.used} / Unlimited</span>
-      </div>
-    )
-  }
-  const pct = row.limit === 0 ? (row.used > 0 ? 100 : 0) : Math.min(100, Math.round((row.used / row.limit) * 100))
-  const tone = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
+// One usage tile: the count, the limit, and the words that say how much is left (never colour alone).
+function UsageTile({ row }) {
+  const unlimited = row.limit === null
+  const notIncluded = row.limit === 0
+  const atLimit = !unlimited && !notIncluded && row.used >= row.limit
+  const left = unlimited || notIncluded ? null : Math.max(0, row.limit - row.used)
   return (
-    <div className="py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">{row.label}</span>
-        <span className="tnum text-sm text-slate-600">{row.used} / {row.limit}</span>
-      </div>
-      <div
-        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
-        role="progressbar" aria-label={`${row.label} usage`} aria-valuemin={0} aria-valuemax={row.limit} aria-valuenow={row.used}
-      >
-        <div className={cn('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
+    <li className={cn('rounded-xl p-3.5', atLimit ? 'bg-red-50 ring-1 ring-red-200' : 'bg-slate-50')}>
+      <p className="text-xs font-medium text-slate-600">{row.label}</p>
+      <p className="mt-1 tnum text-xl font-semibold">
+        {row.used}
+        <span className="ml-1 text-sm font-normal text-slate-500">{unlimited ? 'in use' : `of ${row.limit}`}</span>
+      </p>
+      <p className={cn('mt-1 text-xs', atLimit ? 'font-semibold text-red-700' : 'text-slate-500')}>
+        {unlimited ? 'Unlimited' : notIncluded ? 'Not in your plan' : atLimit ? 'Limit reached' : `${left} left`}
+      </p>
+    </li>
   )
 }
 
@@ -115,6 +111,28 @@ function CopyLine({ label, value }) {
 }
 
 function InvoiceDetailDialog({ invoice, support, onClose }) {
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
+  const downloadPdf = async () => {
+    setDownloading(true)
+    setDownloadError('')
+    try {
+      const r = await api(endpoints.admin.invoices.pdf(invoice.uid || invoice.id), { responseType: 'blob' })
+      if (!r.success) throw new Error(r.error || 'The PDF could not be downloaded.')
+      const url = URL.createObjectURL(r.data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${invoice.id}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) {
+      setDownloadError(e.message || 'The PDF could not be downloaded.')
+    } finally {
+      setDownloading(false)
+    }
+  }
   const paid = invoice.status === 'Paid'
   const contact = invoice.status === 'Unpaid' || invoice.status === 'Overdue'
   return (
@@ -147,11 +165,15 @@ function InvoiceDetailDialog({ invoice, support, onClose }) {
           )}
           {contact && (
             <p className="rounded-xl bg-slate-50 p-3.5 text-slate-700">
-              For payment details, contact {support.email} or {support.phone}.
+              For payment details, contact {[support.email, support.phone].filter(Boolean).join(' or ')}.
             </p>
           )}
         </div>
+        {downloadError && <p role="alert" className="text-sm text-destructive">{downloadError}</p>}
         <DialogFooter>
+          <Button variant="outline" onClick={downloadPdf} disabled={downloading}>
+            <Download className="size-4" aria-hidden />{downloading ? 'Preparing…' : 'Download PDF'}
+          </Button>
           <Button onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
@@ -226,53 +248,60 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      <SurfaceCard title="Current plan" description="Changes to your plan take effect from your next billing cycle.">
-        {plan ? (
-          <>
-            <dl className="grid gap-4 sm:grid-cols-4">
-              <div><dt className="text-xs text-slate-500">Plan</dt><dd className="mt-1 flex items-center gap-2 text-sm font-semibold">{plan.name}<span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold">{plan.type}</span></dd></div>
-              <div><dt className="text-xs text-slate-500">Price</dt><dd className="mt-1 text-sm font-semibold tnum">{money(plan.price, overview.currency)} / {plan.cycle}</dd></div>
-              <div><dt className="text-xs text-slate-500">Plan started</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.startDate)}</dd></div>
-              <div><dt className="text-xs text-slate-500">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.nextBillingDate)}</dd></div>
-            </dl>
-            {overview.scheduled && (
-              <p className="mt-4 text-sm text-slate-600">Scheduled: {overview.scheduled.name} from {fmt(String(overview.scheduled.startsAt).slice(0, 10))}.</p>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-slate-600">No plan is assigned to your company yet. Contact support.</p>
-        )}
-      </SurfaceCard>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SurfaceCard title="Current plan" description="Changes to your plan take effect from your next billing cycle.">
+          {plan ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-base font-semibold">{plan.name}</span>
+                <span className="rounded-md bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800">{plan.type}</span>
+              </div>
+              <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div><dt className="text-xs text-slate-500">Price</dt><dd className="mt-1 text-sm font-semibold tnum">{money(plan.price, overview.currency)} / {plan.cycle}</dd></div>
+                <div><dt className="text-xs text-slate-500">Plan started</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.startDate)}</dd></div>
+                <div><dt className="text-xs text-slate-500">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.nextBillingDate)}</dd></div>
+              </dl>
+              {plan.pendingPayment && (
+                <p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This plan starts once its first invoice is paid. Until then, your previous plan's limits apply.</p>
+              )}
+              {overview.scheduled && (
+                <p className="mt-4 text-sm text-slate-600">Scheduled: {overview.scheduled.name} from {fmt(String(overview.scheduled.startsAt).slice(0, 10))}.</p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">{overview ? "No plan is assigned to your company yet. Contact support." : "Loading your plan…"}</p>
+          )}
+        </SurfaceCard>
+
+        <SurfaceCard title="Upcoming invoice" description="Issued on the date shown. Payment is made outside the system.">
+          {upcoming ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-semibold">{upcoming.id}</span>
+                <StatusBadge status={upcoming.status} />
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div><dt className="text-xs text-slate-500">Period</dt><dd className="mt-1 text-sm font-semibold">{range(upcoming)}</dd></div>
+                <div><dt className="text-xs text-slate-500">Issue</dt><dd className="mt-1 text-sm font-semibold">{fmt(upcoming.issueDate)}</dd></div>
+                <div><dt className="text-xs text-slate-500">Due</dt><dd className="mt-1 text-sm font-semibold">{fmt(upcoming.dueDate)}</dd></div>
+                <div><dt className="text-xs text-slate-500">Amount</dt><dd className="mt-1 text-sm font-semibold tnum">{money(upcoming.amount, upcoming.currency)}</dd></div>
+              </dl>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">No upcoming invoice.</p>
+          )}
+        </SurfaceCard>
+      </div>
 
       {overview && overview.usage.length > 0 && (
         <SurfaceCard title="Usage" description="Counted from your records. Lowering a limit never deletes anything.">
-          <div className="divide-y divide-slate-100">
-            {overview.usage.map((row) => <UsageRow key={row.key} row={row} />)}
-          </div>
-        </SurfaceCard>
-      )}
-
-      {upcoming && (
-        <SurfaceCard title="Upcoming invoice" description="Issued on the date shown. Payment is made outside the system." padding="none">
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <tbody>
-                <tr className="border-t border-slate-100 first:border-t-0">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap sm:px-5">{upcoming.id}</td>
-                  <td className="px-3 py-3 text-xs whitespace-nowrap">{range(upcoming)}</td>
-                  <td className="px-3 py-3 text-xs whitespace-nowrap">Issue {fmt(upcoming.issueDate)}</td>
-                  <td className="px-3 py-3 text-xs whitespace-nowrap">Due {fmt(upcoming.dueDate)}</td>
-                  <td className="px-3 py-3 text-right tnum whitespace-nowrap">{money(upcoming.amount, upcoming.currency)}</td>
-                  <td className="px-3 py-3"><StatusBadge status={upcoming.status} /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <ul className="divide-y divide-slate-100 md:hidden">
-            <InvoiceCard inv={upcoming} />
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+            {overview.usage.map((row) => <UsageTile key={row.key} row={row} />)}
           </ul>
         </SurfaceCard>
       )}
+
+      <PlanLimitsCard />
 
       <SurfaceCard title="Invoices" description="Newest first." padding="none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
@@ -315,7 +344,15 @@ export default function InvoicesPage() {
                     <td className="px-3 py-3 text-right tnum whitespace-nowrap">{money(inv.amount, inv.currency)}</td>
                     <td className="px-3 py-3"><StatusBadge status={inv.status} /></td>
                     <td className="px-4 py-3 text-right sm:px-5">
-                      <Button variant="ghost" size="sm" onClick={() => setViewing(inv)}>View<span className="sr-only"> invoice {inv.id}</span></Button>
+                      <button
+                        type="button"
+                        onClick={() => setViewing(inv)}
+                        aria-label={`View invoice ${inv.id}`}
+                        title="View"
+                        className="grid size-8 place-items-center rounded-lg text-slate-600 outline-none transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        <Eye className="size-4" aria-hidden />
+                      </button>
                     </td>
                   </tr>
                 ))}

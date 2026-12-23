@@ -19,6 +19,7 @@ function mapOverview(data) {
       cycle: CYCLE_LABEL[plan.billingCycle] || plan.billingCycle,
       startDate: plan.startedAt ? String(plan.startedAt).slice(0, 10) : null,
       nextBillingDate: plan.nextBillingDate,
+      pendingPayment: Boolean(plan.pendingPayment),
     },
     scheduled: data?.scheduled || null,
     next: data?.nextInvoice ? mapInvoice({ ...data.nextInvoice, id: data.nextInvoice.displayId, status: 'upcoming', type: 'subscription' }) : null,
