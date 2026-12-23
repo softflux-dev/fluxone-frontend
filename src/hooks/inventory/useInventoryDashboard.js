@@ -1,64 +1,29 @@
-// useInventoryDashboard — RTK wrapper for inventory overview
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/rtk/hooks'
-import {
-  ALERTS_PAGE_SIZE,
-  fetchInventoryDashboard,
-  fetchInventoryAlertsPage,
-} from '@/rtk/features/dashboard/inventoryDashboardSlice'
+import { useClientPagination } from '@/hooks/shared/useClientPagination'
+import { fetchInventoryDashboard } from '@/rtk/features/dashboard/inventoryDashboardSlice'
 
-export { ALERTS_PAGE_SIZE }
-
-export function useInventoryDashboard() {
+export function useInventoryDashboard(range) {
   const dispatch = useAppDispatch()
-  const {
-    kpis,
-    alerts,
-    alertsPagination,
-    stockGraphRows,
-    alertsPage,
-    alertsLimit,
-    loading,
-    alertsLoading,
-    error,
-    updatedAt,
-  } = useAppSelector((state) => state.inventoryDashboard)
+  const { kpis, panels, alerts, stockGraphRows, loading, error, updatedAt } =
+    useAppSelector(state => state.inventoryDashboard)
+  const { slice, page, pageSize, pageCount, total, setPage, setPageSize } = useClientPagination(alerts)
 
   useEffect(() => {
-    void dispatch(fetchInventoryDashboard())
-  }, [dispatch])
-
-  const setAlertsPage = useCallback(
-    async (nextPage) => {
-      const page = Math.max(1, Number(nextPage) || 1)
-      if (page === alertsPage) return
-      await dispatch(fetchInventoryAlertsPage({ page, limit: alertsLimit }))
-    },
-    [alertsPage, alertsLimit, dispatch],
-  )
-
-  const setAlertsPageSize = useCallback(
-    async (nextLimit) => {
-      const limit = Math.max(1, Number(nextLimit) || ALERTS_PAGE_SIZE)
-      if (limit === alertsLimit && alertsPage === 1) return
-      await dispatch(fetchInventoryAlertsPage({ page: 1, limit }))
-    },
-    [alertsLimit, alertsPage, dispatch],
-  )
+    void dispatch(fetchInventoryDashboard(range))
+  }, [dispatch, range])
 
   return {
     kpis,
-    alerts,
-    alertsPagination,
+    panels,
+    alerts: slice,
+    alertsPagination: { page, limit: pageSize, pageCount, total },
     stockGraphRows,
-    alertsPage,
-    alertsLimit,
-    setAlertsPage,
-    setAlertsPageSize,
+    setAlertsPage: setPage,
+    setAlertsPageSize: setPageSize,
     loading,
-    alertsLoading,
     error,
     updatedAt: updatedAt ? new Date(updatedAt) : null,
-    reload: () => dispatch(fetchInventoryDashboard()),
+    reload: () => dispatch(fetchInventoryDashboard(range)),
   }
 }

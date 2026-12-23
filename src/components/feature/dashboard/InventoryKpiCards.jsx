@@ -1,39 +1,28 @@
-import { memo } from 'react'
-import { AlertTriangle, ClipboardList, PackageX, ReceiptText, Tag } from 'lucide-react'
+import { AlertTriangle, Boxes, PackageX, Layers, FolderTree, Wallet } from 'lucide-react'
 import { StatCard } from '@/components/shared/StatsCards'
-import { cn } from '@/lib/utils'
+import { useCurrency } from '@/hooks/shared/useCurrency'
 
-// Stock-health tiles (proposal section 4). Counts come from products stock, not catalog size.
-const KPI_META = [
-  { key: 'outOfStock', label: 'Out of stock', icon: PackageX },
-  { key: 'lowStock', label: 'Low stock', icon: AlertTriangle },
-  { key: 'openBranchRequests', label: 'Open branch requests', icon: ClipboardList },
-  { key: 'purchaseOrdersAwaitingApproval', label: 'POs awaiting approval', icon: ReceiptText },
-  { key: 'priceReviewsPending', label: 'Price reviews pending', icon: Tag },
-]
-
-function formatCount(value) {
-  return Number(value || 0).toLocaleString()
-}
-
-function InventoryKpiCardsComponent({ kpis = {}, loading = false, className }) {
+export function InventoryKpiCards({ kpis, loading }) {
+  const { format } = useCurrency()
+  const { totalItems, variantCount, healthyStock, lowStock, criticalStock } = kpis
+  const rate = totalItems ? (100 * healthyStock / totalItems).toFixed(1) : '0.0'
+  const cards = [
+    ['Total items', Boxes, `${totalItems} SKUs`, `${totalItems - variantCount} products · ${variantCount} variants`],
+    ['Categories', Layers, kpis.totalCategories, 'Active product categories'],
+    ['Subcategories', FolderTree, kpis.totalSubCategories, 'Active subcategories'],
+    ['Out of stock', PackageX, kpis.outOfStock, 'SKUs at or below zero'],
+    ['Low / Critical', AlertTriangle, `${lowStock - criticalStock} / ${criticalStock}`, `${healthyStock} healthy · ${rate}% optimal`],
+    ['Stock value', Wallet, format(kpis.stockValue), 'At purchase price'],
+  ]
   return (
-    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5', className)}>
-      {KPI_META.map((meta, index) => {
-        const Icon = meta.icon
-        return (
-          <StatCard
-            key={meta.key}
-            index={index}
-            label={meta.label}
-            value={loading ? '...' : formatCount(kpis[meta.key])}
-            icon={Icon}
-          />
-        )
-      })}
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      {cards.map(([label, icon, value, note], index) => (
+        <StatCard key={label} label={label} index={index} icon={icon}
+          value={loading ? '…' : value} note={loading ? null : note}
+          valueClassName="break-words text-xl font-bold" />
+      ))}
     </div>
   )
 }
 
-export const InventoryKpiCards = memo(InventoryKpiCardsComponent)
 export default InventoryKpiCards

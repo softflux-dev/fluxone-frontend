@@ -2,6 +2,7 @@
 
 // Same three states and wording as Control (Stock Alerts and Threshold tables). Plain text, no status colours.
 export const STOCK_STATUS_META = {
+  critical: { label: 'Critical', bg: 'bg-red-50', text: 'text-red-700', ring: 'ring-red-200' },
   out: {
     label: 'Out of stock',
     bg: 'bg-slate-100',
@@ -38,6 +39,13 @@ export const PIE_COLORS = [
 
 // Stock-health KPIs from GET /api/inventory/dashboard (kpis)
 export const EMPTY_KPIS = {
+  totalItems: 0,
+  variantCount: 0,
+  totalCategories: 0,
+  totalSubCategories: 0,
+  criticalStock: 0,
+  healthyStock: 0,
+  stockValue: 0,
   outOfStock: 0,
   lowStock: 0,
   openBranchRequests: 0,
@@ -48,8 +56,8 @@ export const EMPTY_KPIS = {
 // TL source wording
 export function sourceLabel(source) {
   if (source === 'branch_request') return 'Request from branch manager'
-  if (source === 'branch_alert') return 'Alert from branch manager'
-  return 'Alert from branch manager'
+  if (source === 'branch_alert') return 'Stock alert'
+  return 'Stock alert'
 }
 
 // Normalize API day → YYYY-MM-DD
@@ -70,8 +78,12 @@ export function normalizeAlert(row = {}) {
     id: row.id,
     name: row.name || '—',
     productDisplayId: row.productDisplayId ?? row.product_display_id ?? null,
+    imageUrl: row.imageUrl ?? null,
+    reorderPoint: row.reorderPoint,
     remainingNumber: Number(row.remainingNumber ?? row.remaining_number ?? 0),
-    status: safeStatus,
+    status: safeStatus === 'low' && row.source === 'stock' &&
+      Number(row.remainingNumber) <= Math.max(Number(row.reorderPoint) * 0.25, 1)
+      ? 'critical' : safeStatus,
     source: row.source === 'branch_request' ? 'branch_request' : 'branch_alert',
   }
 }
@@ -87,6 +99,8 @@ export function normalizeStockGraphRows(rows = []) {
   return rows
     .map((row) => ({
       name: row.name || 'Unknown',
+      id: row.id,
+      dayTotal: Number(row.dayTotal),
       day: toDayKey(row.day),
       quantity: Number(row.quantity ?? 0),
     }))

@@ -13,6 +13,7 @@ import {
   TablePagination,
 } from '@/components/ui/table'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
 import { cn } from '@/lib/utils'
 
 const STATUS_STYLES = {
@@ -49,7 +50,7 @@ function staffEmployee(person) {
 export function StaffPerformanceTable({ staff = [], className }) {
   const list = Array.isArray(staff) ? staff : []
   const { page, setPage, pageSize, setPageSize, pageCount, total, slice } =
-    useClientPagination(list)
+    useClientPagination(list, 5)
 
   const isEmpty = list.length === 0
 
@@ -132,6 +133,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
             pageCount={pageCount}
             totalItems={total}
             pageSize={pageSize}
+            pageSizeOptions={[5, ...TABLE_PAGE_SIZE_OPTIONS]}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
           />

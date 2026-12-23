@@ -27,7 +27,7 @@ export function BranchStockSnapshot({ snapshot, loading }) {
           Current stock
         </span>
       }
-      className="flex h-full flex-col sm:p-6"
+      className="flex h-full flex-col"
       bodyClassName="@container flex flex-1 flex-col justify-center"
     >
       {!snapshot ? (
@@ -37,8 +37,8 @@ export function BranchStockSnapshot({ snapshot, loading }) {
       ) : !total ? (
         <p className="py-12 text-center text-sm text-slate-500">No active SKUs in this branch.</p>
       ) : (
-        <div className="grid flex-1 items-center gap-5 py-3 @md:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] @xl:gap-8">
-          <div className="relative mx-auto w-full max-w-64" aria-hidden="true">
+        <div className="grid flex-1 items-center gap-5 py-2 @md:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] @xl:gap-8">
+          <div className="relative mx-auto w-full max-w-64 @xl:max-w-80" aria-hidden="true">
             <svg viewBox="0 0 100 100" width="256" height="256" className="block h-auto w-full">
               <g fill="none" strokeWidth="15" transform="rotate(-90 50 50)">
                 {rows.map((row, index) => {
@@ -62,7 +62,7 @@ export function BranchStockSnapshot({ snapshot, loading }) {
               <span className="text-xs text-muted-foreground">Optimal rate</span>
             </div>
           </div>
-          <dl className="space-y-4 text-sm tabular-nums">
+          <dl className="space-y-4 text-sm tabular-nums @xl:space-y-6">
             <div className="sr-only"><dt>Optimal rate</dt><dd>{healthyRate}%</dd></div>
             {rows.map(row => (
               <div key={row.key} className="flex items-center justify-between gap-2">
