@@ -474,7 +474,7 @@ export function PricingApprovalsPage() {
                               lines={2}
                               className="text-sm font-semibold text-slate-900"
                             />
-                            <p className="font-mono text-[11px] text-slate-400">{code}</p>
+                            <p className="font-mono text-[11px] text-primary">{code}</p>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               {row.productType ? <ProductTypePill type={row.productType} /> : null}
                               <StatusPill status={row.status} />
@@ -589,7 +589,7 @@ export function PricingApprovalsPage() {
                                     className="font-semibold text-slate-900"
                                   />
                                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                                    <span className="font-mono text-[11px] text-slate-400">
+                                    <span className="font-mono text-[11px] text-primary">
                                       {code}
                                     </span>
                                     {row.productType ? (

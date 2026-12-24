@@ -1,7 +1,7 @@
 // TL §10 — per-supplier invoices on order detail (IM + BM)
 // QA Bug 5 — Send removed; PDF + Excel download/export retained
 import { useCallback, useEffect, useState } from 'react'
-import { Download, FileSpreadsheet } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
 import { Button } from '@/components/ui/button'
@@ -97,7 +97,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
     await withAction(`xls:${row.id}`, async () => {
       try {
         const detail = await fetchInvoiceDetail(orderId, row.id)
-        exportPurchaseOrderInvoiceItemsExcel(detail)
+        await exportPurchaseOrderInvoiceItemsExcel(detail)
         toastSuccess(`Exported ${detail.invoiceNumber || 'invoice'} items`)
       } catch (err) {
         toastError(err?.message || 'Excel export failed')
@@ -116,7 +116,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
         for (const row of invoices) {
           details.push(await fetchInvoiceDetail(orderId, row.id))
         }
-        exportPurchaseOrderInvoicesWorkbook(details, {
+        await exportPurchaseOrderInvoicesWorkbook(details, {
           orderNumber: order?.orderNumber || '',
         })
         toastSuccess(`Exported ${details.length} invoice sheet(s)`)
@@ -145,7 +145,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
             disabled={busy || loading || (Boolean(actionKey) && actionKey !== 'workbook')}
             onClick={() => void handleExportWorkbook()}
           >
-            <FileSpreadsheet className="size-3.5" />
+            <Download className="size-3.5" aria-hidden="true" />
             Export Excel workbook
           </Button>
         ) : null}
@@ -205,7 +205,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
                     onClick={() => void handleExportItems(row)}
                     title="Export items Excel"
                   >
-                    <FileSpreadsheet className="size-3.5" />
+                    <Download className="size-3.5" aria-hidden="true" />
                     Excel
                   </Button>
                 </div>

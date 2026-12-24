@@ -2,7 +2,7 @@ import { Users } from 'lucide-react'
 import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDataShell'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
-import { UserAvatar } from '@/components/shared/UserAvatar'
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import {
   Table,
   TableHeader,
@@ -13,7 +13,7 @@ import {
   TablePagination,
 } from '@/components/ui/table'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
-import { displayStaffRef } from '@/lib/formatDisplayId'
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/tablePagination'
 import { cn } from '@/lib/utils'
 
 const STATUS_STYLES = {
@@ -38,10 +38,19 @@ function formatScore(person) {
   return `${scoreValue(person).toFixed(2)}%`
 }
 
+function staffEmployee(person) {
+  return {
+    ...person,
+    fullName: person.name,
+    imageUrl: person.image,
+    designation: person.role,
+  }
+}
+
 export function StaffPerformanceTable({ staff = [], className }) {
   const list = Array.isArray(staff) ? staff : []
   const { page, setPage, pageSize, setPageSize, pageCount, total, slice } =
-    useClientPagination(list)
+    useClientPagination(list, 5)
 
   const isEmpty = list.length === 0
 
@@ -50,7 +59,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
       className={cn('flex h-full flex-col justify-between', className)}
       bodyClassName="flex flex-1 flex-col justify-between"
       title="Staff List"
-      description="Name, staff ID, status & score rating"
+      description="Name, staff ID, designation, status & score"
     >
       {isEmpty ? (
         <EmptyState
@@ -64,32 +73,18 @@ export function StaffPerformanceTable({ staff = [], className }) {
           <ResponsiveDataShell
             mobile={slice.map((person) => (
               <DataCard key={person.id}>
-                <div className="flex items-start gap-3">
-                  <UserAvatar name={person.name} imageUrl={person.image} className="size-10 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{person.name}</p>
-                        <p className="truncate text-xs text-slate-500">{person.role || 'Staff'}</p>
-                      </div>
-                      <span
-                        className={cn(
-                          'inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
-                          STATUS_STYLES[person.status] || STATUS_STYLES.offline,
-                        )}
-                      >
-                        {statusLabel(person.status)}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span
-                        title={displayStaffRef(person)}
-                        className="font-mono text-[11px] font-bold whitespace-nowrap text-purple-800 select-all"
-                      >
-                        {displayStaffRef(person)}
-                      </span>
-                      <p className="text-sm font-semibold text-slate-900">{formatScore(person)}</p>
-                    </div>
+                <div className="flex items-start justify-between gap-2">
+                  <EmployeeDisplay employee={staffEmployee(person)} showInactiveBadge={false} />
+                  <div className="shrink-0 text-right">
+                    <span
+                      className={cn(
+                        'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
+                        STATUS_STYLES[person.status] || STATUS_STYLES.offline,
+                      )}
+                    >
+                      {statusLabel(person.status)}
+                    </span>
+                    <p className="mt-2 text-sm font-semibold text-slate-900">{formatScore(person)}</p>
                   </div>
                 </div>
               </DataCard>
@@ -99,7 +94,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
                 <TableHeader>
                   <TableRow className="text-xs tracking-wide text-slate-500 uppercase">
                     <TableHead className="px-2 py-2.5 font-medium">Name</TableHead>
-                    <TableHead className="px-2 py-2.5 font-medium">Staff ID</TableHead>
+                    <TableHead className="px-2 py-2.5 font-medium">Designation</TableHead>
                     <TableHead className="px-2 py-2.5 font-medium">Status</TableHead>
                     <TableHead className="px-2 py-2.5 font-medium">Score</TableHead>
                   </TableRow>
@@ -108,25 +103,10 @@ export function StaffPerformanceTable({ staff = [], className }) {
                   {slice.map((person) => (
                     <TableRow key={person.id} className="hover:bg-slate-50/80">
                       <TableCell className="px-2 py-3">
-                        <div className="flex items-center gap-3">
-                          <UserAvatar
-                            name={person.name}
-                            imageUrl={person.image}
-                            className="size-9"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900">{person.name}</p>
-                            <p className="truncate text-xs text-slate-500">{person.role || 'Staff'}</p>
-                          </div>
-                        </div>
+                        <EmployeeDisplay employee={staffEmployee(person)} variant="identity" showInactiveBadge={false} />
                       </TableCell>
                       <TableCell className="px-2 py-3">
-                        <span
-                          title={displayStaffRef(person)}
-                          className="font-mono text-xs font-bold text-purple-800 select-all"
-                        >
-                          {displayStaffRef(person)}
-                        </span>
+                        <EmployeeDisplay employee={staffEmployee(person)} variant="designation" showBranchName={false} />
                       </TableCell>
                       <TableCell className="px-2 py-3">
                         <span
@@ -153,6 +133,7 @@ export function StaffPerformanceTable({ staff = [], className }) {
             pageCount={pageCount}
             totalItems={total}
             pageSize={pageSize}
+            pageSizeOptions={[5, ...TABLE_PAGE_SIZE_OPTIONS]}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
           />

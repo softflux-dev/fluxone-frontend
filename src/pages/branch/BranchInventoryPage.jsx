@@ -1,3 +1,4 @@
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Settings2 } from 'lucide-react'
@@ -20,7 +21,6 @@ import {
 } from '@/components/ui/table'
 import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { useBranchInventoryCatalog } from '@/hooks/branch/useBranchInventoryCatalog'
-import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { CategoryLines } from '@/components/shared/CategoryLines'
 import { TruncatedText } from '@/components/shared/TruncatedText'
@@ -63,17 +63,20 @@ export function BranchInventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabFromUrl = searchParams.get('tab') === 'demand' ? 'demand' : 'stock'
   const [activeTab, setActiveTab] = useState(tabFromUrl)
-  const { products, categories, loading, fetchInventory, fetchCategories } =
-    useBranchInventoryCatalog()
   const {
+    products,
+    categories,
+    loading,
+    error,
+    fetchInventory,
+    fetchCategories,
     page,
     setPage,
     pageSize,
     setPageSize,
     pageCount,
     total,
-    slice: pagedProducts,
-  } = useClientPagination(products)
+  } = useBranchInventoryCatalog()
 
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedQ = useDebouncedValue(searchQuery, 300)
@@ -88,7 +91,8 @@ export function BranchInventoryPage() {
   const [variantsTarget, setVariantsTarget] = useState(null)
 
   useEffect(() => {
-    const params = { limit: 100, status: 'active' }
+    if (searchQuery !== debouncedQ) return
+    const params = {}
     if (debouncedQ.trim()) params.q = debouncedQ.trim()
     if (filterCategory) params.categoryId = filterCategory
     if (filterSubcategory) params.subcategoryId = filterSubcategory
@@ -98,6 +102,7 @@ export function BranchInventoryPage() {
     void fetchInventory(params)
   }, [
     fetchInventory,
+    searchQuery,
     debouncedQ,
     filterCategory,
     filterSubcategory,
@@ -132,18 +137,8 @@ export function BranchInventoryPage() {
     selectTab('demand')
   }
 
-  useEffect(() => {
-    setPage(1)
-  }, [
-    debouncedQ,
-    filterCategory,
-    filterSubcategory,
-    filterProduct,
-    filterVariantType,
-    filterVariantValue,
-  ])
-
   const handleCatalogChange = (patch = {}) => {
+    setPage(1)
     if ('categoryId' in patch) setFilterCategory(patch.categoryId || '')
     if ('subcategoryId' in patch) setFilterSubcategory(patch.subcategoryId || '')
     if ('productId' in patch) setFilterProduct(patch.productId || '')
@@ -152,6 +147,7 @@ export function BranchInventoryPage() {
   }
 
   const handleClearFilters = () => {
+    setPage(1)
     setSearchQuery('')
     setFilterCategory('')
     setFilterSubcategory('')
@@ -216,7 +212,10 @@ export function BranchInventoryPage() {
             <ProductCatalogFilters
               searchId="stock-search"
               searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
+              onSearchChange={(value) => {
+                setPage(1)
+                setSearchQuery(value)
+              }}
               searchPlaceholder="Item name or item code…"
               categories={categories}
               categoryId={filterCategory}
@@ -237,12 +236,14 @@ export function BranchInventoryPage() {
             >
               {loading ? (
                 <TableRowsSkeleton rows={5} />
+              ) : error ? (
+                <p role="alert" className="py-8 text-center text-sm text-red-600">{error}</p>
               ) : products.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-400">No stock products found</p>
               ) : (
                 <>
                   <div className="space-y-3 md:hidden">
-                    {pagedProducts.map((prod) => {
+                    {products.map((prod) => {
                       const variantParent = isVariantParent(prod)
                       const status = variantParent ? null : stockStatusFor(prod)
                       const cat = categories.find((c) => c.id === prod.categoryId)?.name || '—'
@@ -257,17 +258,7 @@ export function BranchInventoryPage() {
                           className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                         >
                           <div className="flex items-start gap-3">
-                            {prod.imageUrl ? (
-                              <img
-                                src={prod.imageUrl}
-                                alt={prod.name}
-                                className="size-12 shrink-0 rounded-lg border border-slate-100 object-cover"
-                              />
-                            ) : (
-                              <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-400 uppercase">
-                                N/A
-                              </div>
-                            )}
+                            <TableThumbnail key={prod.imageUrl} src={prod.imageUrl} name={prod.name} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
@@ -276,8 +267,8 @@ export function BranchInventoryPage() {
                                     maxChars={10}
                                     className="text-sm font-bold text-slate-900"
                                   />
-                                  <p className="font-mono text-[11px] text-slate-400">
-                                    Item code: {displayItemCode(prod)}
+                                  <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                    {displayItemCode(prod)}
                                   </p>
                                 </div>
                                 {status ? (
@@ -334,8 +325,7 @@ export function BranchInventoryPage() {
                     <Table className="w-full min-w-[62rem] table-fixed text-left text-sm">
                       <TableHeader>
                         <TableRow className="text-xs text-slate-500 uppercase">
-                          <TableHead rowSpan={2} className="w-14 px-2 py-3 align-middle whitespace-nowrap">Image</TableHead>
-                          <TableHead rowSpan={2} className="w-[8rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
+                          <TableHead rowSpan={2} className="w-[13rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
                           <TableHead rowSpan={2} className="w-[7rem] px-2 py-3 align-middle whitespace-nowrap">Category</TableHead>
                           <TableHead rowSpan={2} className="w-[10rem] px-2 py-3 align-middle whitespace-nowrap">In Stock</TableHead>
                           <TableHead rowSpan={2} className="w-[6.5rem] px-2 py-3 align-middle whitespace-nowrap">Status</TableHead>
@@ -351,7 +341,7 @@ export function BranchInventoryPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {pagedProducts.map((prod) => {
+                        {products.map((prod) => {
                           const variantParent = isVariantParent(prod)
                           const status = variantParent ? null : stockStatusFor(prod)
                           const cat = categories.find((c) => c.id === prod.categoryId)?.name || '—'
@@ -363,26 +353,18 @@ export function BranchInventoryPage() {
                           return (
                             <TableRow key={prod.id} className="group">
                               <TableCell className="px-2 py-3">
-                                {prod.imageUrl ? (
-                                  <img
-                                    src={prod.imageUrl}
-                                    alt={prod.name}
-                                    className="size-10 rounded-lg border border-slate-100 object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-400 uppercase">
-                                    N/A
+                                <div className="flex items-center gap-2">
+                                  <TableThumbnail key={prod.imageUrl} src={prod.imageUrl} name={prod.name} />
+                                  <div className="min-w-0">
+                                    <TruncatedText
+                                      text={prod.name}
+                                      maxChars={10}
+                                      className="font-bold text-slate-900"
+                                    />
+                                    <div className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                      {displayItemCode(prod)}
+                                    </div>
                                   </div>
-                                )}
-                              </TableCell>
-                              <TableCell className="max-w-[10rem] overflow-hidden px-2 py-3">
-                                <TruncatedText
-                                  text={prod.name}
-                                  maxChars={10}
-                                  className="font-bold text-slate-900"
-                                />
-                                <div className="truncate font-mono text-[10px] text-slate-400">
-                                  Item code: {displayItemCode(prod)}
                                 </div>
                               </TableCell>
                               <TableCell className="overflow-hidden px-2 py-3 text-slate-600">
@@ -440,6 +422,7 @@ export function BranchInventoryPage() {
               )}
 
               <TablePagination
+                loading={loading || searchQuery !== debouncedQ}
                 page={page}
                 pageCount={pageCount}
                 totalItems={total}

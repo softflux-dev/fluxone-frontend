@@ -1,4 +1,4 @@
-import { ProductImageCell } from '@/components/feature/products/ProductStatusToggle'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { displayItemCode } from '@/lib/formatDisplayId'
 import { DAMAGED_LOCATIONS, MOVEMENT_TYPES } from '@/lib/control/mapStockMovement'
@@ -83,26 +83,14 @@ function notesCell(row) {
 export function controlSharedColumns() {
   return [
     {
-      key: 'itemId',
-      label: 'Item-ID',
-      className: 'w-28',
-      render: (row) => (
-        <span
-          className="font-mono text-xs text-slate-600"
-          title={displayItemCode(row)}
-        >
-          {displayItemCode(row)}
-        </span>
-      ),
-    },
-    {
       key: 'product',
       label: 'Product',
       render: (row) => (
         <div className="flex min-w-0 items-center gap-2.5">
-          <ProductImageCell src={row.imageUrl} name={row.productName} />
+          <TableThumbnail key={row.imageUrl} src={row.imageUrl} name={row.productName} />
           <div className="min-w-0">
-            <p className="font-medium text-slate-900">{row.productName || '—'}</p>
+            <p className="text-sm font-bold text-foreground">{row.productName || '—'}</p>
+            <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">{displayItemCode(row)}</p>
           </div>
         </div>
       ),

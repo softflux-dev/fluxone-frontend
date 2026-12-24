@@ -1,3 +1,5 @@
+import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
+import { formatDateLine } from '@/lib/formatDateTime'
 import { useState } from 'react'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Button } from '@/components/ui/button'
@@ -18,18 +20,40 @@ export function AdminNeedsAttentionCard({ branchName = null, pending, onDecide }
       {!items.length ? (
         <p className="py-6 text-center text-sm text-slate-500">{branchName ? 'No leave requests waiting from this branch.' : 'No leave requests waiting.'}</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-left text-sm" aria-label="Pending leave requests">
+            <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th scope="col" className="w-[28%] px-3 py-3 font-semibold">Employee</th>
+                <th scope="col" className="w-[20%] px-3 py-3 font-semibold">Branch</th>
+                <th scope="col" className="w-[24%] px-3 py-3 font-semibold">Leave dates</th>
+                <th scope="col" className="px-3 py-3 font-semibold">Reason</th>
+                <th scope="col" className="px-3 py-3 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
           {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <p className="font-medium text-slate-800">{item.managerName}</p>
-                {!branchName && item.branchName ? <p className="text-xs text-slate-500">{item.branchName}</p> : null}
-                <p className="text-xs text-slate-500">
-                  {item.startDate} – {item.endDate} · {item.dayCount} day(s)
-                </p>
-                {item.reason ? <p className="text-xs text-slate-500">{item.reason}</p> : null}
-              </div>
-              <div className="flex gap-2">
+            <tr key={item.id} className="[&>td]:px-3 [&>td]:py-4">
+              <td>
+              <EmployeeDisplay
+                employee={item.employee || { fullName: item.managerName, imageUrl: item.managerImageUrl }}
+                showBranchName={false}
+              />
+              </td>
+              <td>
+                {item.branchName || branchName ? (
+                  <span className="inline-block rounded-full bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
+                    {item.branchName || branchName}
+                  </span>
+                ) : null}
+              </td>
+              <td>
+                <p className="font-medium">{formatDateLine(item.startDate)} – {formatDateLine(item.endDate)}</p>
+                <p className="text-xs text-muted-foreground">{item.dayCount} {item.dayCount === 1 ? 'day' : 'days'}</p>
+              </td>
+              <td className="text-muted-foreground [overflow-wrap:anywhere]">{item.reason || '—'}</td>
+              <td>
+              <div className="flex justify-end gap-2">
                 <Button size="sm" onClick={() => onDecide(item.id, { status: 'approved' })}>
                   Approve
                 </Button>
@@ -37,9 +61,12 @@ export function AdminNeedsAttentionCard({ branchName = null, pending, onDecide }
                   Reject
                 </Button>
               </div>
-            </li>
+              </td>
+            </tr>
           ))}
-        </ul>
+            </tbody>
+          </table>
+        </div>
       )}
       {items.length || others ? (
         <p className="mt-3 text-xs text-slate-500">

@@ -1,3 +1,4 @@
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { CategoryLines } from '@/components/shared/CategoryLines'
@@ -55,9 +56,9 @@ function resolveRowPricing(p) {
     p.marginAmount ?? actualMarginAmount(baseCost, sellingPrice)
   const marginPercent =
     p.marginPercent ?? actualMarginPercent(baseCost, sellingPrice)
-  const profitAmount = p.profitAmount ?? Math.round((finalPrice - baseCost) * 100) / 100
+  const profitAmount = p.profitAmount ?? actualMarginAmount(baseCost, sellingPrice)
   const discountPct = discountPercent
-  const profitPercent = p.profitPercent ?? (baseCost > 0 ? Math.round((profitAmount / baseCost) * 10000) / 100 : 0)
+  const profitPercent = p.profitPercent ?? actualMarginPercent(baseCost, sellingPrice)
   return { discountPct, sellingPrice, finalPrice, marginAmount, marginPercent, baseCost, profitAmount, profitPercent }
 }
 
@@ -161,6 +162,7 @@ export function TaxProfitTable({
                 <span className="font-semibold text-slate-700">Formulas: </span> <br />
                 {FINAL_PRICE_FORMULA}. <br />
                 {MARGIN_FORMULA}. <br />
+                Table values: Profit = Selling − Purchase. Profit % = (Selling − Purchase) ÷ Purchase × 100. <br />
                 {PROFIT_PCT_FORMULA}. <br />
                 {TAX_PCT_FORMULA}. <br />
                 {SELLING_PRICE_FORMULA}. <br />
@@ -195,20 +197,12 @@ export function TaxProfitTable({
                     onChange={() => onToggleAllMatching?.(!allVisibleSelected)}
                     aria-label="Select all matching filtered rows"
                   />
-                    {p.image ? (
-                      <img
-                        src={p.image}
-                        alt={p.name}
-                        className="size-10 shrink-0 rounded-lg border border-slate-200 object-cover shadow-2xs"
-                      />
-                    ) : (
-                      <div className="size-10 shrink-0 rounded-lg border border-dashed border-slate-200 bg-slate-50" />
-                    )}
+                    <TableThumbnail key={p.image} src={p.image} name={p.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-slate-900">
                         {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-400">
+                      <p className="font-mono text-[11px] text-primary">
                         {displayItemCode(p)}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
@@ -284,12 +278,6 @@ export function TaxProfitTable({
                       className="rounded text-purple-600 focus:ring-0"
                     />
                   </TableHead>
-                  {visibleColumns.id && (
-                    <TableHead rowSpan={2} className="px-3 py-3 align-middle font-medium">SKU ID</TableHead>
-                  )}
-                  {visibleColumns.image && (
-                    <TableHead rowSpan={2} className="px-3 py-3 align-middle font-medium">Image</TableHead>
-                  )}
                   {visibleColumns.name && (
                     <TableHead rowSpan={2} className="px-3 py-3 align-middle font-medium">Product</TableHead>
                   )}
@@ -365,29 +353,19 @@ export function TaxProfitTable({
                         />
                       </TableCell>
 
-                      {visibleColumns.id && (
-                        <TableCell className="px-3 py-3 font-mono text-xs font-bold text-slate-700">
-                          {displayItemCode(p)}
-                        </TableCell>
-                      )}
-
-                      {visibleColumns.image && (
-                        <TableCell className="px-3 py-3">
-                          {p.image ? (
-                            <img
-                              src={p.image}
-                              alt={p.name}
-                              className="size-10 rounded-lg object-cover border border-slate-200 shadow-2xs"
-                            />
-                          ) : (
-                            <div className="size-10 rounded-lg border border-dashed border-slate-200 bg-slate-50" />
-                          )}
-                        </TableCell>
-                      )}
-
                       {visibleColumns.name && (
-                        <TableCell className="px-3 py-3 font-bold text-slate-900 text-xs">
-                          {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
+                        <TableCell className="px-3 py-3">
+                          <div className="flex items-center gap-2">
+                            <TableThumbnail key={p.image} src={p.image} name={p.name} />
+                            <div>
+                              <p className="text-sm font-bold text-foreground">
+                                {p.variantLabel ? `${p.name} (${p.variantLabel})` : p.name}
+                              </p>
+                              <p className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                {displayItemCode(p)}
+                              </p>
+                            </div>
+                          </div>
                         </TableCell>
                       )}
 

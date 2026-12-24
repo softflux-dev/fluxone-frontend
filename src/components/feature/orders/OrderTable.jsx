@@ -107,7 +107,7 @@ export function OrderTable({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-xs font-semibold text-slate-700">
+                    <p className="font-mono text-xs font-semibold text-primary">
                       {displayOrderRef(row)}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-500">
@@ -152,7 +152,7 @@ export function OrderTable({
                       highlightId === row.id && 'bg-purple-50/60',
                     )}
                   >
-                    <TableCell className="px-2 py-3 font-mono text-xs text-slate-700">
+                    <TableCell className="px-2 py-3 font-mono text-xs text-primary">
                       {displayOrderRef(row)}
                     </TableCell>
                     <TableCell className="px-2 py-3">

@@ -4,11 +4,10 @@ import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { useCurrency } from '@/hooks/shared/useCurrency'
 import { OTHER_BRANCH_COLOR, TOP_BRANCH_COUNT, colorForRow } from '@/lib/admin/adminBranchRows'
 import { localIsoDate } from '@/lib/admin/dateRangePresets'
+import { formatRevenueAxisDate, formatRevenueTooltipDate } from '@/lib/formatDateTime'
 import { cn } from '@/lib/utils'
 
 const OTHER_KEY = 'other'
-const axisDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
-const tooltipDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 // Daily revenue per branch: the top 5 branches as lines, the rest summed as grey "Other".
 // Solid up to the day before today; the segment ending at today is dashed (dev notes, all-branches section 3).
@@ -62,6 +61,7 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
 
   return (
     <SurfaceCard
+      className="rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none"
       title="Daily revenue by branch"
       description="Top 5 branches as lines; the rest grouped as Other"
       actions={
@@ -96,10 +96,10 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
                 fontSize={11}
                 tickLine={false}
                 interval="preserveStartEnd"
-                tickFormatter={(date) => axisDate.format(new Date(date))}
+                tickFormatter={formatRevenueAxisDate}
               />
               <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => format(v)} width={80} />
-              <Tooltip formatter={(value) => format(value)} labelFormatter={(date) => tooltipDate.format(new Date(date))} />
+              <Tooltip formatter={(value) => format(value)} labelFormatter={formatRevenueTooltipDate} />
               {legend.map((item) =>
                 hidden.has(item.key) ? null : (
                   <Line

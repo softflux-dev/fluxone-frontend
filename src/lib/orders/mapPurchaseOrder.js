@@ -74,6 +74,7 @@ export function mapPurchaseOrder(row = {}) {
     explanation: row.explanation || '',
     createdAt: row.createdAt || row.created_at || null,
     createdBy: row.createdBy ?? row.created_by ?? null,
+    createdByEmployee: row.createdByEmployee ?? null,
     createdByName: row.createdByName || row.created_by_name || '',
     approvedBy: row.approvedBy ?? row.approved_by ?? null,
     approvedByName: row.approvedByName || '',

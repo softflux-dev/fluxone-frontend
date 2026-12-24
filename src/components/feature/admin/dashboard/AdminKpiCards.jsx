@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 
 function noteFor(key, companyMarginPct) {
   if (key === 'profitMargin' && companyMarginPct != null) return `Company ${companyMarginPct}%`
+  if (key === 'totalSale') return 'Transactions'
+  if (key === 'profitMargin') return 'Profit ÷ Revenue'
   if (key === 'lastMonthEarning') return LAST_MONTH_NOTE
   if (key === 'thisYearEarning') return THIS_YEAR_NOTE
   return undefined
@@ -73,10 +75,10 @@ const today = new Date()
 const LAST_MONTH_NOTE = new Date(today.getFullYear(), today.getMonth() - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })
 const THIS_YEAR_NOTE = `Jan – ${today.toLocaleString('en-US', { month: 'short', year: 'numeric' })}`
 
-export function AdminKpiCards({ kpis = {}, marginSummary = null, companyMarginPct = null, className }) {
+export function AdminKpiCards({ kpis = {}, marginSummary = null, companyMarginPct = null, earningsOnly = false, className }) {
   return (
-    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5', className)}>
-      {KPI_CONFIG.map((config, index) => (
+    <div className={cn('grid grid-cols-1 gap-4', earningsOnly ? 'sm:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-5', className)}>
+      {(earningsOnly ? KPI_CONFIG.slice(0, 3) : KPI_CONFIG).map((config, index) => (
         <StatCard
           key={config.key}
           index={index}

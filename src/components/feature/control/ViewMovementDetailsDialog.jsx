@@ -140,7 +140,7 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
                   className="rounded-lg border border-border bg-slate-50/80 px-3 py-2 text-sm"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-primary">
                       {displayItemCode(item)}
                     </span>
                     <span className="text-xs text-slate-500">

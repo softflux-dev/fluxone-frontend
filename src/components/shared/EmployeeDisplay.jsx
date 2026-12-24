@@ -64,7 +64,7 @@ export function EmployeeDisplay({
             <span className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground">Inactive</span>
           )}
         </div>
-        <p className="whitespace-nowrap text-xs text-muted-foreground">{employeeDisplayId(employee)}</p>
+        <p className="whitespace-nowrap font-mono text-xs font-semibold text-primary">{employeeDisplayId(employee)}</p>
         {variant === 'compact' && identityDetails}
         {children}
       </div>

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { PATHS } from '@/router/paths'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -109,6 +110,10 @@ const isLast = page * pageSize >= total
 
   const openItem = async (n) => {
     if (!n.isRead) await handleMarkRead(n.id)
+    if (role === ROLES.BRANCH_MANAGER && n.type === 'custom_variant_catalog') {
+      navigate(PATHS.branch.logs)
+      return
+    }
     const isApprovalLink = n.linkPath?.includes('pricing-approvals')
     const canOpen = !(isApprovalLink && role !== ROLES.INVENTORY_MANAGER)
     if (n.linkPath && canOpen) navigate(n.linkPath)

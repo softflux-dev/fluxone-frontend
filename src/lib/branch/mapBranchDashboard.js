@@ -9,9 +9,10 @@ export function emptyBranchDashboard(date = new Date().toISOString().slice(0, 10
   return {
     branchName: '',
     date,
-    // KPI shape — Profit (not Gross Profit); no Average Ticket on UI
     kpis: {
+      grossSales: 0,
       totalSales: 0,
+      totalReturns: 0,
       profit: 0,
       saleCount: 0,
       profitChangePct: 0,

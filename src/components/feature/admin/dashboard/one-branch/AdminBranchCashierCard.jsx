@@ -11,7 +11,7 @@ export function AdminBranchCashierCard({ cashiers = [] }) {
   const colorFor = (index) => COUNTER_COLORS[index % COUNTER_COLORS.length]
 
   return (
-    <SurfaceCard title="Items sold by cashier" description="Who sold the most items in the selected range">
+    <SurfaceCard className="min-w-0 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none" title="Branch sales by cashier" description="Share of items sold in the selected period">
       {!cashiers.length ? (
         <p className="py-10 text-center text-sm text-slate-500">No cashier sales in this period.</p>
       ) : (
@@ -53,7 +53,7 @@ export function AdminBranchCashierCard({ cashiers = [] }) {
                         <UserAvatar name={c.fullName} imageUrl={c.imageUrl} className="size-7" />
                         <span>
                           <span className="block font-medium text-slate-800">{c.fullName}</span>
-                          {c.employeeId ? <span className="block text-xs text-slate-500">{c.employeeId}</span> : null}
+                          {c.employeeId ? <span className="block text-xs text-primary">{c.employeeId}</span> : null}
                         </span>
                       </span>
                     </td>

@@ -20,6 +20,7 @@ import {
 import { CATEGORY_NAME_MAX, SUBCATEGORY_NAME_MAX } from '@/lib/constants'
 import { TABLE_PAGE_SIZE } from '@/lib/tablePagination'
 import { toastError, toastSuccess } from '@/lib/toast'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -61,8 +62,18 @@ export function CategoriesPage() {
     if (!target?.id) return
     setDeleteTarget(target)
     setDeleteDeps(null)
-    const result = await fetchCategoryDependencies(target.id)
-    if (result.success) setDeleteDeps(result.data)
+    try {
+      const result = await fetchCategoryDependencies(target.id)
+      if (result.success) {
+        setDeleteDeps(result.data)
+      } else {
+        setDeleteTarget(null)
+        toastError(result.error || 'Could not check category usage')
+      }
+    } catch (error) {
+      setDeleteTarget(null)
+      toastError(error?.message || 'Could not check category usage')
+    }
   }
 
   const treeRows = useMemo(() => {
@@ -260,15 +271,21 @@ export function CategoriesPage() {
   const deleteProductCount = Number(deleteDeps?.productCount) || 0
   const deleteSubCount = Number(deleteDeps?.subcategoryCount) || 0
   const canHardDeleteCategory = Boolean(deleteDeps) && deleteProductCount === 0 && deleteSubCount === 0
-  const hardDeleteBlockedReason = !deleteDeps
-    ? 'Checking linked products…'
-    : deleteProductCount > 0
-      ? `${deleteProductCount} product(s) assigned` +
-        (deleteSubCount > 0 ? ` and ${deleteSubCount} subcategor(ies)` : '') +
-        '. Deactivate or reassign products before permanent delete.'
-      : deleteSubCount > 0
-        ? `${deleteSubCount} subcategor(ies) still exist. Remove them first, or deactivate this category.`
-        : 'Linked records block permanent delete.'
+  const deleteCategoryIsBlocked = Boolean(deleteDeps) && !canHardDeleteCategory
+  const deleteCategoryType = deleteTarget?.parentId ? 'subcategory' : 'category'
+  const deleteBlockReasons = [
+    deleteProductCount > 0
+      ? `${deleteProductCount} product${deleteProductCount === 1 ? ' is assigned' : 's are assigned'}`
+      : null,
+    deleteSubCount > 0
+      ? `${deleteSubCount} child subcategor${deleteSubCount === 1 ? 'y still exists' : 'ies still exist'}`
+      : null,
+  ].filter(Boolean)
+  const deleteDescription = !deleteDeps
+    ? 'Checking linked products and subcategories…'
+    : deleteCategoryIsBlocked
+      ? `Cannot delete this ${deleteCategoryType} because ${deleteBlockReasons.join(' and ')}.`
+      : 'This action cannot be undone.'
 
   const emptyParentTitle = query.trim()
     ? 'No categories match that search.'
@@ -282,20 +299,6 @@ export function CategoriesPage() {
     query.trim() || statusFilter !== 'active' || parentFilterId !== 'all'
       ? 'No sub categories match your filters.'
       : 'No sub categories yet. Add one from a category or use Add Sub Category.'
-
-  function categoryAvatar(row) {
-    if (!row.imageUrl) return null
-    return (
-      <img src={row.imageUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-    )
-  }
-
-  function subAvatar(row) {
-    if (!row.imageUrl) return null
-    return (
-      <img src={row.imageUrl} alt="" className="size-7 shrink-0 rounded object-cover" />
-    )
-  }
 
   return (
     <div className="space-y-5 pb-8 sm:space-y-6">
@@ -358,7 +361,7 @@ export function CategoriesPage() {
                 parentSummaryEmpty: 'No sub categories yet',
               }}
               statusUpdatingId={statusUpdatingId}
-              renderNameLeading={categoryAvatar}
+              renderNameLeading={(row) => <TableThumbnail key={row.imageUrl} src={row.imageUrl} />}
               onEdit={(row) => openEdit(row, 'category')}
               onToggleActive={handleStatusChange}
               onDelete={(row) => void openDeleteTarget(row)}
@@ -385,7 +388,7 @@ export function CategoriesPage() {
                 parent: 'Category',
               }}
               statusUpdatingId={statusUpdatingId}
-              renderNameLeading={subAvatar}
+              renderNameLeading={(row) => <TableThumbnail key={row.imageUrl} src={row.imageUrl} />}
               onEdit={(row) => openEdit(row, 'subcategory')}
               onToggleActive={handleStatusChange}
               onDelete={(row) => void openDeleteTarget(row)}
@@ -451,21 +454,18 @@ export function CategoriesPage() {
         }}
         entityName={deleteTarget?.name}
         title={
-          deleteTarget?.parentId
-            ? `Remove “${deleteTarget?.name}” subcategory?`
-            : `Remove “${deleteTarget?.name}” category?`
+          deleteCategoryIsBlocked
+            ? `Cannot delete “${deleteTarget?.name}” ${deleteCategoryType}`
+            : `Delete “${deleteTarget?.name}” ${deleteCategoryType}?`
         }
-        description={
-          deleteTarget?.parentId
-            ? `Prefer Deactivate if products still reference this subcategory. Permanent delete is only allowed when unused.`
-            : `Prefer Deactivate for “${deleteTarget?.name}” when products or subcategories exist. Permanent delete is only allowed when unused.`
-        }
+        description={deleteDescription}
         softLabel="Deactivate"
         softHint="Products stay Active with Category / Subcategory N/A. You can reactivate later."
-        hardLabel="Permanently delete"
-        showSoftAction={deleteCategoryIsActive}
+        hardLabel="Delete"
+        showSoftAction={deleteCategoryIsBlocked && deleteCategoryIsActive}
+        showHardAction={canHardDeleteCategory}
+        showUndoWarning={false}
         canHardDelete={canHardDeleteCategory}
-        hardDisabledReason={hardDeleteBlockedReason}
         loading={deleteLoading || mutating}
         onSoftDelete={handleSoftDeleteCategory}
         onHardDelete={handleHardDeleteCategory}

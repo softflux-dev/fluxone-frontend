@@ -16,7 +16,7 @@ import { downloadSalesReceiptPdf } from '@/lib/export/pdfDownload'
 import { exportSaleToExcel } from '@/lib/export/invoiceExport'
 import { ROLES } from '@/lib/constants'
 import { toastError } from '@/lib/toast'
-import { saleDocumentReference } from '@/lib/salesReceipt'
+import { invoiceDocuments, saleDocumentReference } from '@/lib/salesReceipt'
 
 export function SalesPage({
   showEmployeeColumns = false,
@@ -52,7 +52,7 @@ export function SalesPage({
   const [filterVariantType, setFilterVariantType] = useState('')
   const [filterVariantValue, setFilterVariantValue] = useState('')
   const [invoiceTarget, setInvoiceTarget] = useState(null)
-  const [invoiceHistory, setInvoiceHistory] = useState([])
+  const [invoiceFamily, setInvoiceFamily] = useState(null)
   const detailRequest = useRef(0)
 
   useEffect(() => {
@@ -118,27 +118,38 @@ export function SalesPage({
   }
 
   const handleView = async (sale) => {
+    const documents = invoiceDocuments(sale)
+    if (documents.length) {
+      ++detailRequest.current
+      setInvoiceTarget(null)
+      setInvoiceFamily({ sale, documents })
+      return
+    }
+
     const requested = ++detailRequest.current
+    setInvoiceFamily(null)
+    setInvoiceTarget(null)
     try {
       const reference = sale.matchedInvoiceId || saleDocumentReference(sale)
       const result = await apiClient.get(endpoints.branch.sales.detail(reference))
       if (requested !== detailRequest.current) return
       if (!result.success) throw new Error(result.error || 'Failed to load invoice')
       setInvoiceTarget(result.data.document)
-      setInvoiceHistory(result.data.history)
     } catch (err) {
       if (requested === detailRequest.current) toastError(err.message || 'Failed to load invoice')
     }
   }
 
-  const handleExport = async (sale) => {
+  const handleSelectDocument = async (document) => {
+    const requested = ++detailRequest.current
     try {
-      const reference = sale.matchedInvoiceId || saleDocumentReference(sale)
-      const result = await apiClient.get(endpoints.branch.sales.exportDetails(reference))
-      if (!result.success) throw new Error(result.error || 'Failed to load sale details')
-      await exportSaleToExcel(result.data)
+      const reference = document.invoiceId || document.id
+      const result = await apiClient.get(endpoints.branch.sales.detail(reference))
+      if (requested !== detailRequest.current) return
+      if (!result.success) throw new Error(result.error || 'Failed to load invoice')
+      setInvoiceTarget(result.data.document)
     } catch (err) {
-      toastError(`Export failed${err?.message ? `: ${err.message}` : ''}`)
+      if (requested === detailRequest.current) toastError(err.message || 'Failed to load invoice')
     }
   }
 
@@ -203,7 +214,7 @@ export function SalesPage({
             onSearchChange={setSearchQuery}
             searchPlaceholder={showEmployeeColumns
               ? 'Search Invoice ID, Sale ID, or employee'
-              : 'Search Invoice ID, Sale ID, or legacy reference'}
+              : 'Search Invoice ID, Sale ID'}
             showDates
             from={filterFrom}
             to={filterTo}
@@ -233,8 +244,6 @@ export function SalesPage({
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
             onView={handleView}
-            onExport={handleExport}
-            onPrint={handleView}
             filterFrom={filterFrom}
             filterTo={filterTo}
           />
@@ -242,20 +251,22 @@ export function SalesPage({
       </div>
 
       <SalesInvoiceModal
-        open={Boolean(invoiceTarget)}
+        open={Boolean(invoiceTarget || invoiceFamily)}
         sale={invoiceTarget}
-        history={invoiceHistory}
-        onSelectDocument={(document) => {
+        invoiceList={invoiceFamily?.documents || []}
+        listTitle={invoiceFamily?.sale?.saleNumber || invoiceFamily?.sale?.display_id || ''}
+        onSelectDocument={handleSelectDocument}
+        onBackToList={invoiceFamily ? () => {
           ++detailRequest.current
-          setInvoiceTarget(document)
-        }}
+          setInvoiceTarget(null)
+        } : undefined}
         showEmployee={showEmployeeColumns}
         company={company}
         policies={policies}
         onClose={() => {
           ++detailRequest.current
           setInvoiceTarget(null)
-          setInvoiceHistory([])
+          setInvoiceFamily(null)
         }}
         onPrint={handlePrintPdf}
       />

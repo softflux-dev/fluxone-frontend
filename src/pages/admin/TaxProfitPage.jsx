@@ -54,8 +54,6 @@ export function TaxProfitPage() {
   const [defaultProfitValue, setDefaultProfitValue] = useState('0')
 
   const [visibleColumns, setVisibleColumns] = useState({
-    id: true,
-    image: true,
     name: true,
     barcode: true,
     category: true,
@@ -366,6 +364,7 @@ toastSuccess(kind === 'csv' ? 'CSV exported' : 'PDF exported')
                 disabled={exporting || loading}
                 label="Export"
                 title="Export pricing catalog to CSV"
+                className={cn('h-10 px-3.5 text-xs font-bold', UI_RADIUS)}
               />
               <Button
                 type="button"

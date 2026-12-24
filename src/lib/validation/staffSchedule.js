@@ -5,14 +5,20 @@ import {
 
 // Parse HH:MM or HH:MM:SS to minutes since midnight; returns null if empty/invalid.
 export function parseTimeToMinutes(value) {
+  const seconds = parseTimeToSeconds(value)
+  return seconds == null ? null : Math.floor(seconds / 60)
+}
+
+function parseTimeToSeconds(value) {
   if (value == null || value === '') return null
   const text = String(value).trim()
   const match = text.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
   if (!match) return null
   const hours = Number(match[1])
   const minutes = Number(match[2])
-  if (hours > 23 || minutes > 59) return null
-  return hours * 60 + minutes
+  const seconds = Number(match[3] || 0)
+  if (hours > 23 || minutes > 59 || seconds > 59) return null
+  return (hours * 60 + minutes) * 60 + seconds
 }
 
 function formatMinutesLabel(minutes) {
@@ -56,10 +62,10 @@ export function validateStaffWorkingDaysFields(fields, branchHours = null) {
 // Validate staff shift + break window → field map
 export function validateStaffScheduleFields(fields, branchHours = null) {
   const errors = {}
-  const start = parseTimeToMinutes(fields.scheduleStart)
-  const end = parseTimeToMinutes(fields.scheduleEnd)
-  const breakStart = parseTimeToMinutes(fields.scheduleBreakStart)
-  const breakEnd = parseTimeToMinutes(fields.scheduleBreakEnd)
+  const start = parseTimeToSeconds(fields.scheduleStart)
+  const end = parseTimeToSeconds(fields.scheduleEnd)
+  const breakStart = parseTimeToSeconds(fields.scheduleBreakStart)
+  const breakEnd = parseTimeToSeconds(fields.scheduleBreakEnd)
 
   const hasStart = fields.scheduleStart != null && String(fields.scheduleStart).trim() !== ''
   const hasEnd = fields.scheduleEnd != null && String(fields.scheduleEnd).trim() !== ''
@@ -80,10 +86,10 @@ export function validateStaffScheduleFields(fields, branchHours = null) {
       hasValue(branchHours.openingTime) &&
       hasValue(branchHours.closingTime)
     ) {
-      const open = parseTimeToMinutes(branchHours.openingTime)
-      const close = parseTimeToMinutes(branchHours.closingTime)
+      const open = parseTimeToSeconds(branchHours.openingTime)
+      const close = parseTimeToSeconds(branchHours.closingTime)
       if (open != null && close != null && (start < open || end > close)) {
-        errors.scheduleEnd = `Shift must be within branch hours (${formatMinutesLabel(open)}–${formatMinutesLabel(close)})`
+        errors.scheduleEnd = `Shift must be within branch hours (${formatMinutesLabel(Math.floor(open / 60))}–${formatMinutesLabel(Math.floor(close / 60))})`
       }
     }
   }
@@ -97,8 +103,12 @@ export function validateStaffScheduleFields(fields, branchHours = null) {
       errors.scheduleBreakEnd = 'Break end must be after break start'
     } else if (!hasStart || !hasEnd) {
       errors.scheduleBreakStart = 'Set shift start and end before adding a break'
+    } else if (start < end && breakStart <= start && breakEnd >= end) {
+      errors.scheduleBreakEnd = 'This break covers the entire shift. Please request leave instead.'
     } else if (breakStart < start || breakEnd > end) {
       errors.scheduleBreakStart = 'Break must fall within the shift (between start and end time)'
+    } else if (breakEnd - breakStart > 2 * 60 * 60) {
+      errors.scheduleBreakEnd = 'Breaks cannot exceed 2 hours.'
     }
   }
 

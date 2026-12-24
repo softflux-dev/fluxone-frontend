@@ -83,7 +83,7 @@ function HardwareDetails({ row, assignments }) {
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
             <h3 id={`${id}-title`} className="text-sm font-semibold">Assigned Hardware Details</h3>
-            <p className="text-xs text-muted-foreground">{row.fullName} · {displayStaffRef(row)}</p>
+            <p className="text-xs text-muted-foreground">{row.fullName} · <span className="text-primary">{displayStaffRef(row)}</span></p>
           </div>
           <button
             type="button"
@@ -113,7 +113,7 @@ function HardwareDetails({ row, assignments }) {
                 <tr key={assignment.hardwareDeviceId} className="align-top">
                   <td className="break-words py-2 pr-2 font-medium">
                     {assignment.hardwareName || assignment.hardwareCode || 'Hardware'}
-                    {deviceId !== '—' && <span className="block font-normal text-muted-foreground">{deviceId}</span>}
+                    {deviceId !== '—' && <span className="block font-normal text-primary">{deviceId}</span>}
                   </td>
                   <td className="py-2 pr-2">{deviceTypes[assignment.hardwareType]?.label || assignment.hardwareType || '—'}</td>
                   <td className="py-2">{slot || '—'}</td>

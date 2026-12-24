@@ -1,3 +1,4 @@
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { useCallback, useEffect, useState } from 'react'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import {
@@ -128,8 +129,7 @@ export function BranchVariantStockDialog({
               <Table className="w-full min-w-[62rem] text-left text-sm">
                 <TableHeader>
                   <TableRow className="text-xs uppercase text-slate-500">
-                    <TableHead rowSpan={2} className="w-14 px-2 py-3 align-middle whitespace-nowrap">Image</TableHead>
-                    <TableHead rowSpan={2} className="w-[9rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
+                    <TableHead rowSpan={2} className="w-[13rem] px-2 py-3 align-middle whitespace-nowrap">Name</TableHead>
                     <TableHead rowSpan={2} className="w-[7rem] px-2 py-3 align-middle whitespace-nowrap">Category</TableHead>
                     <TableHead rowSpan={2} className="w-[7rem] px-2 py-3 align-middle whitespace-nowrap">In Stock</TableHead>
                     <TableHead rowSpan={2} className="w-[6.5rem] px-2 py-3 align-middle whitespace-nowrap">Status</TableHead>
@@ -157,18 +157,20 @@ export function BranchVariantStockDialog({
                     return (
                       <TableRow key={sku.id} className={inactive ? 'opacity-60' : ''}>
                         <TableCell className="px-2 py-3">
-                          <ProductImageCell src={sku.imageUrl || parentImage} name={label} />
-                        </TableCell>
-                        <TableCell className="px-2 py-3">
-                          <span className="inline-block whitespace-nowrap rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-900">
-                            {label}
-                          </span>
-                          <div className="mt-1 truncate font-mono text-[10px] text-slate-400">
-                            Item code: {displayItemCode(sku)}
+                          <div className="flex items-center gap-2">
+                            <TableThumbnail key={sku.imageUrl || parentImage} src={sku.imageUrl || parentImage} name={label} />
+                            <div className="min-w-0">
+                              <span className="inline-block whitespace-nowrap rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-900">
+                                {label}
+                              </span>
+                              <div className="select-all whitespace-nowrap font-mono text-xs font-semibold text-primary">
+                                {displayItemCode(sku)}
+                              </div>
+                              {inactive ? (
+                                <p className="text-[11px] font-medium text-slate-400">Inactive</p>
+                              ) : null}
+                            </div>
                           </div>
-                          {inactive ? (
-                            <p className="text-[11px] font-medium text-slate-400">Inactive</p>
-                          ) : null}
                         </TableCell>
                         <TableCell className="overflow-hidden px-2 py-3 text-slate-600">
                           <CategoryLines

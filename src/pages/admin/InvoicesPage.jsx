@@ -49,7 +49,6 @@ import { toastSuccess, toastError } from '@/lib/toast'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import {
   FileText,
-  FileSpreadsheet,
   Download,
   Printer,
   Calendar,
@@ -341,14 +340,12 @@ export function InvoicesPage() {
                 disabled={loading || invoices.length === 0}
                 label="Export Excel"
                 title="Export current table to Excel / CSV"
-                format="csv"
               />
               <ExportCsvButton
                 onClick={handleExportTablePDF}
                 disabled={loading || invoices.length === 0}
                 label="Export PDF"
                 title="Download table report as PDF"
-                format="pdf"
               />
             </div>
           }
@@ -379,7 +376,7 @@ export function InvoicesPage() {
                     className="rounded-xl border border-border bg-slate-50/60 px-3 py-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-purple-700">
+                      <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
                         {inv.trackingId}
                       </span>
                       <Badge
@@ -415,7 +412,7 @@ export function InvoicesPage() {
                         className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
                         title="Download Excel breakdown"
                       >
-                        <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
+                        <Download className="mr-1 size-3.5" aria-hidden="true" />
                         Excel
                       </Button>
                       <Button
@@ -454,7 +451,7 @@ export function InvoicesPage() {
                         className="group transition-colors hover:bg-slate-50/50"
                       >
                         <TableCell className="px-4 py-3.5 font-bold text-slate-900">
-                          <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-purple-700">
+                          <span className="rounded-md border border-purple-100 bg-purple-50 px-2 py-1 font-mono text-xs font-bold text-primary">
                             {inv.trackingId}
                           </span>
                         </TableCell>
@@ -499,7 +496,7 @@ export function InvoicesPage() {
                               className="h-8 cursor-pointer text-xs font-medium text-slate-700 hover:bg-slate-50"
                               title="Download invoice Excel / CSV"
                             >
-                              <FileSpreadsheet className="mr-1 size-3.5 text-emerald-600" />
+                              <Download className="mr-1 size-3.5" aria-hidden="true" />
                               Excel
                             </Button>
                             <Button
@@ -543,7 +540,7 @@ export function InvoicesPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center justify-between gap-3">
                 <span>Official Billing Invoice</span>
-                <span className="text-xs font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                <span className="text-xs font-mono text-primary bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                   {selectedInvoice.trackingId}
                 </span>
               </DialogTitle>
@@ -655,7 +652,7 @@ export function InvoicesPage() {
                 onClick={() => handleDownloadSingleExcel(selectedInvoice)}
                 className="cursor-pointer"
               >
-                <FileSpreadsheet className="mr-1.5 size-4 text-emerald-600" />
+                <Download className="mr-1.5 size-4" aria-hidden="true" />
                 Download Excel
               </Button>
               <Button

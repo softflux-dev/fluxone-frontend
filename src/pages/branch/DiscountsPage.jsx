@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/dialog'
 import {
   displayDiscountRef,
-  matchesDisplayRef,
   normalizeSearchQuery,
 } from '@/lib/formatDisplayId'
 import { UI_RADIUS } from '@/lib/constants'
@@ -59,17 +58,6 @@ export function DiscountsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedQ = useDebouncedValue(normalizeSearchQuery(searchQuery), 300)
 
-  // Client filter: category already applied server-side; search also client for OFF- refs
-  const filteredDiscounts = useMemo(() => {
-    const q = normalizeSearchQuery(debouncedQ)
-    if (!q) return discounts
-    return discounts.filter((disc) => {
-      const name = String(disc.name || '').toLowerCase()
-      if (name.includes(q.toLowerCase())) return true
-      return matchesDisplayRef(disc.id, q, 'OFF')
-    })
-  }, [discounts, debouncedQ])
-
   const {
     page,
     setPage,
@@ -78,7 +66,7 @@ export function DiscountsPage() {
     pageCount,
     total,
     slice: pagedDiscounts,
-  } = useClientPagination(filteredDiscounts)
+  } = useClientPagination(discounts)
 
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState('create') // 'create' | 'edit'
@@ -222,7 +210,7 @@ export function DiscountsPage() {
                 <Input
                   id="disc-search"
                   type="search"
-                  placeholder="Search by Offer ID or Name..."
+                  placeholder="Search by Discount ID or Name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className={cn('h-10 pl-9', UI_RADIUS)}
@@ -257,7 +245,7 @@ export function DiscountsPage() {
         >
           {loading ? (
             <TableRowsSkeleton rows={5} />
-          ) : filteredDiscounts.length === 0 ? (
+          ) : discounts.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-400">No campaigns found</p>
           ) : (
             <>
@@ -270,7 +258,7 @@ export function DiscountsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-900">{disc.name}</p>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-primary">
                           {displayDiscountRef(disc)}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
@@ -308,7 +296,7 @@ export function DiscountsPage() {
                   <TableBody>
                     {pagedDiscounts.map((disc) => (
                       <TableRow key={disc.id} className="group">
-                        <TableCell className="px-2 py-3 font-mono font-bold text-purple-800">
+                        <TableCell className="px-2 py-3 font-mono font-bold text-primary">
                           {displayDiscountRef(disc)}
                         </TableCell>
                         <TableCell className="px-2 py-3 font-semibold text-slate-800">

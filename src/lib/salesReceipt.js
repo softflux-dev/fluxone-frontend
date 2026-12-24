@@ -2,6 +2,12 @@ export function saleDocumentReference(sale) {
   return sale?.invoiceId || sale?.id
 }
 
+export function invoiceDocuments(sale) {
+  return Array.isArray(sale?.documentRefs)
+    ? sale.documentRefs.filter((document) => document.invoiceId)
+    : []
+}
+
 export function receiptDocument(sale) {
   const kind = sale.documentKind || (sale.status === 'refunded' ? 'return' : 'sale')
   const saleNumber = sale.display_id || sale.saleNumber || sale.legacySaleNumber || ''

@@ -98,7 +98,7 @@ function CompanyLinesTable({ lines = [], orderStatus = '' }) {
             className="rounded-xl border border-border bg-white px-3 py-3"
           >
             <p className="font-medium text-slate-900">{line.name}</p>
-            <p className="font-mono text-[11px] text-slate-400">{displayItemCode(line)}</p>
+            <p className="font-mono text-[11px] text-primary">{displayItemCode(line)}</p>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-600">
               <span>
                 Ordered: <strong className="text-slate-900">{line.quantity}</strong>
@@ -133,7 +133,7 @@ function CompanyLinesTable({ lines = [], orderStatus = '' }) {
               <TableRow key={line.id || line.productId}>
                 <TableCell className="px-3 py-2.5 sm:px-4">
                   <span className="font-medium text-slate-900">{line.name}</span>
-                  <span className="mt-0.5 block font-mono text-[11px] text-slate-400">
+                  <span className="mt-0.5 block font-mono text-[11px] text-primary">
                     {displayItemCode(line)}
                   </span>
                 </TableCell>
@@ -189,7 +189,7 @@ function ReceivalEditableTable({
               className="rounded-xl border border-border bg-white px-3 py-3"
             >
               <p className="font-medium text-slate-900">{line.name}</p>
-              <p className="font-mono text-[11px] text-slate-400">{displayItemCode(line)}</p>
+              <p className="font-mono text-[11px] text-primary">{displayItemCode(line)}</p>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-600">
                 <span>
                   Ordered: <strong className="text-slate-900">{line.quantity}</strong>
@@ -273,7 +273,7 @@ function ReceivalEditableTable({
                 <TableRow>
                   <TableCell className="px-3 py-2.5">
                     <span className="font-medium text-slate-900">{line.name}</span>
-                    <span className="mt-0.5 block font-mono text-[11px] text-slate-400">
+                    <span className="mt-0.5 block font-mono text-[11px] text-primary">
                       {displayItemCode(line)}
                     </span>
                     {editable ? (

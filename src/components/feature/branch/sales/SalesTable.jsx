@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { TableThumbnail } from '@/components/shared/TableThumbnail'
 import { EmployeeDisplay, EmployeeTableCells, EmployeeTableHeaders } from '@/components/shared/EmployeeDisplay'
 import { FileText, RotateCcw, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -36,7 +36,7 @@ import {
 
 // Purple Sale ID 
 
-function SaleIdBadge({ sale, onView }) {
+function SaleIdBadge({ sale }) {
   return (
     <div className="min-w-0 space-y-1">
       {sale.invoiceId && (
@@ -47,21 +47,6 @@ function SaleIdBadge({ sale, onView }) {
       </div>
       {sale.matchedInvoiceId && sale.matchedInvoiceId !== sale.invoiceId && (
         <div className="text-xs text-slate-600">Match <span className="font-mono">{sale.matchedInvoiceId}</span></div>
-      )}
-      {sale.documentRefs?.length > 1 && (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-slate-600">Invoice history ({sale.documentRefs.length})</summary>
-          <ul className="space-y-1 py-1">
-            {sale.documentRefs.map((document) => (
-              <li key={document.invoiceId}>
-                <button type="button" className="text-left text-purple-800 hover:underline" onClick={() => onView(document)}>
-                  <span className="font-mono">{document.invoiceId}</span>{' '}
-                  <span className="capitalize">{document.originalInvoiceId ? document.documentKind : 'Original sale'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
     </div>
   )
@@ -149,47 +134,11 @@ function ChangeCell({ sale, money }) {
   return <span className="text-slate-700">{money(changeAmount, sale.currency)}</span>
 }
 
-function SaleRowActions({ sale, onView, onExport }) {
-  const [exporting, setExporting] = useState(false)
-
-  async function handleExport() {
-    setExporting(true)
-    try {
-      await onExport(sale)
-    } finally {
-      setExporting(false)
-    }
-  }
-
+function SaleRowActions({ sale, onView }) {
   return (
     <div className="inline-flex items-center gap-1">
       <ActionIconButton action="view" label="View invoice" onClick={() => onView?.(sale)} />
-      {onExport && (
-        <ActionIconButton action="export" onClick={handleExport} disabled={exporting} aria-busy={exporting} />
-      )}
     </div>
-  )
-}
-
-function HardwareThumbnail({ src, name }) {
-  const [failed, setFailed] = useState(false)
-
-  if (!src || failed) {
-    return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-[10px] text-muted-foreground">
-        <span className="sr-only">Hardware image: </span>N/A
-      </span>
-    )
-  }
-
-  return (
-    <img
-      src={src}
-      alt={name || 'Sale hardware'}
-      onError={() => setFailed(true)}
-      loading="lazy"
-      className="size-8 shrink-0 rounded border border-border bg-muted object-cover"
-    />
   )
 }
 
@@ -203,9 +152,9 @@ function SaleDateTime({ sale, showHardware }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <HardwareThumbnail key={hardware?.imageUrl} src={hardware?.imageUrl} name={hardware?.name} />
+      <TableThumbnail key={hardware?.imageUrl} src={hardware?.imageUrl} name={hardware?.name} />
       <div className="min-w-0 space-y-0.5">
-        <p className="font-mono text-xs font-semibold text-foreground" title={sourceLabel}>
+        <p className="font-mono text-xs font-semibold text-primary" title={sourceLabel}>
           <span className="sr-only">Hardware ID </span>
           {hardware?.hardwareDisplayId ? displayHardwareRef(hardware) : 'N/A'}
         </p>
@@ -215,7 +164,7 @@ function SaleDateTime({ sale, showHardware }) {
   )
 }
 
-function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColumns, showBranchSaleDetails }) {
+function SaleMobileCard({ sale, index, money, onView, showEmployeeColumns, showBranchSaleDetails }) {
   const tax = sale.tax_amount ?? sale.taxAmount
   const discount = sale.discount_amount ?? sale.discountAmount
   const cur = sale.currency
@@ -230,7 +179,7 @@ function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColu
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-slate-400">#{index}</p>
-          <SaleIdBadge sale={sale} onView={onView} />
+          <SaleIdBadge sale={sale} />
           <div className="pt-0.5 text-xs text-slate-600">
             <SaleDateTime sale={sale} showHardware={showBranchSaleDetails} />
           </div>
@@ -280,7 +229,7 @@ function SaleMobileCard({ sale, index, money, onView, onExport, showEmployeeColu
       </div>
 
       <div className="mt-3 flex justify-end">
-        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
+        <SaleRowActions sale={sale} onView={onView} />
       </div>
     </DataCard>
   )
@@ -297,7 +246,6 @@ export function SalesTable({
   onPageChange,
   onPageSizeChange,
   onView,
-  onExport,
   sort,
   onSort,
   showEmployeeColumns = false,
@@ -349,7 +297,6 @@ export function SalesTable({
               index={rowOffset + i + 1}
               money={money}
               onView={onView}
-              onExport={onExport}
             />
           ))}
           desktop={
@@ -398,7 +345,7 @@ export function SalesTable({
                   return (
                     <TableRow key={sale.id}>
                       <TableCell className="overflow-hidden">
-                        <SaleIdBadge sale={sale} onView={onView} />
+                        <SaleIdBadge sale={sale} />
                       </TableCell>
                       {showBranchSaleDetails && (
                         <TableCell className="overflow-hidden">
@@ -449,7 +396,7 @@ export function SalesTable({
                         </div>
                       </TableCell>
                       <TableActionsCell sticky width={96}>
-                        <SaleRowActions sale={sale} onView={onView} onExport={onExport} />
+                        <SaleRowActions sale={sale} onView={onView} />
                       </TableActionsCell>
                     </TableRow>
                   )

@@ -200,7 +200,7 @@ export function StaffPage() {
             disabled={loading || exporting}
             label="Export"
             title="Export staff roster to CSV (current filters)"
-            className="h-10 w-full rounded-lg sm:w-auto"
+            className="h-10 w-full gap-2 rounded-lg px-4 py-2 text-sm font-medium sm:w-auto [&_svg]:size-4"
           />
           <Button
             type="button"

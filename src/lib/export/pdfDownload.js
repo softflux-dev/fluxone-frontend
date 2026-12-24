@@ -559,8 +559,57 @@ function moneyNum(value) {
   return Number.isFinite(n) ? n : 0
 }
 
+function scaledReceiptDocument(doc, scale, centerX, topY) {
+  if (scale === 1) return doc
+  const scaleX = (value) => centerX + (value - centerX) * scale
+  const scaleY = (value) => topY + (value - topY) * scale
+
+  return new Proxy(doc, {
+    get(target, property) {
+      if (property === 'setFontSize') {
+        return (size) => target.setFontSize(size * scale)
+      }
+      if (property === 'splitTextToSize') {
+        return (text, width, options) => target.splitTextToSize(text, width * scale, options)
+      }
+      if (property === 'text') {
+        return (text, x, y, options) => target.text(text, scaleX(x), scaleY(y), options)
+      }
+      if (property === 'line') {
+        return (x1, y1, x2, y2) => target.line(scaleX(x1), scaleY(y1), scaleX(x2), scaleY(y2))
+      }
+      if (property === 'rect') {
+        return (x, y, width, height, style) => target.rect(
+          scaleX(x), scaleY(y), width * scale, height * scale, style,
+        )
+      }
+      if (property === 'roundedRect') {
+        return (x, y, width, height, radiusX, radiusY, style) => target.roundedRect(
+          scaleX(x), scaleY(y), width * scale, height * scale,
+          radiusX * scale, radiusY * scale, style,
+        )
+      }
+      if (property === 'addImage') {
+        return (image, format, x, y, width, height) => target.addImage(
+          image, format, scaleX(x), scaleY(y), width * scale, height * scale,
+        )
+      }
+      if (property === 'setLineWidth') {
+        return (width) => target.setLineWidth(width * scale)
+      }
+      if (property === 'setLineDashPattern') {
+        return (pattern, phase) => target.setLineDashPattern(
+          pattern.map((part) => part * scale), phase * scale,
+        )
+      }
+      const value = Reflect.get(target, property, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+}
+
 // Narrow receipt layout (80 mm) matching the approved design.
-export async function buildSalesReceiptPdf(sale, company = {}, policies = []) {
+async function buildSalesReceiptPdfAtScale(sale, company, policies, scale) {
   if (!sale) throw new Error('Sale is missing')
   const currency = normalizeCurrency(sale.currency || DEFAULT_CURRENCY)
   const money0 = (amount) => formatMoney(amount, currency)
@@ -582,14 +631,13 @@ export async function buildSalesReceiptPdf(sale, company = {}, policies = []) {
   const margin = 6
   const R = W - margin
   const cx = W / 2
-  const doc = new jsPDF({ unit: 'mm', format: [W, H] })
+  const rawDoc = new jsPDF({ unit: 'mm', format: [W, H] })
+  const doc = scaledReceiptDocument(rawDoc, scale, cx, 10)
   let y = 10
+  let requiredBottom = y
 
   const need = (h) => {
-    if (y + h > H - 8) {
-      doc.addPage([W, H])
-      y = 10
-    }
+    requiredBottom = Math.max(requiredBottom, y + h)
   }
   const dashed = () => {
     need(4)
@@ -813,8 +861,17 @@ export async function buildSalesReceiptPdf(sale, company = {}, policies = []) {
     doc.setTextColor(0)
   }
 
+  if (scale === 1 && requiredBottom > H - 8) {
+    const fitScale = (H - 8 - 10) / (requiredBottom - 10)
+    return buildSalesReceiptPdfAtScale(sale, company, policies, fitScale)
+  }
+
   const filename = `receipt-${safeFilename(document.fileKey)}.pdf`
-  return { doc, filename }
+  return { doc: rawDoc, filename, scale }
+}
+
+export async function buildSalesReceiptPdf(sale, company = {}, policies = []) {
+  return buildSalesReceiptPdfAtScale(sale, company, policies, 1)
 }
 
 export async function downloadSalesReceiptPdf(sale, company, policies) {
