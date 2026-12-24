@@ -97,7 +97,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
     await withAction(`xls:${row.id}`, async () => {
       try {
         const detail = await fetchInvoiceDetail(orderId, row.id)
-        exportPurchaseOrderInvoiceItemsExcel(detail)
+        await exportPurchaseOrderInvoiceItemsExcel(detail)
         toastSuccess(`Exported ${detail.invoiceNumber || 'invoice'} items`)
       } catch (err) {
         toastError(err?.message || 'Excel export failed')
@@ -116,7 +116,7 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
         for (const row of invoices) {
           details.push(await fetchInvoiceDetail(orderId, row.id))
         }
-        exportPurchaseOrderInvoicesWorkbook(details, {
+        await exportPurchaseOrderInvoicesWorkbook(details, {
           orderNumber: order?.orderNumber || '',
         })
         toastSuccess(`Exported ${details.length} invoice sheet(s)`)

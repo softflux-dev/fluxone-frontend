@@ -340,14 +340,12 @@ export function InvoicesPage() {
                 disabled={loading || invoices.length === 0}
                 label="Export Excel"
                 title="Export current table to Excel / CSV"
-                format="csv"
               />
               <ExportCsvButton
                 onClick={handleExportTablePDF}
                 disabled={loading || invoices.length === 0}
                 label="Export PDF"
                 title="Download table report as PDF"
-                format="pdf"
               />
             </div>
           }

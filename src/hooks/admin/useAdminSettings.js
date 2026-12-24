@@ -4,7 +4,7 @@ import { endpoints } from '@/api/endpoints'
 
 export const ADMIN_DEVICES_PAGE_SIZE = 8
 
-// Live B2B Admin System Access — assigned BM hardware (/api/admin/settings/devices).
+// Live B2B Admin System Access — all branch hardware (/api/admin/settings/devices).
 export function useAdminDevices({
   q = '',
   status = 'all',
@@ -69,6 +69,7 @@ export function useAdminDevices({
 
     setItems(filteredItems)
     setStats({
+      branchCounts: result.data?.stats?.branchCounts,
       total: result.data?.stats?.total || 0,
       active: result.data?.stats?.active || 0,
       blocked: result.data?.stats?.blocked || 0,

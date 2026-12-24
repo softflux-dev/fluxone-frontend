@@ -207,7 +207,7 @@ export const exportBranchStaffCsv = createAsyncThunk(
     const rows = Array.isArray(result.data?.rows) ? result.data.rows : []
     if (!rows.length) return rejectWithValue('No staff to export')
     // use reusable staffExport → csvExport
-    const { exported } = exportStaffRosterCsv(rows)
+    const { exported } = await exportStaffRosterCsv(rows)
     return { success: true, data: { exported } }
   },
 )

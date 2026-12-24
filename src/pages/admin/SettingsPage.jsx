@@ -145,6 +145,7 @@ export function SettingsPage() {
     stats,
     statsReady,
     pagination,
+    reload: reloadDevices,
     loading,
     error,
   } = useAdminDevices({
@@ -260,7 +261,7 @@ export function SettingsPage() {
         <PageHeader
           eyebrow="System Configuration & Security"
           title="Admin Settings"
-          description="Security, default currency, and assigned hardware system access controls"
+          description="Security, default currency, and branch hardware system access controls"
         />
       </MotionHeader>
 
@@ -290,7 +291,10 @@ export function SettingsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('systems')}
+            onClick={() => {
+              setActiveTab('systems')
+              void reloadDevices()
+            }}
             className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'systems'
                 ? 'bg-white text-purple-900 shadow-xs font-bold'
                 : 'text-slate-600 hover:text-slate-900'
@@ -457,9 +461,9 @@ export function SettingsPage() {
 
                   <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/70">
                     <div className="space-y-0.5">
-                      <p className="font-bold text-xs text-slate-900">Assigned Hardware Access</p>
+                      <p className="font-bold text-xs text-slate-900">Hardware Access</p>
                       <p className="text-[11px] text-slate-500">
-                        View assigned terminals under All System Access
+                        View all terminals under All System Access
                       </p>
                     </div>
                     <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
@@ -620,7 +624,7 @@ export function SettingsPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                    Registered Systems
+                    Registered Systems · {branchFilter === 'all' ? 'All Branches' : branchOptions.find((b) => b.id === branchFilter)?.name}
                   </p>
                   <p className="text-lg font-bold text-slate-900 leading-tight">
                     {statsReady ? stats.total : '—'}
@@ -718,10 +722,12 @@ export function SettingsPage() {
                     onChange={(e) => setBranchFilter(e.target.value)}
                     className="h-7 min-w-[8.5rem] border-0 bg-transparent py-0 text-xs font-semibold text-slate-800 shadow-none focus:ring-0"
                   >
-                    <option value="all">All Branches</option>
+                    <option value="all">
+                      All Branches{stats.branchCounts && ` (${Object.values(stats.branchCounts).reduce((sum, n) => sum + n, 0)})`}
+                    </option>
                     {branchOptions.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name}
+                        {b.name}{stats.branchCounts && ` (${stats.branchCounts[b.id] ?? 0})`}
                       </option>
                     ))}
                   </NativeSelect>
@@ -731,7 +737,7 @@ export function SettingsPage() {
 
             <SurfaceCard
               title="List of System Access Terminals"
-              description="Assigned branch hardware, employee binding and authorization status"
+              description="Branch hardware, employee assignments and authorization status"
             >
               {loading && systems.length === 0 ? (
                 <TableRowsSkeleton rows={5} />
@@ -741,12 +747,12 @@ export function SettingsPage() {
                   title={
                     hasDeviceFilters
                       ? 'No devices match these filters'
-                      : 'No hardware devices assigned yet'
+                      : 'No hardware devices added yet'
                   }
                   description={
                     hasDeviceFilters
-                      ? 'Clear search, status, type, or branch filters to see assigned systems.'
-                      : 'Devices appear here after a branch manager creates hardware and assigns it to an employee.'
+                      ? 'Clear search, status, type, or branch filters to see all systems.'
+                      : 'Devices appear here after a branch manager adds hardware, even if it is unassigned.'
                   }
                   compact
                 />

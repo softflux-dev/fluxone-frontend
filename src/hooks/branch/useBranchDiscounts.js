@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
 import { CATEGORY_ACTIVE_QUERY } from '@/lib/products/productCatalogCache'
@@ -8,6 +8,7 @@ export function useBranchDiscounts() {
   const [discounts, setDiscounts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
+  const latestRequest = useRef(0)
 
   const fetchCategories = useCallback(async () => {
     const res = await apiClient.get(endpoints.products.categories, CATEGORY_ACTIVE_QUERY)
@@ -21,8 +22,10 @@ export function useBranchDiscounts() {
   }, [])
 
   const fetchDiscounts = useCallback(async (params = {}) => {
+    const request = ++latestRequest.current
     setLoading(true)
     const res = await apiClient.get(endpoints.branch.discounts.list, params)
+    if (request !== latestRequest.current) return
     setLoading(false)
     if (res.success && res.data) {
       setDiscounts(res.data || [])

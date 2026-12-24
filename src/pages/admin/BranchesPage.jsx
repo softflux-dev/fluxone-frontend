@@ -3,6 +3,7 @@ import { StatCard } from '@/components/shared/StatsCards'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
 import { SlowLoadingBanner, useSlowLoadingHint } from '@/components/shared/SlowLoadingBanner'
+import { ExportCsvButton } from '@/components/shared/ExportCsvButton'
 import { Button } from '@/components/ui/button'
 import { BranchConfirmDialogs } from '@/components/feature/admin/branches/BranchConfirmDialogs'
 import { BranchFormDialog } from '@/components/feature/admin/branches/BranchFormDialog'
@@ -33,7 +34,6 @@ import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
 import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { displayBranchRef, normalizeSearchQuery } from '@/lib/formatDisplayId'
 import { exportRowsToCsv } from '@/lib/export/csvExport'
-import { ExportCsvButton } from '@/components/shared/ExportCsvButton'
 import { Ban, CheckCircle, Plus, Store, Users } from 'lucide-react'
 
 export function BranchesPage() {
@@ -95,14 +95,14 @@ export function BranchesPage() {
     slice: pagedBranches,
   } = useClientPagination(filteredBranches)
 
-  function handleExportBranches() {
+  async function handleExportBranches() {
     if (!filteredBranches.length) {
       toastError('No branches to export')
       return
     }
     try {
       const stamp = new Date().toISOString().slice(0, 10)
-      exportRowsToCsv({
+      await exportRowsToCsv({
         filename: `branches-export-${stamp}.csv`,
         headers: [
           'Branch ID',
@@ -342,7 +342,6 @@ export function BranchesPage() {
               <ExportCsvButton
                 onClick={handleExportBranches}
                 disabled={loading || filteredBranches.length === 0}
-                label="Export"
                 title="Export branches to Excel / CSV"
               />
               <Button

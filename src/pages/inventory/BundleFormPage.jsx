@@ -30,13 +30,6 @@ import {
   mapProduct,
   money,
 } from '@/lib/products/mapProduct'
-import {
-  buildImTaxPayload,
-  normalizeDefaultTaxPercent,
-  resolveApplyDefaultTaxFromProduct,
-  resolveInitialApplyDefaultTax,
-} from '@/lib/products/imTaxProfitPolicy'
-import { ApplyDefaultTaxField } from '@/components/feature/products/ApplyDefaultTaxField'
 import { PATHS } from '@/router/paths'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { fieldErrorClass } from '@/lib/validation/fieldErrors'
@@ -101,7 +94,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
   const navigate = useNavigate()
   const {
     catalog,
-    catalogLoading,
     mutating,
     bundleOptions,
     bundleOptionsLoading,
@@ -115,9 +107,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
   const [image, setImage] = useState(null)
   const [existingImageUrl, setExistingImageUrl] = useState(null)
   const [status, setStatus] = useState(PRODUCT_STATUS.ACTIVE)
-  // as per company code policy — Apply Default Tax only (profit % Admin-owned)
-  const [applyDefaultTax, setApplyDefaultTax] = useState(false)
-  const [applyDefaultTaxTouched, setApplyDefaultTaxTouched] = useState(false)
   const [offerId, setOfferId] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [subcategoryId, setSubcategoryId] = useState('')
@@ -165,8 +154,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
     setExistingImageUrl(initialBundle.imageUrl || null)
     setStatus(initialBundle.status || PRODUCT_STATUS.ACTIVE)
     setOfferId(initialBundle.offerId || '')
-    setApplyDefaultTax(resolveApplyDefaultTaxFromProduct(initialBundle))
-    setApplyDefaultTaxTouched(true)
     setBundlePrice(
       initialBundle.sellingPrice != null ? String(Math.round(Number(initialBundle.sellingPrice))) : '',
     )
@@ -222,14 +209,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
       cancelled = true
     }
   }, [isEdit, lines, itemCache])
-
-  // Create only: default Apply Default Tax from tenant default tax % once catalog loads
-  useEffect(() => {
-    if (isEdit || applyDefaultTaxTouched || catalogLoading) return
-    const defaults = catalog.defaults
-    if (!defaults) return
-    setApplyDefaultTax(resolveInitialApplyDefaultTax(defaults.defaultTaxPercent))
-  }, [isEdit, catalog.defaults, catalogLoading, applyDefaultTaxTouched])
 
   const parents = (catalog.parents || []).filter((row) => row.isActive !== false)
   const subcategories = useMemo(() => {
@@ -507,14 +486,12 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
     setBundleStock(maxBundles > 0 ? String(maxBundles) : '')
   }, [maxBundles, isEdit])
 
-  const defaultTaxPercent = normalizeDefaultTaxPercent(catalog.defaults?.defaultTaxPercent)
   const selectedOffer = (catalog.offers || []).find((offer) => offer.id === offerId)
 
   const offerPercent =
     selectedOffer?.percent != null ? Number(selectedOffer.percent) : 0
   const priceNum = Number(bundlePrice) || 0
-  const taxRate = applyDefaultTax ? defaultTaxPercent : 0
-  const { taxAmount, final: finalBundlePrice } = priceBreakdown(priceNum, offerPercent, taxRate)
+  const { final: finalBundlePrice } = priceBreakdown(priceNum, offerPercent)
 
   function resetPicker() {
     setProductId('')
@@ -682,9 +659,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
       return
     }
 
-    // as per company code policy — Apply Default Tax only; omit profitPercent (Admin-owned)
-    const taxPayload = buildImTaxPayload({ applyDefaultTax, defaultTaxPercent })
-
     if (isEdit) {
       const topUp = Number(bundleStock) || 0
       const nextQty = currentStock + topUp
@@ -696,7 +670,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
         sellingPrice: price,
         // purchasePrice: 0,
         quantity: nextQty,
-        ...taxPayload,
         offerId: offerId || null,
         discountPercent:
           offerId && selectedOffer?.percent != null
@@ -724,7 +697,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
       sellingPrice: price,
       purchasePrice: 0,
       quantity: Number(bundleStock),
-      ...taxPayload,
       offerId: offerId || null,
       discountPercent:
         offerId && selectedOffer?.percent != null
@@ -802,7 +774,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
           title={isEdit ? 'Edit Bundle' : 'Add Bundle'}
           description={
             isEdit
-              ? 'Update price, offer, tax, status, or top-up stock. Item composition is locked.'
+              ? 'Update price, offer, status, or top-up stock. Item composition is locked.'
               : 'Combine two or more items into one sellable unit with its own price and stock.'
           }
           actions={
@@ -883,16 +855,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
             </p>
           </div>
 
-          <ApplyDefaultTaxField
-            id="bundle-apply-default-tax"
-            checked={applyDefaultTax}
-            defaultTaxPercent={defaultTaxPercent}
-            onCheckedChange={(next) => {
-              setApplyDefaultTaxTouched(true)
-              setApplyDefaultTax(next)
-            }}
-            className="rounded-lg border border-border bg-slate-50/60 px-3 py-2.5"
-          />
 
           <div className="space-y-1.5">
             <Label htmlFor="bundle-status">Status</Label>
@@ -1213,7 +1175,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
         title="Price"
         description="Auto total is the sum of each item selling price times its quantity. You can override the bundle price."
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5">
             <Label>Auto-calculated total</Label>
             <Input value={autoTotal ? money(autoTotal) : '—'} disabled className="bg-slate-50" />
@@ -1236,19 +1198,6 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
             <FieldError message={fieldErrors.sellingPrice} />
           </div>
           <div className="space-y-1.5">
-            <Label>Tax amount</Label>
-            <Input
-              value={applyDefaultTax && taxRate ? money(taxAmount) : money(0)}
-              disabled
-              className="bg-slate-50"
-            />
-            <p className="text-[11px] text-slate-400">
-              {applyDefaultTax && taxRate
-                ? `${taxRate}% of price after offer (invoice line).`
-                : 'Tax not applied.'}
-            </p>
-          </div>
-          <div className="space-y-1.5">
             <Label>Final bundle price</Label>
             <Input
               value={bundlePrice ? money(finalBundlePrice) : '—'}
@@ -1256,8 +1205,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
               className="bg-slate-50"
             />
             <p className="text-[11px] text-slate-400">
-              Bundle price − offer %{offerPercent ? ` (${offerPercent}%)` : ''}
-              {applyDefaultTax && taxRate ? ` + tax (${taxRate}%)` : ''}.
+              Bundle price after offer{offerPercent ? ` (${offerPercent}% off)` : ''}.
             </p>
           </div>
         </div>

@@ -259,17 +259,12 @@ export async function exportPurchaseOrderInvoiceItemsExcel(invoice) {
 
   const filename = `${safeFilename(invoice.invoiceNumber || 'invoice')}-items.xlsx`
   await exportRowsToStyledExcel({
-  filename: buildRangeExportFileName({
-    module: 'Logs',
-    type: tabLabel,            // 'All Activity', 'Stock', 'Pricing'...
-    from: filters.dateFrom,    // apni state ke asli keys
-    to: filters.dateTo,
-  }),
-  exactFileName: true,
-  headers,
-  rows,
-  sheetName: tabLabel,
-})
+    filename,
+    exactFileName: true,
+    headers: ITEM_HEADERS,
+    rows: rowsWithTotal,
+    sheetName: 'Invoice items',
+  })
   return { filename, count: rows.length }
 }
 
