@@ -41,10 +41,14 @@ export function HolidayScheduleFormDialog({
   mode = 'create',
   initial = null,
   staff = [],
+  staffLoading = false,
+  staffError = '',
+  staffPartial = false,
   designations = [],
   onSaved,
 }) {
   const isEdit = mode === 'edit'
+  const rosterUnavailable = staffLoading || Boolean(staffError)
 
   const [name, setName] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -142,6 +146,7 @@ export function HolidayScheduleFormDialog({
 
   async function handleSubmit(e) {
     e?.preventDefault()
+    if (rosterUnavailable) return
     if (!name.trim()) return toastError('Holiday name is required')
     if (!startDate) return toastError('Start date is required')
     if (!endDate) return toastError('End date is required')
@@ -278,7 +283,7 @@ export function HolidayScheduleFormDialog({
                 <div className="text-xs">
                   <div>All Employees</div>
                   <div className="text-[10px] font-normal text-slate-500">
-                    {staff.length} active staff
+                    {staffLoading ? 'Loading active staff…' : staffError ? 'Cannot load staff' : `${staffPartial ? 'At least ' : ''}${staff.length} active staff`}
                   </div>
                 </div>
               </label>
@@ -307,7 +312,10 @@ export function HolidayScheduleFormDialog({
             </div>
           </div>
 
-          {!isAllEmployees ? (
+          {staffError ? <p role="alert" className="text-xs font-medium text-red-600">Cannot load staff. {staffError}</p> : null}
+          {staffPartial ? <p className="text-xs text-muted-foreground">Only the loaded employees are available for individual selection.</p> : null}
+
+          {!isAllEmployees && !rosterUnavailable ? (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Input
@@ -322,7 +330,7 @@ export function HolidayScheduleFormDialog({
                   className="h-8 bg-white text-xs"
                 >
                   <option value="">All Designations</option>
-                  {designations.map((d) => (
+                  {designations.filter((d) => isEdit || d.name?.trim().toLowerCase() !== 'branch manager').map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
@@ -395,7 +403,7 @@ export function HolidayScheduleFormDialog({
 
           <DialogFooter className="pt-2">
             <DialogCancelButton disabled={mutating}>Cancel</DialogCancelButton>
-            <Button type="submit" loading={mutating} variant="brand">
+            <Button type="submit" loading={mutating} disabled={rosterUnavailable} variant="brand">
               {isEdit ? 'Save Changes' : 'Create Holiday'}
             </Button>
           </DialogFooter>

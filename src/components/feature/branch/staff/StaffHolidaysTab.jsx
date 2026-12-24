@@ -48,7 +48,6 @@ function calculateCalendarDays(startDate, endDate) {
 
 export function StaffHolidaysTab({
   designations = [],
-  staff = [],
   createOpen = false,
   onCreateOpenChange,
 }) {
@@ -57,7 +56,8 @@ export function StaffHolidaysTab({
   const [mutating, setMutating] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const [allStaff, setAllStaff] = useState(staff)
+  const [roster, setRoster] = useState({ staff: [], loading: true, error: '', partial: false })
+  const allStaff = roster.staff
   const [allDesignations, setAllDesignations] = useState(designations)
 
   const [editOpen, setEditOpen] = useState(false)
@@ -66,16 +66,42 @@ export function StaffHolidaysTab({
   const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
-    if (staff?.length > 0) {
-      setAllStaff(staff)
-      return
+    let cancelled = false
+    const pageSize = 50
+    const maxPages = 10
+
+    async function loadActiveRoster() {
+      const uniqueStaff = new Map()
+      let total = 0
+      try {
+        for (let page = 1; page <= maxPages; page += 1) {
+          const res = await apiClient.get(endpoints.branch.staff.list, {
+            status: 'active',
+            page,
+            limit: pageSize,
+          })
+          if (cancelled) return
+          if (!res.success) throw new Error(res.error || 'Could not load active staff.')
+
+          const { items, pagination } = res.data ?? {}
+          total = Number(pagination?.total ?? Number.NaN)
+          if (!Array.isArray(items) || !Number.isSafeInteger(total) || total < 0) {
+            throw new Error('Could not load the complete staff roster.')
+          }
+          for (const member of items) {
+            if (member?.id) uniqueStaff.set(member.id, member)
+          }
+          if (page * pageSize >= total || items.length === 0) break
+        }
+        setRoster({ staff: [...uniqueStaff.values()], loading: false, error: '', partial: uniqueStaff.size < total })
+      } catch (error) {
+        if (!cancelled) setRoster({ staff: [], loading: false, error: error.message || 'Could not load active staff.', partial: false })
+      }
     }
-    void apiClient
-      .get(endpoints.branch.staff.list, { limit: 500, status: 'active' })
-      .then((res) => {
-        if (res.success && res.data) setAllStaff(res.data.items || res.data || [])
-      })
-  }, [staff])
+
+    void loadActiveRoster()
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (designations?.length > 0) {
@@ -391,6 +417,9 @@ export function StaffHolidaysTab({
         onOpenChange={onCreateOpenChange}
         mode="create"
         staff={allStaff}
+        staffLoading={roster.loading}
+        staffError={roster.error}
+        staffPartial={roster.partial}
         designations={allDesignations}
         onSaved={fetchHolidays}
       />
@@ -405,6 +434,9 @@ export function StaffHolidaysTab({
         mode="edit"
         initial={editingHoliday}
         staff={allStaff}
+        staffLoading={roster.loading}
+        staffError={roster.error}
+        staffPartial={roster.partial}
         designations={allDesignations}
         onSaved={fetchHolidays}
       />
