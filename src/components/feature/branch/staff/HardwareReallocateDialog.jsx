@@ -11,6 +11,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
+import { useAppDispatch, useAppSelector } from '@/rtk/hooks'
+import { fetchBranchStaff } from '@/rtk/features/branch/branchStaffSlice'
 import { getDisplayId } from '@/lib/formatDisplayId'
 import { formatSlotKey, formatSlotLabel } from '@/lib/validation/hardwareSlots'
 import { toastError, toastSuccess } from '@/lib/toast'
@@ -60,6 +62,8 @@ export function HardwareReallocateDialog({
   onOpenChange,
   onReallocated,
 }) {
+  const dispatch = useAppDispatch()
+  const filters = useAppSelector(state => state.branchStaff.filters)
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -131,6 +135,7 @@ export function HardwareReallocateDialog({
       return
     }
     toastSuccess('Replacement assigned. Previous hardware is now free.')
+    void dispatch(fetchBranchStaff(filters))
     onReallocated?.(res.data)
     onOpenChange?.(false)
   }

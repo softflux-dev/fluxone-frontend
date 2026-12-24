@@ -152,7 +152,7 @@ export const fetchProducts = createAsyncThunk(
 export const loadBundleOptions = createAsyncThunk('products/loadBundleOptions', async () => {
   const collected = []
   let page = 1
-  let pageCount = 1
+  let pageCount
   do {
     const result = await apiClient.get(endpoints.products.list, {
       status: 'active',
@@ -212,14 +212,13 @@ export const createProduct = createAsyncThunk(
     // Refresh list + catalog so filters pick up newly upserted variant types/values
     invalidateProductCatalog()
     void dispatch(loadProductCatalog({ force: true }))
-    void dispatch(fetchProducts(filters))
     return { success: true, data: product, imageWarning }
   },
 )
 
 export const updateProduct = createAsyncThunk(
   'products/update',
-  async ({ id, fields }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, fields }, { dispatch, rejectWithValue }) => {
     const variantImages = Array.isArray(fields._variantImages) ? fields._variantImages : []
     const { json, image } = splitProductWrite(fields, { withConfirmed: false })
     const patchBody = { ...json }
@@ -258,7 +257,6 @@ export const updateProduct = createAsyncThunk(
     // Refresh list + catalog after custom variant upserts
     invalidateProductCatalog()
     void dispatch(loadProductCatalog({ force: true }))
-    void dispatch(fetchProducts(getState().products.filters))
     return { success: true, data: mapProduct(result.data || { id, ...fields }) }
   },
 )
@@ -283,13 +281,12 @@ export const fetchProductDeleteInfo = createAsyncThunk(
 
 export const deleteProduct = createAsyncThunk(
   'products/delete',
-  async ({ id, permanent = false }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, permanent = false }, { rejectWithValue }) => {
     const path = permanent
       ? `${endpoints.products.remove(id)}?permanent=true`
       : endpoints.products.remove(id)
     const result = await apiClient.delete(path)
     if (!result.success) return rejectWithValue(result.error || 'Delete failed')
-    void dispatch(fetchProducts(getState().products.filters))
     return { success: true, permanent }
   },
 )
@@ -338,7 +335,6 @@ export const importProducts = createAsyncThunk(
     if (!result.success) return rejectWithValue(result.error || 'Import failed')
     const filters = { ...getState().products.filters, page: 1, status: 'all' }
     dispatch(setProductFilters(filters))
-    void dispatch(fetchProducts(filters))
     void dispatch(reloadProductCategories())
     return result
   },
@@ -456,29 +452,43 @@ const productsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(loadProductCatalog.pending, (state) => {
+      .addCase(loadProductCatalog.pending, (state, action) => {
+        state.catalogRequestId = action.meta.requestId
         if (!state.catalog?.parents?.length) state.catalogLoading = true
       })
       .addCase(loadProductCatalog.fulfilled, (state, action) => {
+        if (state.catalogRequestId !== action.meta.requestId) return
         state.catalog = action.payload
         state.catalogLoading = false
       })
-      .addCase(loadProductCatalog.rejected, (state) => {
+      .addCase(loadProductCatalog.rejected, (state, action) => {
+        if (state.catalogRequestId !== action.meta.requestId) return
         state.catalogLoading = false
+      })
+      .addCase(reloadProductCategories.pending, (state, action) => {
+        state.catalogRequestId = action.meta.requestId
+      })
+      .addCase(reloadProductCategories.rejected, (state, action) => {
+        if (state.catalogRequestId === action.meta.requestId) state.catalogLoading = false
       })
       .addCase(reloadProductCategories.fulfilled, (state, action) => {
+        if (state.catalogRequestId !== action.meta.requestId) return
+        state.catalogLoading = false
         state.catalog = action.payload
       })
-      .addCase(fetchProducts.pending, (state) => {
+      .addCase(fetchProducts.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId
         state.loading = true
         state.error = null
       })
       .addCase(fetchProducts.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = action.payload.items
         state.pagination = action.payload.pagination
       })
       .addCase(fetchProducts.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = []
         state.error = action.payload || action.error.message
@@ -524,8 +534,9 @@ const productsSlice = createSlice({
           (statusFilter === 'active' && !isActive) ||
           (statusFilter === 'inactive' && isActive)
         if (shouldRemove) {
+          const previousLength = state.items.length
           state.items = state.items.filter((row) => row.id !== id)
-          if (state.pagination.total > 0) state.pagination.total -= 1
+          if (state.items.length < previousLength && state.pagination.total > 0) state.pagination.total -= 1
         } else {
           state.items = state.items.map((row) => (row.id === id ? { ...row, status } : row))
         }

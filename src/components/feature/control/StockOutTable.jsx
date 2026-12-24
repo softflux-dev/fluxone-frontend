@@ -17,7 +17,7 @@ export function StockOutTable({
   return (
     <MovementHistoryTable
       title="Stock out history"
-      description="POS sales and Adjustment stock-out (damaged, expired, other)"
+      description="POS sales, negative adjustments, damaged, expired and other stock out"
       actions={
         <select
           value={ledgerKind}

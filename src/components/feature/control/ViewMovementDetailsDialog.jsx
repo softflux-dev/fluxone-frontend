@@ -77,7 +77,7 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Movement details</DialogTitle>
           <DialogDescription>
@@ -113,7 +113,9 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
               <DateTimeLines value={row?.createdAt} />
             </div>
           </div>
-          <DetailRow label="Quantity" value={String(row?.quantity ?? '—')} />
+          {row?.stockChange == null && (
+            <DetailRow label="Quantity" value={String(row?.quantity ?? '—')} />
+          )}
           <DetailRow label="Company" value={row?.companyName} />
           {row?.movementType === MOVEMENT_TYPES.DAMAGED && (
             <DetailRow label="Damaged by" value={row.damagedByName} />
@@ -122,6 +124,17 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
             <DetailRow label="Notes / Reason" value={row?.notes || row?.reason} />
           </div>
         </div>
+
+        {row?.stockChange != null && (
+          <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 tabular-nums">
+            <DetailRow label="Previous stock" value={String(row.previousStock ?? '—')} />
+            <DetailRow
+              label={row.stockChange < 0 ? 'Stock removed' : 'Stock added'}
+              value={`${row.stockChange > 0 ? '+' : ''}${row.stockChange}`}
+            />
+            <DetailRow label="Updated stock" value={<strong>{row.updatedStock ?? '—'}</strong>} />
+          </div>
+        )}
 
         <div className="mt-4 border-t border-border pt-4">
           <p className="text-sm font-semibold text-slate-900">Stock history</p>

@@ -15,6 +15,7 @@ import { mapSupplier } from '@/lib/suppliers/mapSupplier'
 import {
   catalogToState,
   getProductCatalog,
+  invalidateProductCatalog,
   peekProductCatalog,
 } from '@/lib/products/productCatalogCache'
 
@@ -221,19 +222,22 @@ export const fetchControlSummary = createAsyncThunk(
   },
 )
 
-function refetchWithState(dispatch, getState, movementType) {
-  const state = getState().control
-  const bucket = state.byType[movementType]
-  void dispatch(
-    fetchControlSummary({ globalFilters: state.globalFilters }),
-  )
-  return dispatch(
-    fetchControlMovements({
-      movementType,
-      filters: bucket?.filters,
-      globalFilters: state.globalFilters,
-    }),
-  )
+function refetchWithState(dispatch, getState, movementType, body) {
+  invalidateProductCatalog()
+  void dispatch(loadControlCatalog())
+  const { globalFilters, byType } = getState().control
+  const tabs = new Set([movementType])
+  if (ADJUSTMENT_LEDGER_TYPES.includes(movementType)) tabs.add(MOVEMENT_TYPES.ADJUSTMENT)
+  if (STOCK_OUT_LEDGER_TYPES.includes(movementType)) tabs.add(MOVEMENT_TYPES.OUT)
+  if (movementType === MOVEMENT_TYPES.IN && (
+    body?.controlSource === CONTROL_SOURCES.ADJUSTMENT ||
+    body?.lines?.some((line) => line.controlSource === CONTROL_SOURCES.ADJUSTMENT)
+  )) tabs.add(MOVEMENT_TYPES.ADJUSTMENT)
+
+  void dispatch(fetchControlSummary({ globalFilters }))
+  for (const type of tabs) {
+    void dispatch(fetchControlMovements({ movementType: type, filters: byType[type]?.filters, globalFilters }))
+  }
 }
 
 export const createMovement = createAsyncThunk(
@@ -243,20 +247,7 @@ export const createMovement = createAsyncThunk(
     if (!path) return rejectWithValue('Unknown movement type')
     const result = await apiClient.post(path, body)
     if (!result.success) return rejectWithValue(result.error || 'Create failed')
-    void refetchWithState(dispatch, getState, movementType)
-    // Dual-display: Adjustment stock-out ↔ Stock Out + Adjustment tabs
-    if (ADJUSTMENT_LEDGER_TYPES.includes(movementType) || STOCK_OUT_LEDGER_TYPES.includes(movementType)) {
-      void refetchWithState(dispatch, getState, MOVEMENT_TYPES.ADJUSTMENT)
-      void refetchWithState(dispatch, getState, MOVEMENT_TYPES.OUT)
-    }
-    // Dual-display: Adjustment stock-in ↔ Stock In + Adjustment tabs
-    const lines = Array.isArray(body?.lines) ? body.lines : []
-    const fromAdjustment =
-      body?.controlSource === CONTROL_SOURCES.ADJUSTMENT ||
-      lines.some((line) => line?.controlSource === CONTROL_SOURCES.ADJUSTMENT)
-    if (movementType === MOVEMENT_TYPES.IN && fromAdjustment) {
-      void refetchWithState(dispatch, getState, MOVEMENT_TYPES.ADJUSTMENT)
-    }
+    refetchWithState(dispatch, getState, movementType, body)
     return result
   },
 )
@@ -268,7 +259,7 @@ export const updateMovement = createAsyncThunk(
     if (!pathFn) return rejectWithValue('Edit not supported for this tab')
     const result = await apiClient.patch(pathFn(id), body)
     if (!result.success) return rejectWithValue(result.error || 'Update failed')
-    void refetchWithState(dispatch, getState, movementType)
+    refetchWithState(dispatch, getState, movementType)
     return result
   },
 )
@@ -280,7 +271,7 @@ export const deleteMovement = createAsyncThunk(
     if (!pathFn) return rejectWithValue('Delete not supported for this tab')
     const result = await apiClient.delete(pathFn(id))
     if (!result.success) return rejectWithValue(result.error || 'Delete failed')
-    void refetchWithState(dispatch, getState, movementType)
+    refetchWithState(dispatch, getState, movementType)
     return result
   },
 )
@@ -292,7 +283,7 @@ export const stockInFromOrder = createAsyncThunk(
       purchaseOrderId,
     })
     if (!result.success) return rejectWithValue(result.error || 'Stock-in failed')
-    void refetchWithState(dispatch, getState, movementType)
+    refetchWithState(dispatch, getState, movementType)
     return result
   },
 )
@@ -438,25 +429,30 @@ const controlSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(loadControlCatalog.pending, (state) => {
+      .addCase(loadControlCatalog.pending, (state, action) => {
+        state.catalogRequestId = action.meta.requestId
         if (!state.catalog?.parents?.length) state.catalogLoading = true
       })
       .addCase(loadControlCatalog.fulfilled, (state, action) => {
+        if (state.catalogRequestId !== action.meta.requestId) return
         state.catalog = action.payload
         state.catalogLoading = false
       })
-      .addCase(loadControlCatalog.rejected, (state) => {
+      .addCase(loadControlCatalog.rejected, (state, action) => {
+        if (state.catalogRequestId !== action.meta.requestId) return
         state.catalogLoading = false
       })
       .addCase(fetchControlMovements.pending, (state, action) => {
         const movementType = action.meta.arg.movementType
         const bucket = ensureBucket(state, movementType)
+        bucket.requestId = action.meta.requestId
         bucket.loading = true
         bucket.error = null
       })
       .addCase(fetchControlMovements.fulfilled, (state, action) => {
         const { movementType, items, pagination } = action.payload
         const bucket = ensureBucket(state, movementType)
+        if (bucket.requestId !== action.meta.requestId) return
         bucket.loading = false
         bucket.items = items
         bucket.pagination = pagination
@@ -464,37 +460,44 @@ const controlSlice = createSlice({
       .addCase(fetchControlMovements.rejected, (state, action) => {
         const movementType = action.meta.arg.movementType
         const bucket = ensureBucket(state, movementType)
+        if (bucket.requestId !== action.meta.requestId) return
         bucket.loading = false
         bucket.items = []
         bucket.error = action.payload || action.error.message
       })
-      .addCase(fetchControlThresholds.pending, (state) => {
+      .addCase(fetchControlThresholds.pending, (state, action) => {
         const bucket = ensureBucket(state, CONTROL_UI_TAB.THRESHOLDS)
+        bucket.requestId = action.meta.requestId
         bucket.loading = true
         bucket.error = null
       })
       .addCase(fetchControlThresholds.fulfilled, (state, action) => {
         const { movementType, items, pagination } = action.payload
         const bucket = ensureBucket(state, movementType)
+        if (bucket.requestId !== action.meta.requestId) return
         bucket.loading = false
         bucket.items = items
         bucket.pagination = pagination
       })
       .addCase(fetchControlThresholds.rejected, (state, action) => {
         const bucket = ensureBucket(state, CONTROL_UI_TAB.THRESHOLDS)
+        if (bucket.requestId !== action.meta.requestId) return
         bucket.loading = false
         bucket.items = []
         bucket.error = action.payload || action.error.message
       })
-      .addCase(fetchControlSummary.pending, (state) => {
+      .addCase(fetchControlSummary.pending, (state, action) => {
+        state.summaryRequestId = action.meta.requestId
         state.summaryLoading = true
         state.summaryError = null
       })
       .addCase(fetchControlSummary.fulfilled, (state, action) => {
+        if (state.summaryRequestId !== action.meta.requestId) return
         state.summaryLoading = false
         state.summary = action.payload
       })
       .addCase(fetchControlSummary.rejected, (state, action) => {
+        if (state.summaryRequestId !== action.meta.requestId) return
         state.summaryLoading = false
         state.summaryError = action.payload || action.error.message
       })

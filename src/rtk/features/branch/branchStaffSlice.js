@@ -156,18 +156,16 @@ export const createStaff = createAsyncThunk(
     if (!result.success) return rejectWithValue(result.error || 'Create failed')
     const filters = { ...getState().branchStaff.filters, page: 1 }
     dispatch(setStaffFilters(filters))
-    void dispatch(fetchBranchStaff(filters))
     return result
   },
 )
 
 export const updateStaff = createAsyncThunk(
   'branchStaff/update',
-  async ({ id, fields }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, fields }, { rejectWithValue }) => {
     const body = buildStaffPayload(fields)
     const result = await apiClient.patch(endpoints.branch.staff.update(id), body)
     if (!result.success) return rejectWithValue(result.error || 'Update failed')
-    void dispatch(fetchBranchStaff(getState().branchStaff.filters))
     return result
   },
 )
@@ -177,16 +175,15 @@ export const setStaffStatus = createAsyncThunk(
   async ({ id, status }, { rejectWithValue }) => {
     const result = await apiClient.patch(endpoints.branch.staff.status(id), { status })
     if (!result.success) return rejectWithValue(result.error || 'Status update failed')
-    return { id, data: result.data || { status } }
+    return { id, data: { ...result.data, status: result.data?.status ?? status } }
   },
 )
 
 export const deleteStaff = createAsyncThunk(
   'branchStaff/delete',
-  async (id, { getState, dispatch, rejectWithValue }) => {
+  async (id, { rejectWithValue }) => {
     const result = await apiClient.delete(endpoints.branch.staff.delete(id))
     if (!result.success) return rejectWithValue(result.error || 'Delete failed')
-    void dispatch(fetchBranchStaff(getState().branchStaff.filters))
     return result
   },
 )
@@ -237,16 +234,19 @@ const branchStaffSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchBranchStaff.pending, (state) => {
+      .addCase(fetchBranchStaff.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId
         state.loading = true
         state.error = null
       })
       .addCase(fetchBranchStaff.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = action.payload.items
         state.pagination = action.payload.pagination
       })
       .addCase(fetchBranchStaff.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = []
         state.error = action.payload || action.error.message
@@ -282,8 +282,9 @@ const branchStaffSlice = createSlice({
           (statusFilter === 'active' && !isActive) ||
           (statusFilter === 'inactive' && isActive)
         if (shouldRemove) {
+          const previousLength = state.items.length
           state.items = state.items.filter((row) => row.id !== id)
-          if (state.pagination.total > 0) state.pagination.total -= 1
+          if (state.items.length < previousLength && state.pagination.total > 0) state.pagination.total -= 1
         } else {
           state.items = state.items.map((row) => (row.id === id ? { ...row, ...data } : row))
         }

@@ -43,7 +43,6 @@ export function DemandRequestsPanel() {
     setPage,
     approveOrder,
     rejectOrder,
-    reload,
   } = usePurchaseOrders()
 
   const [counts, setCounts] = useState(EMPTY_COUNTS)
@@ -61,7 +60,9 @@ export function DemandRequestsPanel() {
     printOrder,
   } = useOrderDetail(viewOrderId, { autoFetch: detailOpen })
 
+  const countRequest = useRef(0)
   const refreshCounts = useCallback(async () => {
+    const request = ++countRequest.current
     try {
       const [all, pending, approved, rejected] = await Promise.all([
         fetchStatusTotal(''),
@@ -69,9 +70,9 @@ export function DemandRequestsPanel() {
         fetchStatusTotal('approved'),
         fetchStatusTotal('rejected'),
       ])
-      setCounts({ all, pending, approved, rejected })
+      if (request === countRequest.current) setCounts({ all, pending, approved, rejected })
     } catch {
-      setCounts(EMPTY_COUNTS)
+      if (request === countRequest.current) setCounts(EMPTY_COUNTS)
     }
   }, [])
 
@@ -92,20 +93,6 @@ export function DemandRequestsPanel() {
     next.delete('highlight')
     setSearchParams(next, { replace: true })
   }
-// Helper that closes the detail panel.
-  function closeDetail() {
-  setViewOrderId(null)
-  clearDetail()
-  clearHighlightParam()
-}
-
-// Close the detail after Approve and Reject.
-
-function handleReject(row) {
-  setRejectTarget(row)
-  closeDetail()
-  setRejectOpen(true)
-}
 
   function handleView(row) {
     if (!row?.id) return
@@ -128,8 +115,6 @@ function handleReject(row) {
     }
     toastSuccess('Demand request approved')
     clearHighlightParam()
-    void refreshCounts()
-    void reload()
   }
 
   function handleReject(row) {
@@ -148,7 +133,6 @@ function handleReject(row) {
     setRejectOpen(false)
     setRejectTarget(null)
     clearHighlightParam()
-    void refreshCounts()
   }
 
   async function handlePrint(order) {

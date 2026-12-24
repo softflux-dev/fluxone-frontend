@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ActionIconButton, RowActionButtons } from '@/components/shared/ActionIconButton'
@@ -60,7 +60,7 @@ function canViewLeave(status) {
 // BM personal leave history — pending until Admin decides
 export function MyLeavesTab({ createOpen = false, onCreateOpenChange }) {
   const [leaves, setLeaves] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [mutating, setMutating] = useState(false)
 
   const [viewing, setViewing] = useState(null)
@@ -70,16 +70,34 @@ export function MyLeavesTab({ createOpen = false, onCreateOpenChange }) {
   const [editReason, setEditReason] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
 
-  const fetchLeaves = async () => {
-    setLoading(true)
+  const latestRequest = useRef(null)
+  const fetchLeaves = useCallback(async () => {
+    const request = Symbol()
+    latestRequest.current = request
     const res = await apiClient.get('/branch/leaves/me')
+    if (request !== latestRequest.current) return
     setLoading(false)
     if (res.success) setLeaves(res.data || [])
-  }
+  }, [])
 
   useEffect(() => {
-    void fetchLeaves()
-  }, [])
+    // Admin decisions happen in another session. Tab switches often fire both events.
+    let timer
+    function refreshOnReturn() {
+      clearTimeout(timer)
+      if (!document.hidden) timer = setTimeout(fetchLeaves, 100)
+    }
+    const initial = setTimeout(fetchLeaves, 0)
+    window.addEventListener('focus', refreshOnReturn)
+    document.addEventListener('visibilitychange', refreshOnReturn)
+    return () => {
+      clearTimeout(initial)
+      clearTimeout(timer)
+      latestRequest.current = null
+      window.removeEventListener('focus', refreshOnReturn)
+      document.removeEventListener('visibilitychange', refreshOnReturn)
+    }
+  }, [fetchLeaves])
 
   const {
     page,

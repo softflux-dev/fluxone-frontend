@@ -80,8 +80,7 @@ export function DashboardPage() {
     const res = await decideLeave(leaveId, body)
     if (res.success) {
       toastSuccess(body.status === 'approved' ? 'Leave approved' : 'Leave rejected')
-      detail.reload()
-      company.reload()
+      refreshAll()
     } else {
       toastError(res.error || 'Could not save the decision')
     }

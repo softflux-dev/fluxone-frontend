@@ -103,12 +103,15 @@ export async function getProductCatalog(options = {}) {
   const categoryId = options.categoryId || null
 
   if (!force && isFresh(categoryActive, categoryId)) return cache.data
-  if (!force && cache.inFlight) return cache.inFlight
+  if (!force && cache.inFlight && cache.categoryActive === categoryActive && cache.categoryId === categoryId) {
+    return cache.inFlight
+  }
 
+  cache.fetchedAt = 0
   cache.categoryActive = categoryActive
   cache.categoryId = categoryId
 
-  const generation = cacheGeneration
+  const generation = ++cacheGeneration
   cache.inFlight = (async () => {
     try {
       const [catsRes, taxesRes, offersRes, defaultsRes] = await Promise.all([
@@ -138,12 +141,14 @@ export async function refreshProductCategories(categoryActive) {
   const active = categoryActive || cache.categoryActive || 'active'
   cache.categoryActive = active
   // Invalidate in-flight full catalog so it cannot overwrite this refresh
-  cacheGeneration += 1
+  const generation = ++cacheGeneration
+  cache.fetchedAt = 0
   cache.inFlight = null
   const catsRes = await apiClient.get(endpoints.products.categories, {
     ...categoryQueryParams(active),
     _ts: Date.now(),
   })
+  if (generation !== cacheGeneration) return cache.inFlight || cache.data
   if (!catsRes.success || !Array.isArray(catsRes.data)) {
     // Never wipe a good catalog with null/empty from a failed/stale response
     if (!cache.data) return getProductCatalog({ force: true, categoryActive: active })

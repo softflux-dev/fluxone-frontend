@@ -24,6 +24,7 @@ export const ADJUSTMENT_LEDGER_TYPES = [
 
 // Stock Out tab = POS `out` + Adjustment stock-out reasons (dual display)
 export const STOCK_OUT_LEDGER_TYPES = [
+  MOVEMENT_TYPES.ADJUSTMENT,
   MOVEMENT_TYPES.OUT,
   MOVEMENT_TYPES.DAMAGED,
   MOVEMENT_TYPES.EXPIRED,
@@ -43,6 +44,7 @@ export const LEDGER_KIND_OPTIONS = [
 export const STOCK_OUT_KIND_OPTIONS = [
   { id: '', label: 'All types' },
   { id: 'sale', label: 'Sale' },
+  { id: MOVEMENT_TYPES.ADJUSTMENT, label: 'Negative adjustment' },
 
   { id: MOVEMENT_TYPES.DAMAGED, label: 'Damaged' },
   { id: MOVEMENT_TYPES.EXPIRED, label: 'Expired' },
