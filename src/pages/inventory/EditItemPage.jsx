@@ -803,5 +803,3 @@ export function EditItemPage() {
     </div>
   )
 }
-
-export default EditItemPage

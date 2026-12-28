@@ -648,5 +648,3 @@ function handleRecordStockIn() {
     </div>
   )
 }
-
-export default OrderDetailContent

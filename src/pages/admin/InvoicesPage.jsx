@@ -340,14 +340,12 @@ export function InvoicesPage() {
                 disabled={loading || invoices.length === 0}
                 label="Export Excel"
                 title="Export current table to Excel / CSV"
-                format="csv"
               />
               <ExportCsvButton
                 onClick={handleExportTablePDF}
                 disabled={loading || invoices.length === 0}
                 label="Export PDF"
                 title="Download table report as PDF"
-                format="pdf"
               />
             </div>
           }
@@ -441,7 +439,7 @@ export function InvoicesPage() {
                       <TableHead className="px-4 py-3 font-medium">Name of Source / Plan</TableHead>
                       <TableHead className="px-4 py-3 font-medium">Price</TableHead>
                       <TableHead className="hidden px-4 py-3 font-medium sm:table-cell">Status</TableHead>
-                      <TableHead className="sticky right-0 z-[1] bg-slate-200/80 px-4 py-3 text-right font-medium">
+                      <TableHead className="bg-slate-200/80 px-4 py-3 text-right font-medium">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -478,7 +476,7 @@ export function InvoicesPage() {
                             {inv.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="sticky right-0 z-[1] bg-card px-4 py-3.5 text-right group-hover:bg-muted">
+                        <TableCell className="bg-card px-4 py-3.5 text-right group-hover:bg-muted">
                           <div className="flex items-center justify-end gap-1.5">
                             <Button
                               type="button"
@@ -682,5 +680,3 @@ export function InvoicesPage() {
     </div>
   )
 }
-
-export default InvoicesPage

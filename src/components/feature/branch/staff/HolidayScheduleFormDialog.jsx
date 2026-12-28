@@ -412,5 +412,3 @@ export function HolidayScheduleFormDialog({
     </Dialog>
   )
 }
-
-export default HolidayScheduleFormDialog

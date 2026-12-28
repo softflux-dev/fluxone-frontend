@@ -141,10 +141,10 @@ export function useAdminTaxProfit({
         profitPercent: Number(profitPercent),
       })
       setMutating(false)
-      if (result.success) await load()
+      if (result.success) await Promise.all([load(), loadMeta()])
       return result
     },
-    [load],
+    [load, loadMeta],
   )
 
   const bulkSetTax = useCallback(

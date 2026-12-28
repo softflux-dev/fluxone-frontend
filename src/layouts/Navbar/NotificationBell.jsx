@@ -238,5 +238,3 @@ export function NotificationBell({ className, onUnreadCountChange }) {
     </div>
   )
 }
-
-export default NotificationBell

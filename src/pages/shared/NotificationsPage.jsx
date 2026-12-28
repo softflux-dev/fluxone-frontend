@@ -372,5 +372,3 @@ const isLast = page * pageSize >= total
     </div>
   )
 }
-
-export default NotificationsPage

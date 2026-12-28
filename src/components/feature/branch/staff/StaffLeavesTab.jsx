@@ -369,5 +369,3 @@ export function StaffLeavesTab({
     </div>
   )
 }
-
-export default StaffLeavesTab

@@ -71,5 +71,3 @@ export function WholeNumberInput({
 export function QuantityInput(props) {
   return <WholeNumberInput max={MAX_QUANTITY} {...props} />
 }
-
-export default WholeNumberInput

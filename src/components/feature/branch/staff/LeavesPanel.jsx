@@ -69,5 +69,3 @@ export function LeavesPanel({
     </div>
   )
 }
-
-export default LeavesPanel

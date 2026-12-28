@@ -56,13 +56,3 @@ export function toastError(message, options = {}) {
 export function toastInfo(message, options = {}) {
   return showToast('info', message, options)
 }
-
-// Convenience: show success or error from an apiClient-style result.
-export function toastFromResult(result, successMessage) {
-  if (result?.success) {
-    if (successMessage) toastSuccess(successMessage)
-    return true
-  }
-  toastError(result?.error || 'Something went wrong')
-  return false
-}

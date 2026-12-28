@@ -410,5 +410,3 @@ export function OrderCompanyBlock({
     </section>
   )
 }
-
-export default OrderCompanyBlock

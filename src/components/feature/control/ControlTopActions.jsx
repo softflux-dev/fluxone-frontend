@@ -1,6 +1,5 @@
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { BRAND } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 export function ControlSecondaryActions({
@@ -13,8 +12,7 @@ export function ControlSecondaryActions({
       <Button
         type="button"
         variant="outline"
-        className="cursor-pointer"
-        style={{ color: BRAND.deep }}
+        className="cursor-pointer text-black hover:text-black dark:text-slate-100 dark:hover:text-white"
         loading={exportLoading}
         onClick={() => onExport?.()}
       >

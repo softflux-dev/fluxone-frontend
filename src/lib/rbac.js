@@ -1,6 +1,6 @@
 import { ROLES } from '@/lib/constants'
 
-export const PERMISSIONS = {
+const PERMISSIONS = {
   'dashboard:read': [ROLES.INVENTORY_MANAGER, ROLES.BRANCH_MANAGER],
   'items:read': [ROLES.INVENTORY_MANAGER, ROLES.BRANCH_MANAGER],
   'items:write': [ROLES.INVENTORY_MANAGER],

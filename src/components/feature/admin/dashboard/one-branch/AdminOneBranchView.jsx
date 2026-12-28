@@ -82,5 +82,3 @@ export function AdminOneBranchView({ detail, loading, error, summary, transactio
     </div>
   )
 }
-
-export default AdminOneBranchView

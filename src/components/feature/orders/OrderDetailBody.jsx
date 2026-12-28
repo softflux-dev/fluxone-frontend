@@ -50,5 +50,3 @@ export function OrderDetailBody({
     />
   )
 }
-
-export default OrderDetailBody

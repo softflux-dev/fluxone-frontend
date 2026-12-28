@@ -444,5 +444,3 @@ else if (operation === OPERATIONS.OUT && lines.some((l) => l.qty < 0))
     </Dialog>
   )
 }
-
-export default AdjustmentDialog

@@ -57,5 +57,3 @@ export function DemandRequestsStats({
     </StatsGrid>
   )
 }
-
-export default DemandRequestsStats

@@ -677,5 +677,3 @@ export function StaffPerformanceTab({
     </div>
   )
 }
-
-export default StaffPerformanceTab

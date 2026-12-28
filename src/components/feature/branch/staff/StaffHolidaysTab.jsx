@@ -536,5 +536,3 @@ export function StaffHolidaysTab({
     </div>
   )
 }
-
-export default StaffHolidaysTab

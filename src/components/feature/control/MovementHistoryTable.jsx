@@ -120,5 +120,3 @@ export function MovementHistoryTable({
     </SurfaceCard>
   )
 }
-
-export default MovementHistoryTable

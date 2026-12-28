@@ -35,5 +35,3 @@ export function ControlLowStockBanner({ alertCount = 0, onViewItems, className }
     </div>
   )
 }
-
-export default ControlLowStockBanner

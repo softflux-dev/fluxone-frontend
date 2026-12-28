@@ -120,5 +120,3 @@ export function PurchaseOrdersPage() {
     </div>
   )
 }
-
-export default PurchaseOrdersPage

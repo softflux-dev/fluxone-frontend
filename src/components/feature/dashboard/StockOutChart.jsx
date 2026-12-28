@@ -33,5 +33,3 @@ export function StockOutChart({ rows = [], periodLabel }) {
     </SurfaceCard>
   )
 }
-
-export default StockOutChart

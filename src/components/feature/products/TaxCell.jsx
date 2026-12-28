@@ -15,5 +15,3 @@ function AmountPctCell({ percent, amount, empty = false, zeroLabel, format = for
 
 export const TaxCell = (props) => <AmountPctCell zeroLabel="Exempt" {...props} />
 export const ProfitCell = (props) => <AmountPctCell {...props} />
-
-export default TaxCell

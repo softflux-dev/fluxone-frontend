@@ -69,7 +69,7 @@ export const PATHS = {
   },
 }
 
-export const ADMIN_ROLES = ['b2b_admin']
+const ADMIN_ROLES = ['b2b_admin']
 export const INVENTORY_ROLES = ['inventory_manager']
 export const BRANCH_ROLES = ['branch_manager']
 export const PHASE2_ROLES = ['cashier','production_staff', 'delivery_staff', 'website_manager']

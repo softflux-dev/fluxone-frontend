@@ -76,5 +76,3 @@ export function SupplierDetailDialog({ open, onOpenChange, supplier }) {
     </Dialog>
   )
 }
-
-export default SupplierDetailDialog

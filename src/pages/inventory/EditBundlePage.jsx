@@ -64,5 +64,3 @@ export function EditBundlePage() {
     <BundleFormPage mode="edit" initialBundle={bundle} loadingDetail={loading || !bundle} />
   )
 }
-
-export default EditBundlePage

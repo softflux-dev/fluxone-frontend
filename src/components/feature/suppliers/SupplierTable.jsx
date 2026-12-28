@@ -192,7 +192,7 @@ export function SupplierTable({
                   <TableHead className="px-2 py-3 font-semibold">Tax paid</TableHead>
                   <TableHead className="hidden px-2 py-3 font-semibold xl:table-cell">Reg / Bank</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Status</TableHead>
-                  <TableActionsHead className="px-2 py-3 font-semibold" sticky />
+                  <TableActionsHead className="px-2 py-3 font-semibold" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -248,7 +248,7 @@ export function SupplierTable({
                         {row.isActive === false ? 'Inactive' : 'Active'}
                       </span>
                     </TableCell>
-                    <TableActionsCell sticky>
+                    <TableActionsCell>
                       <SupplierRowActions
                         row={row}
                         onView={onView}

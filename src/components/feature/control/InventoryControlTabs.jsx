@@ -9,7 +9,7 @@ import { BRAND } from '@/lib/constants'
 import { CONTROL_UI_TAB } from '@/lib/control/controlTabs'
 import { MOVEMENT_TYPES } from '@/lib/control/mapStockMovement'
 
-export const CONTROL_TABS = [
+const CONTROL_TABS = [
   { id: CONTROL_UI_TAB.IN, label: 'Stock In', icon: ArrowDownToLine },
   { id: CONTROL_UI_TAB.OUT, label: 'Stock Out', icon: ArrowUpFromLine },
   { id: CONTROL_UI_TAB.ADJUSTMENT, label: 'Adjustment', icon: Scale },
@@ -79,5 +79,3 @@ export function InventoryControlTabs({
     </div>
   )
 }
-
-export default InventoryControlTabs

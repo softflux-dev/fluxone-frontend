@@ -102,5 +102,3 @@ export function OrderCatalogueResults({
     </div>
   )
 }
-
-export default OrderCatalogueResults

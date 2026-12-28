@@ -30,5 +30,3 @@ export function ShelfStockCell({ product, onViewVariants, className }) {
 export function isVariantParent(product) {
   return product?.type === PRODUCT_TYPES.VARIANT
 }
-
-export default ShelfStockCell

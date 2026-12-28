@@ -239,7 +239,7 @@ function hasIdentityHeader(normalizedKeys) {
   )
 }
 
-export function parseProductsFromExcelHtml(html) {
+function parseProductsFromExcelHtml(html) {
   if (typeof DOMParser === 'undefined') return []
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html')
   const table = doc.querySelector('table')

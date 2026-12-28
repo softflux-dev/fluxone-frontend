@@ -54,5 +54,3 @@ export function AdminBranchTopEmployees({ employees = [], description = 'By perf
     </SurfaceCard>
   )
 }
-
-export default AdminBranchTopEmployees

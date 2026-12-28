@@ -354,5 +354,3 @@ export function EditDemandRequestPage() {
     </div>
   )
 }
-
-export default EditDemandRequestPage

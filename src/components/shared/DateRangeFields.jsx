@@ -85,5 +85,3 @@ export function DateRangeFields({
     </div>
   )
 }
-
-export default DateRangeFields

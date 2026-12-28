@@ -171,5 +171,3 @@ export function StockAlertsDialog({
     </Dialog>
   )
 }
-
-export default StockAlertsDialog

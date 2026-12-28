@@ -491,5 +491,3 @@ export function CatalogCascadeFilters({
     </div>
   )
 }
-
-export default CatalogCascadeFilters

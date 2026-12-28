@@ -53,5 +53,3 @@ export function ControlPriceRuleBanner({ active = false, className }) {
     </div>
   )
 }
-
-export default ControlPriceRuleBanner

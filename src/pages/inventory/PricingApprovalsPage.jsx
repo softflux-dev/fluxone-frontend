@@ -678,5 +678,3 @@ export function PricingApprovalsPage() {
     </div>
   )
 }
-
-export default PricingApprovalsPage

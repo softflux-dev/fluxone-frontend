@@ -448,5 +448,3 @@ export function BranchInventoryPage() {
     </div>
   )
 }
-
-export default BranchInventoryPage

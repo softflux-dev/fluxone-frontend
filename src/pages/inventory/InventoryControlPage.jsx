@@ -427,5 +427,3 @@ export function InventoryControlPage() {
     </div>
   )
 }
-
-export default InventoryControlPage

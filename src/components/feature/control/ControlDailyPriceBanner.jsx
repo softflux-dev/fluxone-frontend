@@ -37,5 +37,3 @@ export function ControlDailyPriceBanner({
     </div>
   )
 }
-
-export default ControlDailyPriceBanner

@@ -214,5 +214,3 @@ export function AdminLogsFilters({ filters, onChange, onClear }) {
     </SurfaceCard>
   )
 }
-
-export default AdminLogsFilters

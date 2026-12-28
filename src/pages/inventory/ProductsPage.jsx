@@ -77,7 +77,7 @@ const [bulkIds, setBulkIds] = useState([])
   const [stockSaving, setStockSaving] = useState(false)
 
   // Variant parent → View opens per-SKU stock / pricing modal
-  const [detailId, setDetailId] = useState(null)
+  const [detailProduct, setDetailProduct] = useState(null)
   const [variantsTarget, setVariantsTarget] = useState(null)
 
   const activeParents = (catalog.parents || []).filter((row) => row.isActive !== false)
@@ -495,7 +495,7 @@ async function handleExport() {
           onPageSizeChange={(limit) => updateFilters({ limit })}
           onEdit={handleEdit}
           onAddStock={handleAddStock}
-          onView={setDetailId}
+          onView={id => setDetailProduct(items.find(item => item.id === id))}
           onPrintBarcode={setPrintTarget}
           onBlock={(row) => handleStatusChange(row, PRODUCT_STATUS.INACTIVE)}
           onUnblock={(row) => handleStatusChange(row, PRODUCT_STATUS.ACTIVE)}
@@ -504,7 +504,7 @@ async function handleExport() {
         />
       </MotionReveal>
 
-      {detailId && <ProductDetailDialog id={detailId} onClose={() => setDetailId(null)} />}
+      {detailProduct && <ProductDetailDialog product={detailProduct} onClose={() => setDetailProduct(null)} />}
 
       <VariantSkusDialog
         open={Boolean(variantsTarget)}
@@ -632,5 +632,3 @@ async function handleExport() {
     </div>
   )
 }
-
-export default ProductsPage

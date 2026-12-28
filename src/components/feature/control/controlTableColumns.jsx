@@ -80,7 +80,7 @@ function notesCell(row) {
 }
 
 // Shared leading columns for every Control history table.
-export function controlSharedColumns() {
+function controlSharedColumns() {
   return [
     {
       key: 'product',

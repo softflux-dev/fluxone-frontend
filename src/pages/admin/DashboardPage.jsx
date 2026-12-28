@@ -24,7 +24,6 @@ import { AdminOneBranchView } from '@/components/feature/admin/dashboard/one-bra
 import { toastError, toastSuccess } from '@/lib/toast'
 import { buildBranchColorMap, buildBranchRows, companyTotals } from '@/lib/admin/adminBranchRows'
 import { DashboardBranchSelect } from '@/components/feature/admin/dashboard/DashboardBranchSelect'
-import { BRAND } from '@/lib/constants'
 import { NativeSelect } from '@/components/ui/select'
 import { useAuthSession } from '@/hooks/shared/useAuthSession'
 
@@ -80,8 +79,7 @@ export function DashboardPage() {
     const res = await decideLeave(leaveId, body)
     if (res.success) {
       toastSuccess(body.status === 'approved' ? 'Leave approved' : 'Leave rejected')
-      detail.reload()
-      company.reload()
+      refreshAll()
     } else {
       toastError(res.error || 'Could not save the decision')
     }
@@ -276,12 +274,6 @@ export function DashboardPage() {
           </>
         )}
       </div>
-
-      <p className="text-center text-[11px] text-slate-400">
-        Accent · <span style={{ color: BRAND.purple }}>FluxOne</span> enterprise analytics
-      </p>
     </div>
   )
 }
-
-export default DashboardPage

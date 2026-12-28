@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 
 // Shared TL order-request status labels / chips (IM Orders + BM Demand Requests)
 
-export function orderStatusLabel(status) {
+function orderStatusLabel(status) {
   if (status === 'partially_received') return 'Partially Received'
   if (!status) return '—'
   return String(status)
@@ -10,7 +10,7 @@ export function orderStatusLabel(status) {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-export function orderStatusClass(status) {
+function orderStatusClass(status) {
   if (status === 'approved') return 'bg-emerald-50 text-emerald-700'
   if (status === 'received') return 'bg-sky-50 text-sky-700'
   if (status === 'rejected') return 'bg-rose-50 text-rose-700'

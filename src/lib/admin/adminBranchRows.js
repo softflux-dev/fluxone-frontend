@@ -3,7 +3,7 @@
 
 // Clear of the status colours (green, amber, red) and the grey used for 'Other'.
 // Plum ramp from the app brand (#8E238F), one hue, plus the brand's deep violet for contrast between two branches.
-export const BRANCH_PALETTE = ['#8E238F', '#412283', '#BF63BF', '#D68CD5', '#650666']
+const BRANCH_PALETTE = ['#8E238F', '#412283', '#BF63BF', '#D68CD5', '#650666']
 export const OTHER_BRANCH_COLOR = '#C4CAD4'
 export const TOP_BRANCH_COUNT = 5
 

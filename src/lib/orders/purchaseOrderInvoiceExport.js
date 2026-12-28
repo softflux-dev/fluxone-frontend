@@ -60,7 +60,7 @@ function sheetNameForInvoice(invoice, index) {
 }
 
 // Build jsPDF doc for one supplier invoice (TL §10.2)
-export async function buildPurchaseOrderInvoicePdf(invoice) {
+async function buildPurchaseOrderInvoicePdf(invoice) {
   if (!invoice) throw new Error('Invoice is missing')
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
@@ -259,17 +259,12 @@ export async function exportPurchaseOrderInvoiceItemsExcel(invoice) {
 
   const filename = `${safeFilename(invoice.invoiceNumber || 'invoice')}-items.xlsx`
   await exportRowsToStyledExcel({
-  filename: buildRangeExportFileName({
-    module: 'Logs',
-    type: tabLabel,            // 'All Activity', 'Stock', 'Pricing'...
-    from: filters.dateFrom,    // apni state ke asli keys
-    to: filters.dateTo,
-  }),
-  exactFileName: true,
-  headers,
-  rows,
-  sheetName: tabLabel,
-})
+    filename,
+    exactFileName: true,
+    headers: ITEM_HEADERS,
+    rows: rowsWithTotal,
+    sheetName: 'Invoice items',
+  })
   return { filename, count: rows.length }
 }
 

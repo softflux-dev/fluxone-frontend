@@ -71,5 +71,3 @@ export function AdminBranchCashierCard({ cashiers = [] }) {
     </SurfaceCard>
   )
 }
-
-export default AdminBranchCashierCard

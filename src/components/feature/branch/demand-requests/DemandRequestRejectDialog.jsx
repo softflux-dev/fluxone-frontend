@@ -76,5 +76,3 @@ export function DemandRequestRejectDialog({
     </Dialog>
   )
 }
-
-export default DemandRequestRejectDialog

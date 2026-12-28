@@ -110,5 +110,3 @@ export function AdminBranchSalesCard({ rows = [], colorMap = new Map(), saleCoun
     </SurfaceCard>
   )
 }
-
-export default AdminBranchSalesCard

@@ -42,5 +42,3 @@ export function AdminLogsTabs({ value, onChange, className }) {
     </div>
   )
 }
-
-export default AdminLogsTabs

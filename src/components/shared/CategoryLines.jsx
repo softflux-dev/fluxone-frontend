@@ -26,5 +26,3 @@ export function CategoryLines({
     </span>
   )
 }
-
-export default CategoryLines

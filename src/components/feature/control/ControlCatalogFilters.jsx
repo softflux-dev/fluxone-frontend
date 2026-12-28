@@ -255,5 +255,3 @@ export function ControlCatalogFilters({
     </div>
   )
 }
-
-export default ControlCatalogFilters

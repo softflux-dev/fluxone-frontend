@@ -118,5 +118,3 @@ export function WelcomeBanner({
     </AnimatePresence>
   )
 }
-
-export default WelcomeBanner

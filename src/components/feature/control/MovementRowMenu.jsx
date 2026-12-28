@@ -47,5 +47,3 @@ export function MovementRowMenu({
     </div>
   )
 }
-
-export default MovementRowMenu

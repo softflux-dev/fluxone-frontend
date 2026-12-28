@@ -258,5 +258,3 @@ useEffect(() => {
     </div>
   )
 }
-
-export default AdminLogsPage

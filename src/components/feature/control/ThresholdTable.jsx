@@ -81,5 +81,3 @@ export function ThresholdTable({
     />
   )
 }
-
-export default ThresholdTable

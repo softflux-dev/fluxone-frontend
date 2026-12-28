@@ -175,5 +175,3 @@ export function OrderDetailPage() {
     </div>
   )
 }
-
-export default OrderDetailPage
