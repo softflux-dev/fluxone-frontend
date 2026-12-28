@@ -273,5 +273,3 @@ export function SalesPage({
     </div>
   )
 }
-
-export default SalesPage

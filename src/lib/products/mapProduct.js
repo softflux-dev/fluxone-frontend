@@ -1,3 +1,5 @@
+import { apiField, apiText } from '../apiFields.js'
+
 export const PRODUCT_TYPES = {
   SINGLE: 'single',
   BUNDLE: 'bundle',
@@ -19,7 +21,7 @@ export const SCALE_OPTIONS = ['unit', 'kg', 'g', 'liter', 'ml', 'pack', 'box', '
 export const DEFAULT_REORDER_POINT = 10
 
 // Dynamic inventory stock indicator from live qty + product reorder point.
-export function getInventoryStockStatus(quantity, reorderPoint = DEFAULT_REORDER_POINT) {
+function getInventoryStockStatus(quantity, reorderPoint = DEFAULT_REORDER_POINT) {
   const qty = Number(quantity ?? 0)
   const point = Number(
     reorderPoint == null || reorderPoint === '' ? DEFAULT_REORDER_POINT : reorderPoint,
@@ -60,64 +62,62 @@ export function formatInventoryStock(quantity, reorderPoint) {
 
 // Zod rejects empty strings on optional UUID fields.
 // Use undefined so JSON.stringify / apiClient omit them.
-export function asOptionalUuid(value) {
+function asOptionalUuid(value) {
   if (value == null || value === '') return undefined
   return String(value)
 }
 
 // Drop blanks so taxIds: [""] never hits the API.
-export function cleanUuidList(ids) {
+function cleanUuidList(ids) {
   if (!Array.isArray(ids)) return []
   return ids.map((id) => asOptionalUuid(id)).filter(Boolean)
 }
 
-export function mapProduct(row = {}) {
+function productClassification(row) {
   return {
-    id: row.id,
-    name: row.name || '',
-    displayId: row.display_id ?? row.displayId ?? null,
-    itemCode: row.itemCode || row.item_code || '',
-    barcode: row.barcode || '',
-    type: row.type || PRODUCT_TYPES.SINGLE,
-    scale: row.scale || 'unit',
-    quantity: Number(row.quantity ?? 0),
-    reorderPoint: Number(
-      row.reorderPoint ?? row.reorder_point ?? DEFAULT_REORDER_POINT,
-    ),
-    status:
-      row.status === PRODUCT_STATUS.INACTIVE || row.status === 'close'
-        ? PRODUCT_STATUS.INACTIVE
-        : PRODUCT_STATUS.ACTIVE,
-    imageUrl: row.imageUrl || row.image_url || null,
-    description: row.description || '',
-    categoryId: row.categoryId ?? row.category_id ?? null,
-    subcategoryId: row.subcategoryId ?? row.subcategory_id ?? null,
-    parentId: row.parentId ?? row.parent_id ?? null,
-    creationBatchId: row.creationBatchId ?? row.creation_batch_id ?? null,
-    variantLabel: row.variantLabel ?? row.variant_label ?? null,
+    categoryId: apiField(row, 'categoryId', 'category_id'),
+    subcategoryId: apiField(row, 'subcategoryId', 'subcategory_id'),
+    parentId: apiField(row, 'parentId', 'parent_id'),
+    creationBatchId: apiField(row, 'creationBatchId', 'creation_batch_id'),
+    variantLabel: apiField(row, 'variantLabel', 'variant_label'),
     dailyPriceChange: Boolean(row.dailyPriceChange ?? row.daily_price_change),
-    purchasePrice: Number(row.purchasePrice ?? row.purchase_price ?? 0),
-    sellingPrice: Number(row.sellingPrice ?? row.selling_price ?? 0),
-    profitPercent: Number(row.profitPercent ?? row.profit_percent ?? 0),
-    discountPercent: Number(row.discountPercent ?? row.discount_percent ?? 0),
-    offerId: row.offerId ?? row.offer_id ?? null,
-    offerName: row.offerName ?? row.offer_name ?? '',
-    offerPercent: Number(row.offerPercent ?? row.offer_percent ?? 0),
-    lastPurchasePrice: Number(row.lastPurchasePrice ?? row.last_purchase_price ?? 0),
-    lastSellingPrice: Number(row.lastSellingPrice ?? row.last_selling_price ?? 0),
-    lastPurchaseVendorName: row.lastPurchaseVendorName ?? row.last_purchase_vendor_name ?? '',
+  }
+}
+
+function productPrices(row) {
+  return {
+    purchasePrice: Number(apiField(row, 'purchasePrice', 'purchase_price', 0)),
+    sellingPrice: Number(apiField(row, 'sellingPrice', 'selling_price', 0)),
+    profitPercent: Number(apiField(row, 'profitPercent', 'profit_percent', 0)),
+    discountPercent: Number(apiField(row, 'discountPercent', 'discount_percent', 0)),
+    offerId: apiField(row, 'offerId', 'offer_id'),
+    offerName: apiField(row, 'offerName', 'offer_name', ''),
+    offerPercent: Number(apiField(row, 'offerPercent', 'offer_percent', 0)),
+    lastPurchasePrice: Number(apiField(row, 'lastPurchasePrice', 'last_purchase_price', 0)),
+    lastSellingPrice: Number(apiField(row, 'lastSellingPrice', 'last_selling_price', 0)),
+    lastPurchaseVendorName: apiField(row, 'lastPurchaseVendorName', 'last_purchase_vendor_name', ''),
     currentPurchaseVendorName:
-      row.currentPurchaseVendorName ?? row.current_purchase_vendor_name ?? '',
-    taxPercent: Number(row.taxPercent ?? row.tax_percent ?? 0),
+      apiField(row, 'currentPurchaseVendorName', 'current_purchase_vendor_name', ''),
+  }
+}
+
+function productTaxes(row) {
+  return {
+    taxPercent: Number(apiField(row, 'taxPercent', 'tax_percent', 0)),
     taxNames: Array.isArray(row.taxNames) ? row.taxNames : row.tax_names || [],
     taxIds: Array.isArray(row.taxIds) ? row.taxIds : row.tax_ids || [],
     finalPrice: Number(row.finalPrice ?? row.final_price ?? row.sellingPrice ?? 0),
+  }
+}
+
+function productContents(row) {
+  return {
     bundleItems: Array.isArray(row.bundleItems)
       ? row.bundleItems
       : Array.isArray(row.bundle_items)
         ? row.bundle_items
         : [],
-     // Child SKUs from product detail (variant parents only)
+    // Child SKUs from product detail (variant parents only)
     variants: Array.isArray(row.variants)
       ? row.variants.map((child) => ({
           ...mapProduct({
@@ -142,6 +142,32 @@ export function mapProduct(row = {}) {
   }
 }
 
+export function mapProduct(row = {}) {
+  return {
+    id: row.id,
+    name: row.name || '',
+    displayId: apiField(row, 'display_id', 'displayId'),
+    itemCode: apiText(row, 'itemCode', 'item_code'),
+    barcode: row.barcode || '',
+    type: row.type || PRODUCT_TYPES.SINGLE,
+    scale: row.scale || 'unit',
+    quantity: Number(row.quantity ?? 0),
+    reorderPoint: Number(
+      apiField(row, 'reorderPoint', 'reorder_point', DEFAULT_REORDER_POINT),
+    ),
+    status:
+      row.status === PRODUCT_STATUS.INACTIVE || row.status === 'close'
+        ? PRODUCT_STATUS.INACTIVE
+        : PRODUCT_STATUS.ACTIVE,
+    imageUrl: apiText(row, 'imageUrl', 'image_url', null),
+    description: row.description || '',
+    ...productClassification(row),
+    ...productPrices(row),
+    ...productTaxes(row),
+    ...productContents(row),
+  }
+}
+
 // Color: Purple · Size: M — from product_variant_options parts
 export function formatVariantParts(parts = []) {
   const list = Array.isArray(parts) ? parts : []
@@ -159,7 +185,7 @@ export function formatVariantParts(parts = []) {
     .join(' · ')
 }
 
-export function mapCategory(row = {}) {
+function mapCategory(row = {}) {
   return {
     id: row.id,
     parentId: row.parentId ?? row.parent_id ?? null,
@@ -169,7 +195,7 @@ export function mapCategory(row = {}) {
   }
 }
 
-export function isCategoryActive(row) {
+function isCategoryActive(row) {
   return row?.isActive !== false
 }
 
@@ -204,24 +230,8 @@ export function money(value) {
   })
 }
 
-// For PATCH: preserve explicit null to clear nullable FK columns.
-// Empty string / undefined → omit (no change).
-export function asNullableUuid(value) {
-  if (value === null) return null
-  if (value === undefined || value === '') return undefined
-  return String(value)
-}
-
-// Match a catalog tax row to the tenant default tax %.
-export function taxIdsForDefaultRate(taxes = [], defaultTaxPercent = 0) {
-  const rate = Number(defaultTaxPercent) || 0
-  if (rate <= 0) return []
-  const match = (taxes || []).find((tax) => Number(tax.ratePercent ?? tax.rate_percent) === rate)
-  return match?.id ? [match.id] : []
-}
-
 // Build JSON body or FormData when an image file is present.
-export function buildProductPayload(fields, { withConfirmed = true } = {}) {
+function buildProductPayload(fields, { withConfirmed = true } = {}) {
   // Never send categoryId: "" — Zod uuid() → 422 Invalid uuid
   const categoryId = asOptionalUuid(fields.categoryId)
   const taxIds = cleanUuidList(fields.taxIds)
@@ -308,7 +318,7 @@ export function buildProductPayload(fields, { withConfirmed = true } = {}) {
 }
 
 // PATCH body — always sends category/subcategory keys so null can clear subcategory_id.
-export function buildProductUpdatePayload(fields) {
+function buildProductUpdatePayload(fields) {
   const categoryId = asOptionalUuid(fields.categoryId)
   const subcategoryRaw = fields.subcategoryId
   const subcategoryId =
@@ -394,4 +404,3 @@ export function splitProductWrite(fields, { withConfirmed = true } = {}) {
 
 // @deprecated use productCsv.js — kept for older imports
 export { productsToCsv, downloadTextFile } from '@/lib/products/productCsv'
-

@@ -95,5 +95,3 @@ export function AdminNeedsAttentionCard({ branchName = null, pending, onDecide }
     </SurfaceCard>
   )
 }
-
-export default AdminNeedsAttentionCard

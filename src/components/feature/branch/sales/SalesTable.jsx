@@ -421,5 +421,3 @@ export function SalesTable({
     </SurfaceCard>
   )
 }
-
-export default SalesTable

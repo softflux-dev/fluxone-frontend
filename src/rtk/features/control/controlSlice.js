@@ -21,7 +21,7 @@ import {
 
 export const CONTROL_PAGE_SIZE = 8
 
-export const LIST_PATH = {
+const LIST_PATH = {
   [MOVEMENT_TYPES.IN]: endpoints.control.stockIn,
   [MOVEMENT_TYPES.OUT]: endpoints.control.stockOut,
   [MOVEMENT_TYPES.ADJUSTMENT]: endpoints.control.adjustmentLedger,

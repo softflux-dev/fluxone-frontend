@@ -19,5 +19,3 @@ export function BranchKpiCards({ kpis = {}, className }) {
     </div>
   )
 }
-
-export default BranchKpiCards

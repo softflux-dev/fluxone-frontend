@@ -448,5 +448,3 @@ export function StaffPage() {
     </div>
   )
 }
-
-export default StaffPage

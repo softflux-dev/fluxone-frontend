@@ -267,5 +267,3 @@ function paginationNode(pagination) {
     />
   )
 }
-
-export default ParentEntityTable

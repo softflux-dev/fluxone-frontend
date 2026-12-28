@@ -632,5 +632,3 @@ async function handleExport() {
     </div>
   )
 }
-
-export default ProductsPage

@@ -142,5 +142,3 @@ export function UpdateThresholdDialog({
     </Dialog>
   )
 }
-
-export default UpdateThresholdDialog

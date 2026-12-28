@@ -61,5 +61,3 @@ export function BranchRoleCapsules({
     </div>
   )
 }
-
-export default BranchRoleCapsules

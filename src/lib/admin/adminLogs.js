@@ -44,7 +44,7 @@ export const ADMIN_LOG_TABS = Object.freeze([
 ])
 
 /** Badge colours §7.5 — UI differentiation only. */
-export const ADMIN_LOG_CATEGORY_BADGE = Object.freeze({
+const ADMIN_LOG_CATEGORY_BADGE = Object.freeze({
   stock: 'bg-blue-50 text-blue-700 border-blue-200',
   pricing: 'bg-orange-50 text-orange-700 border-orange-200',
   products: 'bg-emerald-50 text-emerald-700 border-emerald-200',

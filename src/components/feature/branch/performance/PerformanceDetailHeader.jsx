@@ -62,5 +62,3 @@ export function PerformanceDetailHeader({
     </div>
   )
 }
-
-export default PerformanceDetailHeader

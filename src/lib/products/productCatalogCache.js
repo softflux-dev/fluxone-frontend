@@ -9,7 +9,7 @@ export const CATEGORY_ACTIVE_QUERY = { active: 'active' }
 export const CATEGORY_ALL_QUERY = { active: 'all' }
 
 /** Shared empty defaults — keep RTK slices / asResult / cache in sync. */
-export const EMPTY_TAX_PROFIT_DEFAULTS = {
+const EMPTY_TAX_PROFIT_DEFAULTS = {
   defaultProfitPercent: 0,
   defaultTaxPercent: 0,
 }

@@ -487,5 +487,3 @@ export function VariantManagementPanel() {
     </>
   )
 }
-
-export default VariantManagementPanel

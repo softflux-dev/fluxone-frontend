@@ -78,5 +78,3 @@ export function CombinationImageCell({
     </div>
   )
 }
-
-export default CombinationImageCell

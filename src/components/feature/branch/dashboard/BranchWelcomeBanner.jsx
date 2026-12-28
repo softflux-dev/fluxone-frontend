@@ -25,5 +25,3 @@ export function BranchWelcomeBanner({ className }) {
     />
   )
 }
-
-export default BranchWelcomeBanner

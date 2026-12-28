@@ -103,5 +103,3 @@ export function PerformanceDetailSkeleton({
     </div>
   )
 }
-
-export default PerformanceDetailSkeleton

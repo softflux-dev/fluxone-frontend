@@ -592,5 +592,3 @@ export function StaffAttendanceTab({ designations = [], staff = [] }) {
     </div>
   )
 }
-
-export default StaffAttendanceTab

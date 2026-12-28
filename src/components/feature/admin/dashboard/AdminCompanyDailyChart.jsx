@@ -158,5 +158,3 @@ export function AdminCompanyDailyChart({ daily, colorMap, totals }) {
     </SurfaceCard>
   )
 }
-
-export default AdminCompanyDailyChart

@@ -355,5 +355,3 @@ export function MyLeavesTab({ createOpen = false, onCreateOpenChange }) {
     </div>
   )
 }
-
-export default MyLeavesTab

@@ -424,5 +424,3 @@ export function SalesInvoiceModal({
     </Dialog>
   )
 }
-
-export default SalesInvoiceModal

@@ -94,5 +94,3 @@ export function AdminBranchDailyChart({ days = [], branchName }) {
     </SurfaceCard>
   )
 }
-
-export default AdminBranchDailyChart

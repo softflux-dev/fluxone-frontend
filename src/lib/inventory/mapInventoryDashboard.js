@@ -71,7 +71,7 @@ function toDayKey(value) {
   }
 }
 
-export function normalizeAlert(row = {}) {
+function normalizeAlert(row = {}) {
   const status = String(row.status || 'in').toLowerCase()
   const safeStatus = STOCK_STATUS_META[status] ? status : 'in'
   return {
@@ -107,17 +107,8 @@ export function normalizeStockGraphRows(rows = []) {
     .filter((row) => row.day && row.quantity > 0)
 }
 
-// Unique days, newest first — for "Items by date" dropdown
-export function listStockGraphDates(rows = []) {
-  const set = new Set()
-  for (const row of rows) {
-    if (row.day) set.add(row.day)
-  }
-  return [...set].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
-}
-
 // Top N items for one day (or all days when day is empty)
-export function aggregateStockOutPie(rows = [], { day = '', limit = 10 } = {}) {
+function aggregateStockOutPie(rows = [], { day = '', limit = 10 } = {}) {
   if (!Array.isArray(rows) || rows.length === 0) return []
 
   const filtered = day ? rows.filter((row) => row.day === day) : rows

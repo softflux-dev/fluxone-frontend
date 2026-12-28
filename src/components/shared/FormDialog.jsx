@@ -46,5 +46,3 @@ export function FormDialog({
 }
 
 export { DialogCancelButton, useForceDialogClose }
-
-export default FormDialog

@@ -220,5 +220,3 @@ export function BranchVariantStockDialog({
     </Dialog>
   )
 }
-
-export default BranchVariantStockDialog

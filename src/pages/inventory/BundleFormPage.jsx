@@ -1274,11 +1274,3 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
     </form>
   )
 }
-
-export default BundleFormPage
-
-
-
-
-
-

@@ -89,5 +89,3 @@ export function SearchStatusFilters({
     </SurfaceCard>
   )
 }
-
-export default SearchStatusFilters

@@ -220,5 +220,3 @@ export function DemandRequestsPanel() {
     </div>
   )
 }
-
-export default DemandRequestsPanel

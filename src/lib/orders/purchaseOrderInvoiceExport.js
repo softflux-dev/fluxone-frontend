@@ -60,7 +60,7 @@ function sheetNameForInvoice(invoice, index) {
 }
 
 // Build jsPDF doc for one supplier invoice (TL §10.2)
-export async function buildPurchaseOrderInvoicePdf(invoice) {
+async function buildPurchaseOrderInvoicePdf(invoice) {
   if (!invoice) throw new Error('Invoice is missing')
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })

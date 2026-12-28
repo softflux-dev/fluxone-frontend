@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { BRAND } from '@/lib/constants'
 
 // Shared motion for primary / brand CTAs (create, save, confirm).
-export const ctaMotionClass =
+const ctaMotionClass =
   'shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:brightness-110 active:translate-y-0 active:scale-[0.98]'
 
 const buttonVariants = cva(

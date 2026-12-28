@@ -509,5 +509,3 @@ toastSuccess(kind === 'csv' ? 'CSV exported' : 'PDF exported')
     </div>
   )
 }
-
-export default TaxProfitPage

@@ -362,5 +362,3 @@ export function PerformanceEmployeePage() {
     </div>
   )
 }
-
-export default PerformanceEmployeePage

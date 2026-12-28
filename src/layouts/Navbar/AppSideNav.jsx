@@ -215,5 +215,3 @@ export function AppSideNav({ items, open, onOpenChange, showAccount = false }) {
     </>
   )
 }
-
-export default AppSideNav

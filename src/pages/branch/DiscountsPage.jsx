@@ -424,5 +424,3 @@ export function DiscountsPage() {
     </div>
   )
 }
-
-export default DiscountsPage

@@ -4,7 +4,7 @@ import {
 } from '@/lib/validation/branchForms'
 
 // Parse HH:MM or HH:MM:SS to minutes since midnight; returns null if empty/invalid.
-export function parseTimeToMinutes(value) {
+function parseTimeToMinutes(value) {
   const seconds = parseTimeToSeconds(value)
   return seconds == null ? null : Math.floor(seconds / 60)
 }
@@ -45,7 +45,7 @@ export function getBranchHoursSoftWarning(branchHours) {
 }
 
 // Validate staff working days ⊆ branch calendar
-export function validateStaffWorkingDaysFields(fields, branchHours = null) {
+function validateStaffWorkingDaysFields(fields, branchHours = null) {
   const errors = {}
   const days = normalizeWorkingDays(fields.workingDays)
   if (!days.length) {
@@ -60,7 +60,7 @@ export function validateStaffWorkingDaysFields(fields, branchHours = null) {
 }
 
 // Validate staff shift + break window → field map
-export function validateStaffScheduleFields(fields, branchHours = null) {
+function validateStaffScheduleFields(fields, branchHours = null) {
   const errors = {}
   const start = parseTimeToSeconds(fields.scheduleStart)
   const end = parseTimeToSeconds(fields.scheduleEnd)

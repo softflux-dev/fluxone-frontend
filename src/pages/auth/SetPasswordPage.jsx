@@ -117,5 +117,3 @@ export function SetPasswordPage() {
     </AuthLayout>
   )
 }
-
-export default SetPasswordPage

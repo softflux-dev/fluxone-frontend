@@ -2,7 +2,7 @@
 import { formatDateTimeInline } from '@/lib/formatDateTime'
 import { tokenStorage } from '@/api/tokenStorage'
 
-export function getSessionExpiryDate(expiresAt = tokenStorage.getExpiresAt()) {
+function getSessionExpiryDate(expiresAt = tokenStorage.getExpiresAt()) {
   if (!expiresAt) return null
   const date = new Date(expiresAt)
   if (Number.isNaN(date.getTime())) return null

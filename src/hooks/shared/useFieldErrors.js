@@ -39,5 +39,3 @@ export function useFieldErrors() {
     applyErrors,
   }
 }
-
-export default useFieldErrors

@@ -210,5 +210,3 @@ export function ParentChildRowActions({
     />
   )
 }
-
-export default ActionIconButton

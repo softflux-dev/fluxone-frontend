@@ -40,5 +40,3 @@ export function ExportCsvButton({
     </Button>
   )
 }
-
-export default ExportCsvButton

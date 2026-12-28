@@ -195,5 +195,3 @@ export function AdminLogsTable({
     </div>
   )
 }
-
-export default AdminLogsTable

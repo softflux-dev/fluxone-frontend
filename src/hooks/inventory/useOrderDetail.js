@@ -75,5 +75,3 @@ export function useOrderDetail(orderId, { autoFetch = true } = {}) {
     printOrder,
   }
 }
-
-export default useOrderDetail

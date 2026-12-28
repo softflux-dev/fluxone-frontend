@@ -175,5 +175,3 @@ export function ViewMovementDetailsDialog({ open, onOpenChange, row = null, tab 
     </Dialog>
   )
 }
-
-export default ViewMovementDetailsDialog

@@ -235,5 +235,3 @@ export function GenerateOrderPage() {
     </div>
   )
 }
-
-export default GenerateOrderPage

@@ -86,5 +86,3 @@ export function PerformanceSummaryCards({ summary }) {
     </div>
   )
 }
-
-export default PerformanceSummaryCards

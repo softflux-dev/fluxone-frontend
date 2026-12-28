@@ -22,5 +22,3 @@ export function AdminWelcomeBanner({ className }) {
     />
   )
 }
-
-export default AdminWelcomeBanner

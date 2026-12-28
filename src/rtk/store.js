@@ -1,6 +1,7 @@
 // Redux store — Express → RTK slices → hooks → components
 import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
-import authReducer from '@/rtk/features/auth/authSlice'
+import { registerSessionListener } from '@/api/sessionSync'
+import authReducer, { hydrateSession, sessionExpired } from '@/rtk/features/auth/authSlice'
 import productsReducer, {
   createProduct, updateProduct, setProductStatus, deleteProduct, importProducts, fetchProducts,
 } from '@/rtk/features/products/productsSlice'
@@ -54,4 +55,8 @@ export const store = configureStore({
     branchStaff: branchStaffReducer,
     branchDashboard: branchDashboardReducer,
   },
+})
+
+registerSessionListener((session, reason) => {
+  store.dispatch(session ? hydrateSession(session) : sessionExpired(reason))
 })

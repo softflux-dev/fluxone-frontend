@@ -26,5 +26,3 @@ export function TruncatedText({
     </Comp>
   )
 }
-
-export default TruncatedText

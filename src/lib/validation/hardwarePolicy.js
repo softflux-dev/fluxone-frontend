@@ -12,15 +12,6 @@ export function hardwareModeForRole(role) {
   return HARDWARE_MODES.OPTIONAL
 }
 
-export function roleUsesHardwareScheduleGate(role) {
-  const mode = hardwareModeForRole(role)
-  return mode === HARDWARE_MODES.EXCLUSIVE || mode === HARDWARE_MODES.SHARED
-}
-
-export function roleRequiresShiftForHardware(role) {
-  return roleUsesHardwareScheduleGate(role)
-}
-
 export function hardwareModeHint(role) {
   const mode = hardwareModeForRole(role)
   if (mode === HARDWARE_MODES.EXCLUSIVE) {

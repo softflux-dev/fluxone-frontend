@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export const LEAVE_DECISION_UNSET = ''
 
-export const LEAVE_DECISION_OPTIONS = [
+const LEAVE_DECISION_OPTIONS = [
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
 ]
@@ -46,5 +46,3 @@ export function LeaveDecisionSelect({
     </NativeSelect>
   )
 }
-
-export default LeaveDecisionSelect

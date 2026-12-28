@@ -58,7 +58,7 @@ const BRANCH_SIDE_NAV = [
   { to: PATHS.branch.profile, label: 'Profile', icon: UserRound, account: true },
 ]
 
-export const NAV_BY_ROLE = {
+const NAV_BY_ROLE = {
   [ROLES.BRANCH_MANAGER]: BRANCH_NAV,
   [ROLES.INVENTORY_MANAGER]: INVENTORY_NAV,
   [ROLES.B2B_ADMIN]: ADMIN_NAV,
@@ -67,7 +67,7 @@ export const NAV_BY_ROLE = {
   [ROLES.DELIVERY_STAFF]: [],
 }
 
-export const SIDE_NAV_BY_ROLE = {
+const SIDE_NAV_BY_ROLE = {
   [ROLES.B2B_ADMIN]: ADMIN_SIDE_NAV,
   [ROLES.INVENTORY_MANAGER]: INVENTORY_SIDE_NAV,
   [ROLES.BRANCH_MANAGER]: BRANCH_SIDE_NAV,

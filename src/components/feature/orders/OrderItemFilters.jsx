@@ -176,5 +176,3 @@ export function OrderItemFilters({
     </div>
   )
 }
-
-export default OrderItemFilters

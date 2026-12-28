@@ -4,7 +4,7 @@ import { localDateInputValue } from '@/lib/admin/adminLogs'
 import { validatePercentage } from '@/lib/validation/formValidators'
 import { firstValidationMessage } from '@/lib/validation/fieldErrors'
 
-export const LEAVE_PAST_DATE_MESSAGE =
+const LEAVE_PAST_DATE_MESSAGE =
   'Leave cannot be applied for past dates. Please select today or a future date.'
 
 // Weekday tokens — match server schedule.validation WEEK_DAYS / branches.working_days
@@ -91,7 +91,7 @@ const HARDWARE_TYPES = new Set(HARDWARE_TYPE_OPTIONS)
 // UI may send Old (maps to Used on save); Used/Good kept for legacy rows.
 const HARDWARE_STATUSES = new Set(['New', 'Used', 'Old', 'Good', 'Poor'])
 
-export function validateHardwareFormFields(fields = {}, { isCreate = true } = {}) {
+function validateHardwareFormFields(fields = {}, { isCreate = true } = {}) {
   const errors = {}
   const name = String(fields.name || '').trim()
   const companyName = String(fields.companyName || '').trim()
@@ -125,7 +125,7 @@ export function validateHardwareForm(fields = {}, opts = {}) {
   ])
 }
 
-export function validateItemScaleFormFields(fields = {}) {
+function validateItemScaleFormFields(fields = {}) {
   const errors = {}
   const name = String(fields.name || '').trim()
   if (!name) errors.name = 'Scale name is required'
@@ -178,7 +178,7 @@ export function validateVariantValueForm(fields = {}, opts = {}) {
   ])
 }
 
-export function validateDiscountFormFields(fields = {}) {
+function validateDiscountFormFields(fields = {}) {
   const errors = {}
   const name = String(fields.name || '').trim()
   if (!name) errors.name = 'Campaign name / explanation is required'
@@ -199,7 +199,7 @@ export function validateDiscountForm(fields = {}) {
   return firstValidationMessage(validateDiscountFormFields(fields), ['name', 'percent'])
 }
 
-export function validateHolidayFormFields(fields = {}) {
+function validateHolidayFormFields(fields = {}) {
   const errors = {}
   const name = String(fields.name || '').trim()
   if (!name) errors.name = 'Holiday name is required'

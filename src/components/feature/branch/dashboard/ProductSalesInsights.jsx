@@ -132,5 +132,3 @@ export function ProductSalesInsights({
     </SurfaceCard>
   )
 }
-
-export default ProductSalesInsights

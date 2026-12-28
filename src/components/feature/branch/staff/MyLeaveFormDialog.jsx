@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { FormDialog, DialogCancelButton } from '@/components/shared/FormDialog'
-import { FieldError } from '@/components/shared/FieldError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { localDateInputValue } from '@/lib/admin/adminLogs'
 import { validateLeaveFormFields } from '@/lib/validation/branchForms'
-import { fieldErrorClass } from '@/lib/validation/fieldErrors'
+import { LeaveDateFields } from './LeaveDateFields'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
 import { apiClient } from '@/api/api'
@@ -104,40 +103,17 @@ export function MyLeaveFormDialog({ open, onOpenChange, onSuccess }) {
       ) : null}
 
       <form id="my-leave-form" className="space-y-4 py-1" onSubmit={handleSubmit} noValidate>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="my-leave-start">Start Date</Label>
-            <Input
-              id="my-leave-start"
-              type="date"
-              min={today}
-              value={startDate}
-              onChange={(e) => {
-                setStartDate(e.target.value)
-                clearField('startDate')
-              }}
-              aria-invalid={Boolean(fieldErrors.startDate)}
-              className={fieldErrorClass(fieldErrors.startDate)}
-            />
-            <FieldError message={fieldErrors.startDate} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="my-leave-end">End Date</Label>
-            <Input
-              id="my-leave-end"
-              type="date"
-              min={endMin}
-              value={endDate}
-              onChange={(e) => {
-                setEndDate(e.target.value)
-                clearField('endDate')
-              }}
-              aria-invalid={Boolean(fieldErrors.endDate)}
-              className={fieldErrorClass(fieldErrors.endDate)}
-            />
-            <FieldError message={fieldErrors.endDate} />
-          </div>
-        </div>
+        <LeaveDateFields
+          ids={FIELD_IDS}
+          startDate={startDate}
+          endDate={endDate}
+          setStartDate={setStartDate}
+          setEndDate={setEndDate}
+          fieldErrors={fieldErrors}
+          clearField={clearField}
+          startMin={today}
+          endMin={endMin}
+        />
         <div className="space-y-1.5">
           <Label htmlFor="my-leave-reason">Reason / Note</Label>
           <Input
@@ -151,5 +127,3 @@ export function MyLeaveFormDialog({ open, onOpenChange, onSuccess }) {
     </FormDialog>
   )
 }
-
-export default MyLeaveFormDialog

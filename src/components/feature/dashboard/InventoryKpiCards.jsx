@@ -24,5 +24,3 @@ export function InventoryKpiCards({ kpis, loading }) {
     </div>
   )
 }
-
-export default InventoryKpiCards

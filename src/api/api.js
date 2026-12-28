@@ -1,3 +1,4 @@
+import { syncSessionToStore } from './sessionSync'
 import { API_BASE_URL, DEMO_ACCOUNTS, MOCK_API } from '@/lib/constants'
 import { endpoints } from '@/api/endpoints'
 import { getErrorMessage, parseJson, toQuery } from '@/api/apiHelper'
@@ -36,29 +37,6 @@ function mockPath(path) {
 
 function mockOpaqueToken(role) {
   return `mock.session.${role}.${Date.now()}.${crypto.randomUUID()}`
-}
-
-async function syncSessionToStore(session, signOutReason) {
-  try {
-    const [{ store }, { hydrateSession, sessionExpired }] = await Promise.all([
-      import('@/rtk/store'),
-      import('@/rtk/features/auth/authSlice'),
-    ])
-    if (!session) {
-      if (!tokenStorage.getToken()) store.dispatch(sessionExpired(signOutReason))
-      return
-    }
-    store.dispatch(
-      hydrateSession({
-        token: session.token,
-        sessionId: session.sessionId,
-        expiresAt: session.expiresAt,
-        user: session.user,
-      }),
-    )
-  } catch {
-    // Store may be unavailable during early boot — localStorage still updated
-  }
 }
 
 function applySession(data) {

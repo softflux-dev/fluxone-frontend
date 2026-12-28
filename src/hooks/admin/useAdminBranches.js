@@ -5,7 +5,7 @@ import { endpoints } from '@/api/endpoints'
 const DEFAULT_PAGE_SIZE = 50
 
 // JSON body, or multipart FormData when a new branch/manager image File is selected.
-export function buildAdminBranchPayload(fields) {
+function buildAdminBranchPayload(fields) {
   const workingDays = Array.isArray(fields.workingDays)
     ? fields.workingDays.map((d) => String(d).trim().toLowerCase()).filter(Boolean)
     : []

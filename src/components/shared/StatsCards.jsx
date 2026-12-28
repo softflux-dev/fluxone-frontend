@@ -162,6 +162,3 @@ export function StatsGrid({ children, columns = 3, className }) {
     </div>
   )
 }
-
-export default StatCard
-

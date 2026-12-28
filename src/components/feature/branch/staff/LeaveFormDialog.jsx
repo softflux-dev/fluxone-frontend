@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toastError, toastSuccess } from '@/lib/toast'
 import { validateLeaveFormFields } from '@/lib/validation/branchForms'
-import { fieldErrorClass } from '@/lib/validation/fieldErrors'
+import { LeaveDateFields } from './LeaveDateFields'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
 import { apiClient } from '@/api/api'
@@ -177,38 +177,15 @@ export function LeaveFormDialog({
             <strong>Step 1:</strong> Configure leave dates and reason.
           </div>
           <div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="leave-start">Start Date</Label>
-                <Input
-                  id="leave-start"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value)
-                    clearField('startDate')
-                  }}
-                  aria-invalid={Boolean(fieldErrors.startDate)}
-                  className={fieldErrorClass(fieldErrors.startDate)}
-                />
-                <FieldError message={fieldErrors.startDate} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="leave-end">End Date</Label>
-                <Input
-                  id="leave-end"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => {
-                    setEndDate(e.target.value)
-                    clearField('endDate')
-                  }}
-                  aria-invalid={Boolean(fieldErrors.endDate)}
-                  className={fieldErrorClass(fieldErrors.endDate)}
-                />
-                <FieldError message={fieldErrors.endDate} />
-              </div>
-            </div>
+            <LeaveDateFields
+              ids={FIELD_IDS}
+              startDate={startDate}
+              endDate={endDate}
+              setStartDate={setStartDate}
+              setEndDate={setEndDate}
+              fieldErrors={fieldErrors}
+              clearField={clearField}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="leave-reason">Reason / Note</Label>
@@ -242,5 +219,3 @@ export function LeaveFormDialog({
     </FormDialog>
   )
 }
-
-export default LeaveFormDialog

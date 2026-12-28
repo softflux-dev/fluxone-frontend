@@ -160,5 +160,3 @@ export function ProductStockPickerList({
     </div>
   )
 }
-
-export default ProductStockPickerList
