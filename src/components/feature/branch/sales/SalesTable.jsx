@@ -321,7 +321,7 @@ export function SalesTable({
                   )}
                   <TableGroupHead colSpan={6}>Amount</TableGroupHead>
                   <TableHead rowSpan={2} className="w-[12rem] align-middle">Status</TableHead>
-                  <TableActionsHead sticky width={96} rowSpan={2} className="align-middle" />
+                  <TableActionsHead style={{ width: 96 }} rowSpan={2} className="align-middle" />
                 </TableRow>
                 <TableRow>
                   <TableSubHead className="w-[6.5rem]">Tax</TableSubHead>
@@ -395,7 +395,7 @@ export function SalesTable({
                           <PriceDisputeTag sale={sale} />
                         </div>
                       </TableCell>
-                      <TableActionsCell sticky width={96}>
+                      <TableActionsCell style={{ width: 96 }}>
                         <SaleRowActions sale={sale} onView={onView} />
                       </TableActionsCell>
                     </TableRow>

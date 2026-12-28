@@ -4,6 +4,7 @@ import { apiClient } from '@/api/api'
 import { endpoints } from '@/api/endpoints'
 import { mapProduct, PRODUCT_TYPES } from '@/lib/products/mapProduct'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const titles = {
   baseline: 'Tracking started',
@@ -81,7 +82,7 @@ function EntryDetails({ entry, Pricing, row }) {
           <table aria-label="Product changes" className="w-full text-left text-xs tabular-nums">
             <thead className="bg-slate-100 text-slate-600">
               <tr>
-                <th scope="col" className="sticky left-0 w-20 border-r bg-slate-100 px-3 py-2">Value</th>
+                <th scope="col" className="w-20 border-r bg-slate-100 px-3 py-2">Value</th>
                 {changes.map(key => (
                   <th key={key} scope="col" className="min-w-24 px-3 py-2">{label(key)}</th>
                 ))}
@@ -90,7 +91,7 @@ function EntryDetails({ entry, Pricing, row }) {
             <tbody className="divide-y divide-slate-100">
               {[['Previous', previous], ['New', snapshot]].map(([title, values]) => (
                 <tr key={title} className="text-slate-500 last:bg-primary/5 last:font-semibold last:text-primary">
-                  <th scope="row" className="sticky left-0 border-r bg-white px-3 py-3">{title}</th>
+                  <th scope="row" className="border-r bg-white px-3 py-3">{title}</th>
                   {changes.map(key => (
                     <td key={key} className="max-w-52 px-3 py-3 [overflow-wrap:anywhere]">{valueText(values[key])}</td>
                   ))}
@@ -109,7 +110,7 @@ function EntryDetails({ entry, Pricing, row }) {
           {entry.variants.map(variant => (
             <details key={variant.id} className="space-y-3">
               <summary className="cursor-pointer break-words text-xs font-semibold text-primary">
-                {[variant.variant_label || variant.name, variant.display_id || variant.item_code].filter(Boolean).join(' · ')}
+                {[variant.variant_label || variant.name, variant.display_id || variant.item_code].filter(Boolean).join(' \u2014 ')}
               </summary>
               <InitialData snapshot={variant} Pricing={Pricing} />
             </details>
@@ -125,7 +126,7 @@ function EntryDetails({ entry, Pricing, row }) {
 
 function HistoryEntry({ entry, Pricing, expanded, onToggle }) {
   const row = mapProduct(entry.snapshot)
-  const identity = [row.name, row.variantLabel, row.displayId || row.itemCode].filter(Boolean).join(' ? ')
+  const identity = [row.name, row.variantLabel, row.displayId || row.itemCode].filter(Boolean).join(' \u2014 ')
   const timestamp = formatTimestamp(entry.recordedAt)
   const action = expanded ? 'Hide details' : 'View details'
   const Icon = expanded ? EyeOff : Eye
@@ -202,7 +203,20 @@ function Timeline({ id, order, Pricing }) {
           />
         ))}
       </ol>
-      {state === 'loading' && <p role="status">Loading history…</p>}
+      {state === 'loading' && (
+        <div role="status" aria-label="Loading product history" className="space-y-3">
+          {(entries.length ? [1] : [1, 2, 3]).map(index => (
+            <div key={index} className="space-y-2 rounded-xl border border-slate-200 p-3 sm:px-4">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-6 w-20" />
+                <Skeleton className="ml-auto h-4 w-1/3" />
+                <Skeleton className="size-8 rounded-lg" />
+              </div>
+              <Skeleton className="h-5 w-3/5" />
+            </div>
+          ))}
+        </div>
+      )}
       {state === 'error' && (
         <div role="alert">Could not load history. <button className="text-primary underline" onClick={() => fetchPage(request.cursor)}>Retry</button></div>
       )}
