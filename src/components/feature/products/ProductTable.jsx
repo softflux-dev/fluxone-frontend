@@ -435,8 +435,7 @@ export function ProductTable({
                       </TableCell>
                       <TableCell className="px-2 py-3 whitespace-nowrap">
                         <ProfitCell
-                          percent={row.profitPercent}
-                          amount={getPricingBreakdown(row).final - getPricingBreakdown(row).purchase}
+                          {...getPricingBreakdown(row).actualProfit}
                           empty={row.type === PRODUCT_TYPES.VARIANT}
                         />
                       </TableCell>

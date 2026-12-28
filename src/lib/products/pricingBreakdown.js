@@ -1,4 +1,5 @@
 import { priceBreakdown } from '@/lib/products/priceMath'
+import { actualMarginAmount, actualMarginPercent } from '@/lib/products/pricing'
 
 const num = (v) => {
   const n = Number(v)
@@ -21,6 +22,10 @@ export function getPricingBreakdown(item) {
   return {
     purchase: round2(purchase),
     profitPct,
+    actualProfit: {
+      amount: actualMarginAmount(purchase, selling),
+      percent: actualMarginPercent(purchase, selling),
+    },
     selling: round2(selling),
     discountPct,
     discounted,

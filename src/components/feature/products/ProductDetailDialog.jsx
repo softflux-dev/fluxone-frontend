@@ -44,7 +44,7 @@ function Fields({ items }) {
 
 function CurrentData({ row, priceCurrency }) {
   const { currency } = useCurrency()
-  const { taxAmount, discounted, purchase } = getPricingBreakdown(row)
+  const { taxAmount, actualProfit } = getPricingBreakdown(row)
   const taxLabel = row.taxPercent ? row.taxPercent + '%' : 'Exempt'
   return (
     <div className="space-y-5">
@@ -55,7 +55,7 @@ function CurrentData({ row, priceCurrency }) {
         ['Tax', `${formatMoney(taxAmount)} (${taxLabel})`],
         ['Discount %', `${row.discountPercent}%`],
         ['Final (incl. tax)', money(row.finalPrice)],
-        ['Profit', `${formatMoney(discounted - purchase)} (${row.profitPercent}%)`],
+        ['Profit', `${formatMoney(actualProfit.amount)} (${actualProfit.percent}%)`],
         ['Discount & Offers', resolvePromoLabel(row)],
       ]} />
       <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
