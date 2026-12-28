@@ -239,8 +239,9 @@ export function BranchesPage() {
   const deleteCanHard = Boolean(deleteTarget) && !deleteHasStaff
   const deleteShowSoft = Boolean(deleteTarget) && deleteTarget.status === 'open'
 
-  async function handleSubmitBranch(e) {
+  async function handleSubmitBranch(e, emailVerificationId) {
     e.preventDefault()
+    if (!editingBranch && !emailVerificationId) return
     const errors = {}
     if (!formData.name.trim() || !formData.location.trim()) {
       if (!formData.name.trim()) {
@@ -316,7 +317,7 @@ export function BranchesPage() {
       }
     } else {
       try {
-        const result = await createBranch(payload)
+        const result = await createBranch({ ...payload, emailVerificationId })
         if (!result.success) {
           toastError(result.error || 'Failed to create branch')
           return

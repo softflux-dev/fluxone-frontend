@@ -15,6 +15,7 @@ export function buildAdminBranchPayload(fields) {
     location: String(fields.location || '').trim(),
     managerName: String(fields.managerName || '').trim(),
     managerEmail: String(fields.managerEmail || '').trim(),
+    ...(fields.emailVerificationId ? { emailVerificationId: fields.emailVerificationId } : {}),
     managerContact: String(fields.managerContact || '').trim(),
     managerOtherContact: fields.managerOtherContact?.trim() || undefined,
     managerGender: fields.managerGender || undefined,
@@ -100,6 +101,7 @@ export function useAdminBranches({ q = '', status = 'all', page = 1, limit = DEF
       const result = await apiClient.post(
         endpoints.admin.branches.create,
         buildAdminBranchPayload(fields),
+        { headers: { 'X-Email-Verification-Id': fields.emailVerificationId } },
       )
       setMutating(false)
       if (result.success) await load()

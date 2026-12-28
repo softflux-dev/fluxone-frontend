@@ -12,6 +12,7 @@ export function buildStaffPayload(fields) {
     fullName,
     email,
     contactEmail,
+    emailVerificationId,
     password,
     role,
     hardwareAssignments,
@@ -34,6 +35,7 @@ export function buildStaffPayload(fields) {
     fullName: String(fullName || '').trim(),
     email: String(email || '').trim(),
     role,
+    ...(emailVerificationId ? { emailVerificationId } : {}),
     // Cashier credentials mailbox (login stays on `email` = ID)
     ...(role === 'cashier' && String(contactEmail || '').trim()
       ? { contactEmail: String(contactEmail).trim() }
@@ -152,7 +154,9 @@ export const createStaff = createAsyncThunk(
   'branchStaff/create',
   async (fields, { getState, dispatch, rejectWithValue }) => {
     const body = buildStaffPayload(fields)
-    const result = await apiClient.post(endpoints.branch.staff.create, body)
+    const result = await apiClient.post(endpoints.branch.staff.create, body, {
+      headers: { 'X-Email-Verification-Id': fields.emailVerificationId },
+    })
     if (!result.success) return rejectWithValue(result.error || 'Create failed')
     const filters = { ...getState().branchStaff.filters, page: 1 }
     dispatch(setStaffFilters(filters))

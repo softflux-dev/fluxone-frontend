@@ -1,3 +1,4 @@
+import { AccountEmailSendButton, AccountEmailVerification, useAccountEmailVerification } from '@/components/shared/AccountEmailVerification'
 import { useEffect, useState } from 'react'
 import {
   Dialog,
@@ -153,6 +154,12 @@ export function StaffFormDialog({
   const [branchHours, setBranchHours] = useState(emptyBranchContext)
   const hoursWarning = getBranchHoursSoftWarning(branchHours)
   const [form, setForm] = useState(EMPTY_FORM)
+  const mailbox = form.role === 'cashier' ? form.contactEmail : form.email
+  const verification = useAccountEmailVerification({
+    open: open && !isEdit, endpoint: '/branch/staff/email-verification',
+    data: { role: form.role, ...(form.role === 'cashier' ? { contactEmail: mailbox.trim() } : { email: mailbox.trim() }) },
+    email: mailbox, ready: Boolean(form.role),
+  })
   const [showPassword, setShowPassword] = useState(false)
   const [hardwareOptions, setHardwareOptions] = useState([])
   const [hardwareLoading, setHardwareLoading] = useState(false)
@@ -361,6 +368,7 @@ export function StaffFormDialog({
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!isEdit && !verification.id) return
 
     let hours = branchHours
     const meRes = await apiClient.get(endpoints.auth.me)
@@ -403,6 +411,7 @@ export function StaffFormDialog({
     try {
       const result = await onSubmit?.({
         ...form,
+        ...(!isEdit ? { emailVerificationId: verification.id } : {}),
         // only cashiers have a separate mailbox
         contactEmail: form.role === 'cashier' ? form.contactEmail.trim() : undefined,
         // IM password is generated server-side and emailed
@@ -504,17 +513,21 @@ export function StaffFormDialog({
                             <span className="font-normal text-slate-400">(for credentials)</span>
                           ) : null}
                         </Label>
-                        <Input
-                          id="staff-contact-email"
-                          type="email"
-                          autoComplete="off"
-                          placeholder="e.g. cashier@example.com"
-                          value={form.contactEmail}
-                          onChange={(e) => patch('contactEmail', e.target.value)}
-                          aria-invalid={Boolean(fieldErrors.contactEmail)}
-                          className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.contactEmail)}`}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id="staff-contact-email"
+                            type="email"
+                            autoComplete="off"
+                            placeholder="e.g. cashier@example.com"
+                            value={form.contactEmail}
+                            onChange={(e) => patch('contactEmail', e.target.value)}
+                            aria-invalid={Boolean(fieldErrors.contactEmail)}
+                            className={`min-w-0 flex-1 ${FIELD_BG} ${fieldErrorClass(fieldErrors.contactEmail)}`}
+                          />
+                          {!isEdit && <AccountEmailSendButton verification={verification} disabled={loading} />}
+                        </div>
                         <FieldError message={fieldErrors.contactEmail} />
+                        {!isEdit && <AccountEmailVerification verification={verification} disabled={loading} />}
                         <p className="text-xs text-slate-500">
                           Login details will be sent to this email. You cannot use it to sign in.
                         </p>
@@ -540,19 +553,23 @@ export function StaffFormDialog({
                     <Label htmlFor="staff-email">
                       {form.role === 'cashier' ? 'ID (login)' : 'Email'}
                     </Label>
-                    <Input
-                      id="staff-email"
-                      type={form.role === 'cashier' ? 'text' : 'email'}
-                      autoComplete="off"
-                      placeholder={
-                        form.role === 'cashier' ? 'e.g. cashier01' : 'e.g. manager@example.com'
-                      }
-                      value={form.email}
-                      onChange={(e) => patch('email', e.target.value)}
-                      aria-invalid={Boolean(fieldErrors.email)}
-                      className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.email)}`}
-                    />
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="staff-email"
+                        type={form.role === 'cashier' ? 'text' : 'email'}
+                        autoComplete="off"
+                        placeholder={
+                          form.role === 'cashier' ? 'e.g. cashier01' : 'e.g. manager@example.com'
+                        }
+                        value={form.email}
+                        onChange={(e) => patch('email', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        className={`min-w-0 flex-1 ${FIELD_BG} ${fieldErrorClass(fieldErrors.email)}`}
+                      />
+                      {!isEdit && form.role !== 'cashier' && <AccountEmailSendButton verification={verification} disabled={loading} />}
+                    </div>
                     <FieldError message={fieldErrors.email} />
+                    {!isEdit && form.role !== 'cashier' && <AccountEmailVerification verification={verification} disabled={loading} />}
                     <p className="text-xs text-slate-500">
                       {form.role === 'cashier'
                         ? 'The cashier signs in with this ID and password only — no email login.'
@@ -670,6 +687,7 @@ export function StaffFormDialog({
               <Button
                 type="submit"
                 loading={loading}
+                disabled={!isEdit && !verification.id}
                 variant="brand"
                 className="w-full sm:w-auto"
               >
