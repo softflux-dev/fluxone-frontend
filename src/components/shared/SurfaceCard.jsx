@@ -35,6 +35,7 @@ export function SurfaceCard({
           className={cn(
             'flex flex-wrap items-end justify-between gap-2',
             children ? 'mb-3 sm:mb-4' : null,
+            padding === 'none' ? 'px-4 pt-4 sm:px-5 sm:pt-5' : null,
           )}
         >
           <div className="min-w-0">
