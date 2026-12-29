@@ -18,9 +18,8 @@ import {
   activitySourceLabel,
   formatActivityLine,
   formatActivityRelative,
-  formatActivityTime,
-  formatActivityExactTime,
 } from '@/lib/branch/activityLogLabels'
+import { formatAdminLogTimestamp } from '@/lib/admin/adminLogs'
 import { DateTimeLines } from '@/components/shared/DateTimeLines'
 import { roleDisplayName } from '@/lib/nav'
 import { ACTIVITY_LOGS_PAGE_SIZE } from '@/hooks/branch/useActivityLogs'
@@ -39,11 +38,10 @@ function ActivityWhen({ value, className = '' }) {
 
 function LogMessage({ log, includeTime = true }) {
   const line = formatActivityLine(log)
- const time = formatActivityExactTime(log.createdAt)
   return (
     <p className="text-sm text-slate-800">
       <span className="font-medium">{line}</span>
-      {includeTime ? <span className="text-slate-500"> at {time}</span> : null}
+      {includeTime ? <span className="text-slate-500"> at {formatAdminLogTimestamp(log.createdAt)}</span> : null}
     </p>
   )
 }
@@ -121,25 +119,29 @@ export function ActivityLogsList({
           </DataCard>
         ))}
         desktop={
-          <Table>
+          <Table className="min-w-[980px] table-fixed">
             <TableHeader>
               <TableRow>
-               <TableHead>Activity</TableHead>
-              <TableHead className="w-36">Role</TableHead>
-              <TableHead className="w-28">Source</TableHead>
-              <TableHead className="w-32 text-center">Timestamp</TableHead>
-              <TableHead className="w-40 text-right">When</TableHead>
+                <TableHead className="w-56 pl-8">Timestamp</TableHead>
+                <TableHead className="w-[20%] pl-[3.625rem]">Actor</TableHead>
+                <TableHead>Action</TableHead>
+                <TableHead className="w-[14%]">Role</TableHead>
+                <TableHead className="w-[12%]">Source</TableHead>
+                <TableHead className="w-[12%] pr-10 text-right">When</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((log) => (
                 <TableRow key={log.id}>
+                  <TableCell className="pl-8 whitespace-nowrap text-sm text-slate-600">
+                    {formatAdminLogTimestamp(log.createdAt)}
+                  </TableCell>
                   <TableCell>
-                    <div className="space-y-1">
-                      {log.employee && <EmployeeDisplay employee={log.employee} />}
-                      <LogMessage log={log} includeTime={false} />
-                      <p className="text-xs text-slate-400">{activityActionLabel(log.action)}</p>
-                    </div>
+                    {log.employee ? <EmployeeDisplay employee={log.employee} /> : log.actorName || '—'}
+                  </TableCell>
+                  <TableCell className="whitespace-normal [overflow-wrap:anywhere]">
+                    <p className="mb-1 text-sm font-semibold">{activityActionLabel(log.action)}</p>
+                    <LogMessage log={log} includeTime={false} />
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary" className="font-medium normal-case">
@@ -151,11 +153,7 @@ export function ActivityLogsList({
                       {activitySourceLabel(log.source)}
                     </Badge>
                   </TableCell>
-                 <TableCell className="text-center text-sm font-medium text-slate-700">
-  {formatActivityExactTime(log.createdAt)}
-</TableCell>
-
-                  <TableCell className="text-right text-sm text-slate-600" title={log.createdAt}>
+                  <TableCell className="pr-10 text-right text-sm text-slate-600" title={log.createdAt}>
                     <ActivityWhen value={log.createdAt} className="items-end" />
                   </TableCell>
                 </TableRow>

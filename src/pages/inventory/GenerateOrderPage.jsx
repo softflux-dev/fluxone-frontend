@@ -181,6 +181,7 @@ export function GenerateOrderPage() {
         {blocks.map((block, index) => (
           <MotionReveal key={block.key} delay={0.06 + index * 0.03}>
             <OrderCompanyBlock
+              searchable
               index={index}
               block={block}
               suppliers={suppliers}

@@ -1,4 +1,6 @@
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
+import { useId } from 'react'
 import { NativeSelect } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { PRODUCT_TYPES } from '@/lib/products/mapProduct'
@@ -39,6 +41,7 @@ function FilterSelect({
 
 // Child: progressive catalogue filters (bundles excluded)
 export function OrderItemFilters({
+  searchable = false,
   filters,
   categoryOptions = [],
   subcategoryOptions = [],
@@ -58,6 +61,7 @@ export function OrderItemFilters({
     variantValueId = '',
   } = filters || {}
 
+  const searchId = useId()
   const isVariant = productType === PRODUCT_TYPES.VARIANT
   const hasSubs = subcategoryOptions.length > 0
 
@@ -75,6 +79,19 @@ export function OrderItemFilters({
           Clear filters
         </Button>
       </div>
+
+      {searchable && (
+        <div className="space-y-1.5">
+          <Label htmlFor={searchId} className="text-xs text-slate-500">Search products</Label>
+          <Input
+            id={searchId}
+            type="search"
+            placeholder="Search by product name, item code or barcode"
+            value={filters?.search ?? ''}
+            onChange={(event) => patch({ search: event.target.value })}
+          />
+        </div>
+      )}
 
       {/* Equal 4-col grid — Category / Sub / Type / Product aligned side-by-side */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

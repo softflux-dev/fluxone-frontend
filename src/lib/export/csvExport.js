@@ -1,3 +1,5 @@
+// Keep Excel available to open tabs even when a deployment replaces old assets.
+import ExcelJS from 'exceljs'
 
 //Protect from Excel/CSV formula injection : =, +, -, @ text start from
 function neutralizeFormula(text) {
@@ -106,9 +108,6 @@ export async function exportRowsToStyledExcel({
   if (!rows?.length) {
     throw new Error('No rows to export')
   }
-
-  // Sirf export ke waqt load hota hai
-  const { default: ExcelJS } = await import('exceljs')
 
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet(String(sheetName).slice(0, 31) || 'Export')

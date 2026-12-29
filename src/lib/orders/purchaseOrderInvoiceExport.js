@@ -1,4 +1,5 @@
 // TL §10 — purchase order invoice PDF + Excel (one supplier per invoice)
+import ExcelJS from 'exceljs'
 import { jsPDF } from 'jspdf'
 import { formatDateLine } from '@/lib/formatDateTime'
 import { exportRowsToStyledExcel } from '@/lib/export/csvExport'
@@ -287,7 +288,6 @@ export async function exportPurchaseOrderInvoicesWorkbook(invoices = [], { order
   const list = Array.isArray(invoices) ? invoices.filter(Boolean) : []
   if (!list.length) throw new Error('No invoices to export')
 
-  const { default: ExcelJS } = await import('exceljs')
   const wb = new ExcelJS.Workbook()
   const usedNames = new Set()
 
