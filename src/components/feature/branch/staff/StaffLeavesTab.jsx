@@ -60,7 +60,6 @@ function statusStyles(status) {
 
 export function StaffLeavesTab({
   designations = [],
-  staff = [],
   createOpen = false,
   onCreateOpenChange,
 }) {
@@ -290,7 +289,6 @@ export function StaffLeavesTab({
         open={createOpen}
         onOpenChange={onCreateOpenChange}
         designations={designations}
-        staff={staff}
         onSuccess={fetchLeaves}
       />
 

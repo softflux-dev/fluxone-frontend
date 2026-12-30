@@ -14,4 +14,12 @@ function AmountPctCell({ percent, amount, empty = false, zeroLabel, format = for
 }
 
 export const TaxCell = (props) => <AmountPctCell zeroLabel="Exempt" {...props} />
-export const ProfitCell = (props) => <AmountPctCell {...props} />
+export function ProfitCell(props) {
+  if (props.empty || !(props.amount < 0)) return <AmountPctCell {...props} />
+  return (
+    <div>
+      <AmountPctCell {...props} />
+      <span className="text-xs font-semibold text-red-700">Below cost</span>
+    </div>
+  )
+}

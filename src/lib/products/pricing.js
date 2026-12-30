@@ -1,4 +1,4 @@
-import { priceBreakdown } from './priceMath'
+import { priceBreakdown } from './priceMath.js'
 
 /**
  * Shared pricing helpers (mirror of server/src/utils/pricing.util.js).
@@ -36,7 +36,7 @@ export function finalPriceFromSelling(selling, discountPercent, taxPercent) {
   return priceBreakdown(selling, discountPercent, taxPercent).final
 }
 
-/** Actual margin amount: selling − purchase. */
+/** Pass the discounted, pre-tax selling price for actual profit. */
 export function actualMarginAmount(purchase, selling) {
   const p = Number(purchase) || 0
   const s = Number(selling) || 0

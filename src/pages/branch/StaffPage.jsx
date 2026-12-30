@@ -372,7 +372,6 @@ export function StaffPage() {
         <MotionReveal delay={0.04}>
           <LeavesPanel
             designations={designations}
-            staff={items}
             createOpen={leaveCreateOpen}
             onCreateOpenChange={setLeaveCreateOpen}
             onSubTabChange={setLeaveSubTab}

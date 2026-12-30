@@ -1,4 +1,4 @@
-import { EMPTY_DASH } from '@/lib/products/mapProduct'
+import { EMPTY_DASH, PRODUCT_TYPES } from '@/lib/products/mapProduct'
 
 //
 // Discount & Offers = one promo (offer name wins; else discount %).
@@ -15,13 +15,16 @@ export function resolvePromoLabel(row = {}) {
   }
   if (offer > 0) return `${offer}% Offer`
   if (discount > 0) return `${discount}%`
+  if (row.type !== PRODUCT_TYPES.VARIANT && String(row.discountPercent ?? '').trim() && discount === 0) {
+    return '0%'
+  }
   return null
 }
 
 export function PromotionColumns({ row }) {
   const label = resolvePromoLabel(row)
-  if (!label) {
-    return <span className="text-xs text-slate-400">{EMPTY_DASH}</span>
+  if (!label || label === '0%') {
+    return <span className="text-xs text-slate-500">{label ?? EMPTY_DASH}</span>
   }
 
   return (

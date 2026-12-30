@@ -44,7 +44,7 @@ function promotionLabel(sku) {
     return showPercent ? `${name} \u00b7 ${money(offer)}%` : name
   }
   if (discount > 0) return `${money(discount)}% off`
-  return 'No Discount'
+  return '0%'
 }
 
 const STATUS_PILL = {

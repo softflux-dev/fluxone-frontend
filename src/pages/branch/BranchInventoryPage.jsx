@@ -313,6 +313,9 @@ export function BranchInventoryPage() {
                                     · Disc {pricing.discountPct}%
                                   </span>
                                   <span className="block">
+                                    {pricing.actualProfit.amount < 0 && (
+                                      <strong className="text-red-700">Below cost - </strong>
+                                    )}
                                     Profit {formatMoney(pricing.actualProfit.amount)} ({pricing.actualProfit.percent}%)
                                   </span>
                                 </p>
