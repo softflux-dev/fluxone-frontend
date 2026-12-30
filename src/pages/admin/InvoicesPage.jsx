@@ -199,7 +199,7 @@ function LicenceFileButton({ kind, label, available }) {
       const url = URL.createObjectURL(r.data)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${kind}.pdf`
+      a.download = `${kind.replace('_', '-')}.pdf`
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -268,7 +268,9 @@ function LicenceCard({ license, currency }) {
 
       <div className="flex flex-wrap gap-3">
         <LicenceFileButton kind="contract" label="Download contract" available={license.files.contract} />
-        <LicenceFileButton kind="signed" label="Download signed copy" available={license.files.signed} />
+        <LicenceFileButton kind="nda" label="Download NDA" available={license.files.nda} />
+        <LicenceFileButton kind="signed_contract" label="Download signed contract" available={license.files.signedContract} />
+        <LicenceFileButton kind="signed_nda" label="Download signed NDA" available={license.files.signedNda} />
       </div>
     </div>
   )
