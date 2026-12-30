@@ -13,6 +13,7 @@ import { toastSuccess } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useAdminInvoices, ADMIN_INVOICES_PAGE_SIZE } from '@/hooks/admin/useAdminInvoices'
 import { PlanLimitsCard } from '@/components/admin/PlanLimitsCard'
+import { LicenceBadge } from '@/components/admin/LicenceBadge'
 
 // Company Admin Invoices page (spec §7): plan first, then usage, upcoming invoice and invoices.
 const money = (amount, currency) => `${currency} ${new Intl.NumberFormat('en-GB').format(amount)}`
@@ -220,22 +221,12 @@ function LicenceFileButton({ kind, label, available }) {
   )
 }
 
-function LicenceCard({ license }) {
+function LicenceCard({ license, currency }) {
   const pct = license.milestones.length > 0 ? Math.round((license.paidCount / license.milestones.length) * 100) : 0
   return (
     <div className="mt-4 space-y-4 rounded-xl border border-slate-200 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-slate-500">Licence</p>
-          <p className="text-sm font-semibold">{license.name}</p>
-          <p className="font-mono text-xs text-slate-500">{license.licenceId}</p>
-        </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <dt className="text-slate-500">Issue date</dt><dd className="text-right font-medium">{fmt(license.issueDate)}</dd>
-          {license.productName && (<><dt className="text-slate-500">Product</dt><dd className="text-right font-medium">{license.productName}</dd></>)}
-          <dt className="text-slate-500">Licence fee</dt><dd className="text-right font-medium tnum">{money(license.fee, overview?.currency || 'PKR')}</dd>
-        </dl>
-      </div>
+      <LicenceBadge license={license} />
+      <p className="text-sm text-slate-600">Licence fee <span className="font-semibold tnum">{money(license.fee, currency)}</span></p>
 
       <div>
         <div className="flex items-center justify-between text-xs text-slate-600">
@@ -267,7 +258,7 @@ function LicenceCard({ license }) {
                 <td className="px-3 py-2">{m.seq}. {m.name}</td>
                 <td className="px-3 py-2 text-xs whitespace-nowrap">{fmt(m.sendOn)}</td>
                 <td className="px-3 py-2 text-xs whitespace-nowrap">{fmt(m.dueDate)}</td>
-                <td className="px-3 py-2 text-right tnum whitespace-nowrap">{money(m.amount, overview?.currency || 'PKR')}</td>
+                <td className="px-3 py-2 text-right tnum whitespace-nowrap">{money(m.amount, currency)}</td>
                 <td className="px-3 py-2 text-xs font-medium">{MILESTONE_STATUS[m.status] || m.status}</td>
               </tr>
             ))}
@@ -363,7 +354,7 @@ export default function InvoicesPage() {
                 <div><dt className="text-xs text-slate-500">Plan started</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.startDate)}</dd></div>
                 {!plan.license && <div><dt className="text-xs text-slate-500">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{fmt(plan.nextBillingDate)}</dd></div>}
               </dl>
-              {plan.license && <LicenceCard license={plan.license} />}
+              {plan.license && <LicenceCard license={plan.license} currency={overview.currency} />}
               {plan.pendingPayment && (
                 <p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This plan starts once its first invoice is paid. Until then, your previous plan's limits apply.</p>
               )}
