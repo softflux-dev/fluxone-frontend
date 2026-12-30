@@ -8,7 +8,6 @@ import { BRAND } from '@/lib/constants'
 // Leaves module: My Leave (BM self) + Staff Leave (BM appoints employees)
 export function LeavesPanel({
   designations = [],
-  staff = [],
   createOpen = false,
   onCreateOpenChange,
   onSubTabChange,
@@ -61,7 +60,6 @@ export function LeavesPanel({
       ) : (
         <StaffLeavesTab
           designations={designations}
-          staff={staff}
           createOpen={createOpen}
           onCreateOpenChange={onCreateOpenChange}
         />

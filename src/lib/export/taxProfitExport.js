@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import { exportRowsToCsv, buildRangeExportFileName } from '@/lib/export/csvExport'
 import { formatAmount, normalizeCurrency } from '@/lib/currency'
 import { formatDateTimeInline } from '@/lib/formatDateTime'
-import { actualMarginAmount, actualMarginPercent, finalPriceFromSelling } from '@/lib/products/pricing'
+import { formatMoney, resolveRowPricing } from '@/lib/products/pricingBreakdown'
 import { FINAL_PRICE_FORMULA } from '@/lib/products/pricingFormulaCopy'
 import { displayItemCode } from '@/lib/formatDisplayId'
 
@@ -20,14 +20,8 @@ function productLabel(row = {}) {
 
 function buildRows(items = []) {
   return items.map((p) => {
-    const sellingPrice = Number(p.sellingPrice ?? 0)
-    const discountPercent = Number(p.discountPercent ?? 0)
-    const taxPct = Number(p.taxPct ?? 0)
-    const baseCost = Number(p.baseCost ?? 0)
-    const finalPrice =
-      p.finalPrice ?? finalPriceFromSelling(sellingPrice, discountPercent, taxPct)
-    const profitAmount = p.profitAmount ?? actualMarginAmount(baseCost, sellingPrice)
-    const profitPercent = p.profitPercent ?? actualMarginPercent(baseCost, sellingPrice)
+    const { sellingPrice, taxPct, baseCost, finalPrice, profitAmount, profitPercent } =
+      resolveRowPricing(p)
     return {
       sku: displayItemCode(p),
       product: productLabel(p),
@@ -37,11 +31,11 @@ function buildRows(items = []) {
       sellingPrice: formatAmount(sellingPrice),
       tax: `${formatAmount(p.taxAmount ?? 0)} (${taxPct}%)`,
       finalPrice: formatAmount(finalPrice),
-      profit: `${formatAmount(profitAmount)} (${profitPercent}%)`,
+      profit: `${formatMoney(profitAmount)} (${profitPercent}%)`,
       unitsSold: String(p.unitsSold ?? 0),
       totalRevenue: formatAmount(p.totalRevenue ?? 0),
       totalTax: formatAmount(p.totalTax ?? 0),
-      totalProfit: formatAmount(p.totalProfit ?? 0),
+      totalProfit: formatMoney(p.totalProfit ?? 0),
     }
   })
 }

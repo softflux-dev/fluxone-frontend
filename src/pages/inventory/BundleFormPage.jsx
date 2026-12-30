@@ -173,6 +173,7 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
         cache[row.itemId] = mapProduct({
           id: row.itemId,
           name: row.itemName || row.name || 'Component',
+          purchasePrice: row.purchasePrice,
           sellingPrice: row.sellingPrice ?? row.itemSellingPrice ?? 0,
           quantity: row.itemStock ?? row.itemQuantity ?? 0,
           scale: row.scale || 'unit',
@@ -418,6 +419,10 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resolveItem closes over itemCache/bundleOptions
     [lines, itemCache, bundleOptions],
   )
+
+  const bundleCost = Math.round(
+    lineDetails.reduce((sum, row) => sum + row.item.purchasePrice * row.qty, 0) * 100,
+  ) / 100
 
   const autoTotal = useMemo(
     () => Math.round(lineDetails.reduce((sum, row) => sum + row.lineTotal, 0)),
@@ -1196,6 +1201,16 @@ export function BundleFormPage({ mode = 'create', initialBundle = null, loadingD
               required
             />
             <FieldError message={fieldErrors.sellingPrice} />
+            {lines.length > 0 && lineDetails.length === lines.length && (
+              <div className="text-xs text-slate-600">
+                Purchase per bundle: {money(bundleCost)}
+                {bundlePrice !== '' && bundleCost > Number(bundlePrice) && (
+                  <p role="alert" className="font-semibold text-red-700">
+                    Below cost. The purchase price exceeds the selling price.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Final bundle price</Label>

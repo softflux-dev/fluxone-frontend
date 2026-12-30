@@ -8,7 +8,7 @@ export const PROFIT_PCT_FORMULA =
   'Profit % is target margin on purchase; bulk sets Selling = Purchase × (1 + Profit%). It is not added again on Final.'
 
 export const MARGIN_FORMULA =
-  'Margin = Selling − Purchase (actual). Margin % = (Selling − Purchase) ÷ Purchase × 100'
+  'Profit = Discounted selling price before tax - Purchase. Profit % = Profit / Purchase x 100'
 
 export const TAX_PCT_FORMULA =
   'Tax % is applied on discounted selling for Final (not baked into Selling).'

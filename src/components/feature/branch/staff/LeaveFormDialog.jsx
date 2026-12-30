@@ -12,6 +12,22 @@ import { LeaveDateFields } from './LeaveDateFields'
 import { useFieldErrors } from '@/hooks/shared/useFieldErrors'
 import { useFormBaseline } from '@/hooks/shared/useFormBaseline'
 import { apiClient } from '@/api/api'
+import { endpoints } from '@/api/endpoints'
+
+// Staff Roster is paginated and may have unrelated search filters applied.
+async function loadLeaveStaff(signal) {
+  const staff = new Map()
+  let page = 1
+  while (!signal.aborted) {
+    const result = await apiClient.get(endpoints.branch.staff.list, { page, limit: 50 })
+    if (!result.success) throw new Error(result.error || 'Could not load employees')
+    const { items, pagination } = result.data
+    for (const employee of items) staff.set(employee.id, employee)
+    if (page >= (pagination?.pageCount ?? 1)) break
+    page += 1
+  }
+  return [...staff.values()]
+}
 
 const FIELD_IDS = {
   startDate: 'leave-start',
@@ -26,9 +42,9 @@ export function LeaveFormDialog({
   open,
   onOpenChange,
   designations = [],
-  staff = [],
   onSuccess,
 }) {
+  const [staff, setStaff] = useState(null)
   const [step, setStep] = useState(1)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -41,6 +57,7 @@ export function LeaveFormDialog({
 
   const resetForm = () => {
     setStep(1)
+    setStaff(null)
     setStartDate('')
     setEndDate('')
     setReason('')
@@ -63,6 +80,20 @@ export function LeaveFormDialog({
       selectedEmployees: [],
     })
   }, [open, resetErrors, captureBaseline])
+
+  useEffect(() => {
+    if (!open || step !== 2 || staff !== null) return
+    const controller = new AbortController()
+    const { signal } = controller
+    loadLeaveStaff(signal).then((rows) => {
+      if (!signal.aborted) setStaff(rows)
+    }).catch((error) => {
+      if (signal.aborted) return
+      toastError(error.message)
+      setStep(1)
+    })
+    return () => controller.abort()
+  }, [open, step, staff])
 
   const dirty = isDirty({
     startDate,
@@ -160,7 +191,7 @@ export function LeaveFormDialog({
               <ArrowLeft className="mr-1 size-4" />
               Back
             </Button>
-            <Button type="button" loading={mutating} onClick={handleSave} variant="brand">
+            <Button type="button" loading={mutating} disabled={staff === null} onClick={handleSave} variant="brand">
               Apply & Save
             </Button>
           </>
@@ -203,15 +234,19 @@ export function LeaveFormDialog({
             <strong>Step 2:</strong> Select single or multiple employees.
           </div>
           <div id="leave-employees" tabIndex={-1}>
-            <StaffEmployeeChecklist
-              designations={designations}
-              staff={staff}
-              selectedIds={selectedEmployees}
-              filterDesignation={filterDesignation}
-              onFilterChange={setFilterDesignation}
-              onToggle={handleCheckboxToggle}
-              onSelectAllFiltered={handleSelectAllFiltered}
-            />
+            {staff === null ? (
+              <p role="status" className="py-4 text-center text-sm text-slate-500">Loading employees...</p>
+            ) : (
+              <StaffEmployeeChecklist
+                designations={designations}
+                staff={staff}
+                selectedIds={selectedEmployees}
+                filterDesignation={filterDesignation}
+                onFilterChange={setFilterDesignation}
+                onToggle={handleCheckboxToggle}
+                onSelectAllFiltered={handleSelectAllFiltered}
+              />
+            )}
           </div>
           <FieldError message={fieldErrors.employees} />
         </div>
