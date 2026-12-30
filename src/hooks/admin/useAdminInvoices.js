@@ -20,6 +20,7 @@ function mapOverview(data) {
       startDate: plan.startedAt ? String(plan.startedAt).slice(0, 10) : null,
       nextBillingDate: plan.nextBillingDate,
       pendingPayment: Boolean(plan.pendingPayment),
+      license: plan.license || null,
     },
     scheduled: data?.scheduled || null,
     next: data?.nextInvoice ? mapInvoice({ ...data.nextInvoice, id: data.nextInvoice.displayId, status: 'upcoming', type: 'subscription' }) : null,

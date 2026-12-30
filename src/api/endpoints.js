@@ -52,6 +52,7 @@ export const endpoints = {
       list: '/admin/invoices',
       detail: (id) => `/admin/invoices/${id}`,
       pdf: (id) => `/admin/invoices/${id}/pdf`,
+      licenceFile: (kind) => `/admin/invoices/license/files/${kind}`,
     },
     leaves: {
       list: '/admin/leaves',
