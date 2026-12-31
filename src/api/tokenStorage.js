@@ -8,7 +8,7 @@ const LEGACY_REFRESH_KEY = 'fluxone.auth.refresh'
 const LEGACY_REFRESH_LOCK_KEY = 'fluxone.auth.refreshLock'
 
 // Keys another tab must observe so login and logout stay in sync.
-export const AUTH_STORAGE_KEYS = [TOKEN_KEY, SESSION_ID_KEY, EXPIRES_AT_KEY, USER_KEY]
+const AUTH_STORAGE_KEYS = [TOKEN_KEY, SESSION_ID_KEY, EXPIRES_AT_KEY, USER_KEY]
 
 export function isAuthStorageKey(key) {
   return AUTH_STORAGE_KEYS.includes(key)

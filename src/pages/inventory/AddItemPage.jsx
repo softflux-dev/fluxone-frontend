@@ -683,5 +683,3 @@ export function AddItemPage() {
     </div>
   )
 }
-
-export default AddItemPage

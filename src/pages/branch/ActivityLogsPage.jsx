@@ -40,5 +40,3 @@ export function ActivityLogsPage() {
     </div>
   )
 }
-
-export default ActivityLogsPage

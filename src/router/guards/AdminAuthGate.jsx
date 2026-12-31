@@ -22,5 +22,3 @@ export function AdminAuthGate() {
 
   return <Outlet />
 }
-
-export default AdminAuthGate

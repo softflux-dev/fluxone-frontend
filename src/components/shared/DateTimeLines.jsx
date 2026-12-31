@@ -18,5 +18,3 @@ export function DateTimeLines({
     </span>
   )
 }
-
-export default DateTimeLines

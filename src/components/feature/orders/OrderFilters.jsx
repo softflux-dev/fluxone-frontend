@@ -31,5 +31,3 @@ export function OrderFilters({
     />
   )
 }
-
-export default OrderFilters

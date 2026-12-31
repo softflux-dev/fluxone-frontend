@@ -237,5 +237,3 @@ export function LeaveDetailDialog({
     </FormDialog>
   )
 }
-
-export default LeaveDetailDialog

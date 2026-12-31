@@ -1,4 +1,5 @@
-import { priceBreakdown } from '@/lib/products/priceMath'
+import { priceBreakdown } from './priceMath.js'
+import { actualMarginAmount, actualMarginPercent } from './pricing.js'
 
 const num = (v) => {
   const n = Number(v)
@@ -21,6 +22,10 @@ export function getPricingBreakdown(item) {
   return {
     purchase: round2(purchase),
     profitPct,
+    actualProfit: {
+      amount: actualMarginAmount(purchase, discounted),
+      percent: actualMarginPercent(purchase, discounted),
+    },
     selling: round2(selling),
     discountPct,
     discounted,
@@ -33,3 +38,22 @@ export function getPricingBreakdown(item) {
 
 export const formatMoney = (n) =>
   Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// Admin rows use different field names and may include old, pre-discount margins.
+export function resolveRowPricing(row) {
+  const pricing = getPricingBreakdown({
+    purchasePrice: row.baseCost,
+    sellingPrice: row.sellingPrice,
+    discountPercent: row.discountPercent,
+    offerPercent: row.offerPercent,
+    taxPercent: row.taxPct,
+  })
+  return {
+    baseCost: pricing.purchase,
+    sellingPrice: pricing.selling,
+    discountPct: pricing.discountPct,
+    taxPct: pricing.taxPct,
+    finalPrice: row.finalPrice ?? pricing.final,
+    profitAmount: pricing.actualProfit.amount,
+    profitPercent: pricing.actualProfit.percent,
+  }
+}

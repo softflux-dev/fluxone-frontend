@@ -18,11 +18,7 @@ import {
 } from '@/components/ui/table'
 import { BRAND, UI_RADIUS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
-import {
-  actualMarginAmount,
-  actualMarginPercent,
-  finalPriceFromSelling,
-} from '@/lib/products/pricing'
+import { formatMoney, resolveRowPricing } from '@/lib/products/pricingBreakdown'
 import {
   FINAL_PRICE_FORMULA,
   MARGIN_FORMULA,
@@ -43,23 +39,6 @@ function priceGroupSpan(v) {
     (v.finalPrice ? 2 : 0) + // Discount % + Final
     (v.profit ? 1 : 0)
   )
-}
-
-function resolveRowPricing(p) {
-  const sellingPrice = Number(p.sellingPrice ?? 0)
-  const discountPercent = Number(p.discountPercent ?? 0)
-  const taxPct = Number(p.taxPct ?? 0)
-  const baseCost = Number(p.baseCost ?? 0)
-  const finalPrice =
-    p.finalPrice ?? finalPriceFromSelling(sellingPrice, discountPercent, taxPct)
-  const marginAmount =
-    p.marginAmount ?? actualMarginAmount(baseCost, sellingPrice)
-  const marginPercent =
-    p.marginPercent ?? actualMarginPercent(baseCost, sellingPrice)
-  const profitAmount = p.profitAmount ?? actualMarginAmount(baseCost, sellingPrice)
-  const discountPct = discountPercent
-  const profitPercent = p.profitPercent ?? actualMarginPercent(baseCost, sellingPrice)
-  return { discountPct, sellingPrice, finalPrice, marginAmount, marginPercent, baseCost, profitAmount, profitPercent }
 }
 
 export function TaxProfitTable({
@@ -162,7 +141,6 @@ export function TaxProfitTable({
                 <span className="font-semibold text-slate-700">Formulas: </span> <br />
                 {FINAL_PRICE_FORMULA}. <br />
                 {MARGIN_FORMULA}. <br />
-                Table values: Profit = Selling − Purchase. Profit % = (Selling − Purchase) ÷ Purchase × 100. <br />
                 {PROFIT_PCT_FORMULA}. <br />
                 {TAX_PCT_FORMULA}. <br />
                 {SELLING_PRICE_FORMULA}. <br />
@@ -215,11 +193,16 @@ export function TaxProfitTable({
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         <span
-                          className="inline-flex items-center rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700"
-                          title={PROFIT_PCT_FORMULA}
+                          className={cn(
+                            'inline-flex items-center rounded border px-2 py-0.5 text-xs font-bold',
+                            profitAmount < 0
+                              ? 'border-red-200 bg-red-50 text-red-700'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                          )}
+                          title={MARGIN_FORMULA}
                           aria-label={`Profit ${profitPercent} percent`}
                         >
-                          {profitPercent}%
+                          {profitAmount < 0 && 'Below cost - '}{profitPercent}%
                         </span>
                         <span
                           className="inline-flex items-center rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700"
@@ -253,7 +236,7 @@ export function TaxProfitTable({
                           </p>
                         </div>
                         <p className="text-[10px] text-slate-400" title={MARGIN_FORMULA}>
-                          Profit {formatPlain(profitAmount)} ({profitPercent}%) · Sold {p.unitsSold ?? 0} · Rev {formatPlain(p.totalRevenue ?? 0)}
+                          Profit {formatMoney(profitAmount)} ({profitPercent}%) · Sold {p.unitsSold ?? 0} · Rev {formatPlain(p.totalRevenue ?? 0)}
                         </p>
                       </div>
                     </div>
@@ -415,7 +398,7 @@ export function TaxProfitTable({
 
                       {visibleColumns.profit && (
                         <TableCell className="px-3 py-3">
-                          <ProfitCell percent={profitPercent} amount={profitAmount} format={formatPlain} />
+                          <ProfitCell percent={profitPercent} amount={profitAmount} />
                         </TableCell>
                       )}
 
@@ -436,7 +419,7 @@ export function TaxProfitTable({
 
                       {visibleColumns.totalProfit && (
                         <TableCell className="px-3 py-3 text-xs font-semibold text-slate-800">
-                          {formatPlain(p.totalProfit ?? 0)}
+                          {formatMoney(p.totalProfit ?? 0)}
                         </TableCell>
                       )}
 

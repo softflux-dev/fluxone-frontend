@@ -2,7 +2,7 @@
 // No itemCode in files — Import Ref links rows; server generates item codes on import.
 import { parseProductsImport } from '@/lib/products/productImport'
 
-export const PRODUCT_CSV_HEADERS = [
+const PRODUCT_CSV_HEADERS = [
   'rowKind',
   'importRef',
   'name',
@@ -27,7 +27,7 @@ export const PRODUCT_CSV_HEADERS = [
   'componentQty',
 ]
 
-export function escapeCsvCell(value) {
+function escapeCsvCell(value) {
   const text = String(value ?? '')
   if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`
   return text

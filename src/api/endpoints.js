@@ -43,10 +43,16 @@ export const endpoints = {
       deviceStatus: (id) => `/admin/settings/devices/${id}/status`,
       currency: '/admin/settings/currency',
     },
+    planLimits: {
+      list: '/admin/plan-limits',
+      item: (type, id) => `/admin/plan-limits/${type}/${id}`,
+    },
     invoices: {
+      overview: '/admin/invoices/overview',
       list: '/admin/invoices',
-      summary: '/admin/invoices/summary',
       detail: (id) => `/admin/invoices/${id}`,
+      pdf: (id) => `/admin/invoices/${id}/pdf`,
+      licenceFile: (kind) => `/admin/invoices/license/files/${kind}`,
     },
     leaves: {
       list: '/admin/leaves',

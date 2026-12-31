@@ -120,16 +120,16 @@ export function NotificationBell({ className, onUnreadCountChange }) {
         variant="ghost"
         size="icon"
         className="relative size-9 rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-muted"
-        aria-label="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
         onClick={openDropdown}
       >
-        <Bell className="size-5" />
-        {unreadCount > 0 ? (
-          <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        ) : null}
+        <span className="relative" aria-hidden="true">
+          <Bell className="size-5" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red-600 ring-2 ring-card" />
+          )}
+        </span>
       </Button>
 
       {open ? (
@@ -238,5 +238,3 @@ export function NotificationBell({ className, onUnreadCountChange }) {
     </div>
   )
 }
-
-export default NotificationBell

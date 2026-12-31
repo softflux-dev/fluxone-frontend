@@ -126,5 +126,3 @@ export function PerformanceCriteriaBreakdown({ items = [], previousItems = [] })
     </div>
   )
 }
-
-export default PerformanceCriteriaBreakdown

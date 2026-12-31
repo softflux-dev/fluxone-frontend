@@ -160,5 +160,3 @@ export function DemandRequestsTable({
     </SurfaceCard>
   )
 }
-
-export default DemandRequestsTable

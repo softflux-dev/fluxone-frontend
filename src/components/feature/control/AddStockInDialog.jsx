@@ -528,5 +528,3 @@ if (variantParents.length) {
     </Dialog>
   )
 }
-
-export default AddStockInDialog

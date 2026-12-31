@@ -406,5 +406,3 @@ export function AdminLogsTabFilters({ tab, filters, onChange }) {
     </div>
   )
 }
-
-export default AdminLogsTabFilters

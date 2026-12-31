@@ -48,5 +48,3 @@ export function MovementFilters({
     />
   )
 }
-
-export default MovementFilters

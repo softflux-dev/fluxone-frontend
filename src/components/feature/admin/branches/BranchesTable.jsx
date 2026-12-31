@@ -192,7 +192,7 @@ export function BranchesTable({
                             Branch Staff
                           </TableHead>
                           <TableHead className="px-2 py-3 font-medium whitespace-nowrap sm:px-3">Status</TableHead>
-                          <TableHead className="sticky right-0 z-[1] bg-slate-200/80 dark:bg-muted px-2 py-3 font-medium whitespace-nowrap sm:px-3">
+                          <TableHead className="bg-slate-200/80 dark:bg-muted px-2 py-3 font-medium whitespace-nowrap sm:px-3">
                             Actions
                           </TableHead>
                         </TableRow>
@@ -250,7 +250,7 @@ export function BranchesTable({
                                   {isOpen ? 'Open' : 'Blocked'}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="sticky right-0 z-[1] bg-card px-1.5 py-3 whitespace-nowrap sm:px-3 group-hover:bg-muted">
+                              <TableCell className="bg-card px-1.5 py-3 whitespace-nowrap sm:px-3 group-hover:bg-muted">
                                 <BranchRowActions
                                   branch={b}
                                   mutating={mutating}

@@ -55,5 +55,3 @@ export function RouteErrorPage() {
     </div>
   )
 }
-
-export default RouteErrorPage

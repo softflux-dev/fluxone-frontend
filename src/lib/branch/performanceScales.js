@@ -1,7 +1,7 @@
 // Versioned scoring scale — any positive total of criterion maxes is accepted
 // (final score is normalized to a percentage out of 100).
 
-export const SCALE_MAX_POINTS_MSG =
+const SCALE_MAX_POINTS_MSG =
   'Maximum points must be a whole number greater than 0.'
 
 export const SCALE_SUM_TARGET = 100
@@ -46,17 +46,13 @@ export function formatScorePercent(value) {
   return `${Number(value || 0).toFixed(0)}%`
 }
 
-export function isScaleSumValid(criteria = []) {
-  return sumScalePoints(criteria) > 0
-}
-
 // True when the draft criterion maxes already reach or exceed the 100-point cap
 export function isScaleSumOverTarget(criteria = []) {
   return sumScalePoints(criteria) >= SCALE_SUM_TARGET
 }
 
 // Stable compare for draft vs published criteria (order-independent)
-export function criteriaSignature(criteria = []) {
+function criteriaSignature(criteria = []) {
   return [...criteria]
     .map((c) => {
       const key = c.id || c._localKey || ''

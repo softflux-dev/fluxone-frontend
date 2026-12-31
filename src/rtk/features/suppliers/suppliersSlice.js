@@ -66,36 +66,32 @@ export const createSupplier = createAsyncThunk(
     if (!result.success) return rejectWithValue(result.error || 'Create failed')
     const filters = { ...getState().suppliers.filters, page: 1 }
     dispatch(setSupplierFilters(filters))
-    // Refresh list in background — do not block form close / toast (QA tc-IM-suppliers091)
-    void dispatch(fetchSuppliers(filters))
     return { success: true, data: mapSupplier(result.data) }
   },
 )
 
 export const updateSupplier = createAsyncThunk(
   'suppliers/update',
-  async ({ id, fields }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, fields }, { rejectWithValue }) => {
     const body = buildSupplierPayload(fields)
     const result = await apiClient.patch(endpoints.suppliers.update(id), body)
     if (!result.success) return rejectWithValue(result.error || 'Update failed')
-    void dispatch(fetchSuppliers(getState().suppliers.filters))
     return { success: true, data: mapSupplier(result.data) }
   },
 )
 
 export const deleteSupplier = createAsyncThunk(
   'suppliers/delete',
-  async (id, { getState, dispatch, rejectWithValue }) => {
+  async (id, { rejectWithValue }) => {
     const result = await apiClient.delete(endpoints.suppliers.remove(id))
     if (!result.success) return rejectWithValue(result.error || 'Delete failed')
-    void dispatch(fetchSuppliers(getState().suppliers.filters))
     return result
   },
 )
 
 export const setSupplierActive = createAsyncThunk(
   'suppliers/setActive',
-  async ({ id, isActive }, { getState, rejectWithValue }) => {
+  async ({ id, isActive }, { rejectWithValue }) => {
     const result = await apiClient.patch(endpoints.suppliers.status(id), { isActive })
     if (!result.success) return rejectWithValue(result.error || 'Status update failed')
     return { id, isActive, data: mapSupplier(result.data) }
@@ -123,16 +119,19 @@ const suppliersSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchSuppliers.pending, (state) => {
+      .addCase(fetchSuppliers.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId
         state.loading = true
         state.error = null
       })
       .addCase(fetchSuppliers.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = action.payload.items
         state.pagination = action.payload.pagination
       })
       .addCase(fetchSuppliers.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = []
         state.error = action.payload || action.error.message
@@ -172,10 +171,12 @@ const suppliersSlice = createSlice({
         const { id, isActive, data } = action.payload
         const activeFilter = state.filters.active
         const shouldRemove =
-          (activeFilter === true && !isActive) || (activeFilter === false && isActive)
+          ((activeFilter === 'active' || activeFilter === true) && !isActive) ||
+          ((activeFilter === 'inactive' || activeFilter === false) && isActive)
         if (shouldRemove) {
+          const previousLength = state.items.length
           state.items = state.items.filter((row) => row.id !== id)
-          if (state.pagination.total > 0) state.pagination.total -= 1
+          if (state.items.length < previousLength && state.pagination.total > 0) state.pagination.total -= 1
         } else {
           state.items = state.items.map((row) =>
             row.id === id ? { ...row, ...(data || {}), isActive } : row,

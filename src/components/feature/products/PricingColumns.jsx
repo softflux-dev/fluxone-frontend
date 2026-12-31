@@ -19,6 +19,7 @@ export function priceOrDash(row, value) {
 // Compact stacked block (mobile cards)
 export function PricingColumns({ row }) {
   const isVariantParent = row.type === PRODUCT_TYPES.VARIANT
+  const pricing = isVariantParent ? null : getPricingBreakdown(row)
 
   return (
     <div className="space-y-0.5 text-xs leading-snug">
@@ -37,7 +38,7 @@ export function PricingColumns({ row }) {
       <p title={TAX_PCT_FORMULA}>
         <span className="text-slate-400">Tax</span>{' '}
         <span className="font-medium text-slate-700">
-          {isVariantParent ? EMPTY_DASH : formatMoney(getPricingBreakdown(row).taxAmount)}
+          {pricing ? formatMoney(pricing.taxAmount) : EMPTY_DASH}
         </span>
         <span className="text-slate-400"> ({Number(row.taxPercent || 0)}%)</span>
         {row.taxNames?.length ? (
@@ -50,6 +51,14 @@ export function PricingColumns({ row }) {
           {isVariantParent ? EMPTY_DASH : money(row.finalPrice)}
         </span>
       </p>
+      {pricing && (
+        <p>
+          <span className="text-slate-400">Profit</span>{' '}
+          <span className="font-semibold text-slate-800">
+            {formatMoney(pricing.actualProfit.amount)} ({pricing.actualProfit.percent}%)
+          </span>
+        </p>
+      )}
     </div>
   )
 }

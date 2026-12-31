@@ -28,7 +28,7 @@ const STATUS_OPTIONS = [
   { value: 'inactive', label: 'Inactive' },
 ]
 
-export function CategoriesPage() {
+function CategoriesPage() {
   const {
     catalog,
     catalogLoading,

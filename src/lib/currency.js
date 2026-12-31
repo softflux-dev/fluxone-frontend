@@ -1,6 +1,6 @@
 // Supported system currencies (keep in sync with server/src/utils/currency.util.js)
 
-export const SUPPORTED_CURRENCIES = [
+const SUPPORTED_CURRENCIES = [
   { code: 'PKR', symbol: '₨', label: 'PKR (₨)' },
   { code: 'USD', symbol: '$', label: 'USD ($)' },
   { code: 'EUR', symbol: '€', label: 'EUR (€)' },
@@ -12,7 +12,7 @@ export const DEFAULT_CURRENCY = 'PKR'
 
 const CODE_SET = new Set(SUPPORTED_CURRENCIES.map((c) => c.code))
 
-export function isSupportedCurrency(code) {
+function isSupportedCurrency(code) {
   return CODE_SET.has(String(code || '').toUpperCase())
 }
 

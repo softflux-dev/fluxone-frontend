@@ -17,7 +17,7 @@ export const ACTIVITY_SOURCES = Object.freeze([
   { value: 'system', label: 'System' },
 ])
 
-export function titleCaseSlug(slug) {
+function titleCaseSlug(slug) {
   return String(slug || '')
     .split(/[_-]+/)
     .filter(Boolean)

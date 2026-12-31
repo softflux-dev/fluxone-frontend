@@ -1,7 +1,7 @@
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp'
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024
-export const IMAGE_MAX_LABEL = '10 MB'
-export const IMAGE_FORMATS_LABEL = 'JPEG, PNG, or WebP'
+const IMAGE_MAX_BYTES = 10 * 1024 * 1024
+const IMAGE_MAX_LABEL = '10 MB'
+const IMAGE_FORMATS_LABEL = 'JPEG, PNG, or WebP'
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
@@ -36,7 +36,7 @@ export function formatImageBytes(bytes) {
 }
 
 // Extract a display filename from a stored image URL (e.g. Asad.jpeg).
-export function imageFileNameFromUrl(url) {
+function imageFileNameFromUrl(url) {
   if (!url || typeof url !== 'string') return ''
   try {
     const withoutQuery = url.split('?')[0]
@@ -48,7 +48,7 @@ export function imageFileNameFromUrl(url) {
 }
 
 // Shorten hash-like storage keys for UI (keep extension when present).
-export function shortenImageFileName(name, maxChars = 28) {
+function shortenImageFileName(name, maxChars = 28) {
   const raw = String(name || '').trim()
   if (!raw) return 'image'
   if (raw.length <= maxChars) return raw

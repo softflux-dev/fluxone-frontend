@@ -31,5 +31,3 @@ export function ViewVariantsButton({
     </Button>
   )
 }
-
-export default ViewVariantsButton

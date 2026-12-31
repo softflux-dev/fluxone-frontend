@@ -130,5 +130,3 @@ export function DeleteEntityDialog({
     </Dialog>
   )
 }
-
-export default DeleteEntityDialog

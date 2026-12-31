@@ -1,3 +1,4 @@
+import { roleDisplayName } from '@/lib/nav'
 import { EmployeeDisplay } from '@/components/shared/EmployeeDisplay'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -14,9 +15,12 @@ export function StaffEmployeeChecklist({
   onSelectAllFiltered,
   selectedLabel = 'Selected',
 }) {
+  const selectedName = designations.find((d) => String(d.id) === filterDesignation)?.name
   const filteredStaff = staff.filter((member) => {
-    if (filterDesignation && member.designationId !== filterDesignation) return false
-    return true
+    if (!filterDesignation || String(member.designationId) === filterDesignation) return true
+    if (member.designationId || !selectedName) return false
+    const name = member.designation || roleDisplayName(member.role)
+    return name.trim().toLowerCase() === selectedName.trim().toLowerCase()
   })
 
   return (
@@ -71,5 +75,3 @@ export function StaffEmployeeChecklist({
     </div>
   )
 }
-
-export default StaffEmployeeChecklist

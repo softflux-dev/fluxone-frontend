@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Trash2 } from 'lucide-react'
+import { useDebouncedValue } from '@/hooks/shared/useDebouncedValue'
 import { OrderCatalogueResults } from '@/components/feature/orders/OrderCatalogueResults'
 import { OrderItemFilters } from '@/components/feature/orders/OrderItemFilters'
 import { OrderLinesTable } from '@/components/feature/orders/OrderLinesTable'
@@ -15,6 +16,7 @@ import {
   emptyOrderFilters,
   isNormalProduct,
   isOrderableSku,
+  orderableDisplayName,
 } from '@/lib/orders/orderGenerate'
 import { deriveVariantAxes } from '@/lib/products/variantAxes'
 import {
@@ -23,8 +25,15 @@ import {
 } from '@/hooks/inventory/useInventoryControl'
 import { cn } from '@/lib/utils'
 
+function matchesOrderSearch(product, query) {
+  const term = query.toLowerCase()
+  return [orderableDisplayName(product), product.itemCode, product.barcode, getDisplayId(product)]
+    .some((value) => String(value ?? '').toLowerCase().includes(term))
+}
+
 // Parent: one supplier company block — filters, catalogue, lines
 export function OrderCompanyBlock({
+  searchable = false,
   index = 0,
   block,
   suppliers = [],
@@ -42,6 +51,8 @@ export function OrderCompanyBlock({
   const [loadingCatalogue, setLoadingCatalogue] = useState(false)
 
   const filters = block.filters || emptyOrderFilters()
+  const search = searchable ? filters.search?.trim() || '' : ''
+  const query = useDebouncedValue(search)
   const lines = block.lines || []
   // Mandatory sequence — catalogue locked until a supplier company is selected
   const supplierReady = Boolean(block.supplierId)
@@ -209,10 +220,14 @@ export function OrderCompanyBlock({
               return true
             })
           }
+          if (query && !matchesOrderSearch(selectedProduct, query)) {
+            rows = rows.filter((child) => matchesOrderSearch(child, query))
+          }
           if (!cancelled) setCatalogue(rows)
           return
         }
         const result = await fetchControlProductOptions({
+          q: query || undefined,
           categoryId: filters.categoryId || undefined,
           subcategoryId: filters.subcategoryId || undefined,
           limit: 100,
@@ -241,7 +256,9 @@ export function OrderCompanyBlock({
                   detail.success && Array.isArray(detail.data?.variants)
                     ? detail.data.variants
                     : []
-                return variants.filter(isOrderableSku)
+                const orderable = variants.filter(isOrderableSku)
+                if (!query || matchesOrderSearch(parent, query)) return orderable
+                return orderable.filter((child) => matchesOrderSearch(child, query))
               }),
             )
             if (cancelled) return
@@ -261,6 +278,7 @@ export function OrderCompanyBlock({
     }
   }, [
     supplierReady,
+    query,
     filters.categoryId,
     filters.subcategoryId,
     filters.productType,
@@ -380,6 +398,7 @@ export function OrderCompanyBlock({
       ) : (
         <>
           <OrderItemFilters
+            searchable={searchable}
             filters={filters}
             categoryOptions={categoryOptions}
             subcategoryOptions={subcategoryOptions}
@@ -396,7 +415,7 @@ export function OrderCompanyBlock({
           <OrderCatalogueResults
             items={catalogue}
             addedProductIds={addedIds}
-            loading={loadingCatalogue}
+            loading={loadingCatalogue || search !== query}
             onAdd={handleAdd}
           />
 
@@ -410,5 +429,3 @@ export function OrderCompanyBlock({
     </section>
   )
 }
-
-export default OrderCompanyBlock

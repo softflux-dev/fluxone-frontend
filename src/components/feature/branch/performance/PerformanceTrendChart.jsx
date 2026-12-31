@@ -177,5 +177,3 @@ export function PerformanceTrendChart({ chart, onPointClick }) {
     </div>
   )
 }
-
-export default PerformanceTrendChart

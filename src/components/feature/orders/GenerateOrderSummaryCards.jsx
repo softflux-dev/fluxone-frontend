@@ -38,5 +38,3 @@ export function GenerateOrderSummaryCards({
     </StatsGrid>
   )
 }
-
-export default GenerateOrderSummaryCards

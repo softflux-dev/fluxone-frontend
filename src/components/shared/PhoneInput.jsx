@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export const COUNTRY_CODES = [
+const COUNTRY_CODES = [
   { code: '+92', iso: 'PK', name: 'Pakistan', flag: '🇵🇰', maxLen: 10, placeholder: '3001234567' },
   { code: '+1', iso: 'US', name: 'United States', flag: '🇺🇸', maxLen: 10, placeholder: '2025550123' },
   { code: '+44', iso: 'GB', name: 'United Kingdom', flag: '🇬🇧', maxLen: 10, placeholder: '7911123456' },
@@ -22,7 +22,7 @@ export const COUNTRY_CODES = [
   { code: '+973', iso: 'BH', name: 'Bahrain', flag: '🇧🇭', maxLen: 8, placeholder: '36123456' },
 ]
 
-export function parsePhoneNumber(rawVal) {
+function parsePhoneNumber(rawVal) {
   if (!rawVal) return { countryCode: '+92', nationalNumber: '' }
   const str = String(rawVal).trim().replace(/[\s()-]/g, '')
   if (!str) return { countryCode: '+92', nationalNumber: '' }
@@ -178,5 +178,3 @@ export function PhoneInput({
     </div>
   )
 }
-
-export default PhoneInput

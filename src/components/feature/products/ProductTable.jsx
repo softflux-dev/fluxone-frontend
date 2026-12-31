@@ -303,7 +303,6 @@ export function ProductTable({
           </div>
 
           {/*
-            Desktop pins: Select + Name (left), Actions (right).
             Select / Name / Barcode / Actions share one vertical line (rowSpan 2).
           */}
           <div className="hidden md:block">
@@ -313,10 +312,9 @@ export function ProductTable({
                 className="min-w-[1314px] table-fixed border-separate border-spacing-0 text-left text-sm"
               >
                 <colgroup>
-                  {/* Left pins */}
                   <col style={{ width: TABLE_PIN.select }} />
                   <col style={{ width: TABLE_PIN.identity }} />
-                  {/* Scrollable middle — widths sized so long labels do not collide */}
+                  {/* Product details — widths sized so long labels do not collide */}
                   <col style={{ width: 120 }} />
                   <col style={{ width: 90 }} />
                   <col style={{ width: 90 }} />
@@ -328,20 +326,19 @@ export function ProductTable({
                   <col style={{ width: 132 }} />
                   <col style={{ width: 128 }} />
                   <col style={{ width: TABLE_PIN.status }} />
-                  {/* Right pin */}
                   <col style={{ width: 260 }} />
                 </colgroup>
 
                 <TableHeader>
                   {/*
-                    Row 1 — single-line pins + groups.
+                    Row 1 — single-line columns + groups.
                     rowSpan={2} on Select/Name/Barcode/Actions = one shared baseline.
                   */}
                   <TableRow className="text-[11px] tracking-wide text-slate-500 uppercase">
-                    <TableSelectHead sticky rowSpan={2} className="align-middle">
+                    <TableSelectHead rowSpan={2} className="align-middle">
                       {selectAllCheckbox}
                     </TableSelectHead>
-                    <TableIdentityHead sticky rowSpan={2} className="align-middle">
+                    <TableIdentityHead rowSpan={2} className="align-middle">
                       Name
                     </TableIdentityHead>
                     <TableHead rowSpan={2} className="px-2 py-2 align-middle font-semibold whitespace-nowrap">
@@ -361,7 +358,7 @@ export function ProductTable({
                       Inventory stock
                     </TableHead>
                     <TableStatusHead rowSpan={2} className="align-middle" />
-                    <TableActionsHead sticky width={260} rowSpan={2} className="align-middle">
+                    <TableActionsHead style={{ width: 260 }} rowSpan={2} className="align-middle">
                       Action
                     </TableActionsHead>
                   </TableRow>
@@ -379,15 +376,14 @@ export function ProductTable({
                 <TableBody>
                   {list.map((row) => (
                     <TableRow key={row.id} className="hover:bg-slate-50">
-                      {/* Left sticky */}
-                      <TableSelectCell sticky>
+                      <TableSelectCell>
                         <Checkbox
                           checked={!!isRowSelected?.(row.id)}
                           onChange={() => onToggleRow?.(row.id)}
                           aria-label={`Select ${row.name || 'product'}`}
                         />
                       </TableSelectCell>
-                      <TableIdentityCell sticky>
+                      <TableIdentityCell>
                         <div
                           className="flex items-center gap-2 overflow-hidden"
                           style={{ width: TABLE_PIN.identity - 16 }}
@@ -435,8 +431,7 @@ export function ProductTable({
                       </TableCell>
                       <TableCell className="px-2 py-3 whitespace-nowrap">
                         <ProfitCell
-                          percent={row.profitPercent}
-                          amount={getPricingBreakdown(row).final - getPricingBreakdown(row).purchase}
+                          {...getPricingBreakdown(row).actualProfit}
                           empty={row.type === PRODUCT_TYPES.VARIANT}
                         />
                       </TableCell>
@@ -456,8 +451,7 @@ export function ProductTable({
                         />
                       </TableStatusCell>
 
-                      {/* Right sticky — Actions only */}
-                      <TableActionsCell sticky width={260}>
+                      <TableActionsCell style={{ width: 260 }}>
                         <ProductRowActions
                           row={row}
                           onView={onView}

@@ -5,6 +5,7 @@ import { endpoints } from '@/api/endpoints'
 import { mapPurchaseHistory, mapPurchaseOrder } from '@/lib/orders/mapPurchaseOrder'
 import { mapSupplier } from '@/lib/suppliers/mapSupplier'
 import { mapProduct } from '@/lib/products/mapProduct'
+import { invalidateProductCatalog } from '@/lib/products/productCatalogCache'
 import { downloadPurchaseOrderPdf } from '@/lib/export/pdfDownload'
 import {
   canDownloadPurchaseOrderInvoices,
@@ -81,7 +82,7 @@ export const loadOrderFormOptions = createAsyncThunk('orders/loadFormOptions', a
     (async () => {
       const all = []
       let page = 1
-      let pageCount = 1
+      let pageCount
       do {
         const result = await apiClient.get(endpoints.products.list, {
           type: 'single',
@@ -165,46 +166,42 @@ export const generateOrder = createAsyncThunk(
     if (!result.success) return rejectWithValue(result.error || 'Generate failed')
     const filters = { ...getState().orders.filters, page: 1 }
     dispatch(setOrderFilters(filters))
-    void dispatch(fetchOrders(filters))
     return { success: true, data: mapPurchaseOrder(result.data) }
   },
 )
 
 export const updatePendingOrder = createAsyncThunk(
   'orders/updatePending',
-  async ({ id, ...payload }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, ...payload }, { rejectWithValue }) => {
     const result = await apiClient.patch(endpoints.orders.update(id), payload)
     if (!result.success) return rejectWithValue(result.error || 'Update failed')
-    void dispatch(fetchOrders(getState().orders.filters))
     return { success: true, data: mapPurchaseOrder(result.data) }
   },
 )
 
 export const approveOrder = createAsyncThunk(
   'orders/approve',
-  async (id, { getState, dispatch, rejectWithValue }) => {
+  async (id, { rejectWithValue }) => {
     const result = await apiClient.post(endpoints.orders.approve(id), {})
     if (!result.success) return rejectWithValue(result.error || 'Approve failed')
-    void dispatch(fetchOrders(getState().orders.filters))
     return { success: true, data: mapPurchaseOrder(result.data) }
   },
 )
 
 export const rejectOrder = createAsyncThunk(
   'orders/reject',
-  async ({ id, rejectionNotes }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, rejectionNotes }, { rejectWithValue }) => {
     const result = await apiClient.post(endpoints.orders.reject(id), {
       rejectionNotes: rejectionNotes || undefined,
     })
     if (!result.success) return rejectWithValue(result.error || 'Reject failed')
-    void dispatch(fetchOrders(getState().orders.filters))
     return { success: true, data: mapPurchaseOrder(result.data) }
   },
 )
 
 export const recordOrderReceival = createAsyncThunk(
   'orders/recordReceival',
-  async ({ id, lines, notes, notReceived  }, { getState, dispatch, rejectWithValue }) => {
+  async ({ id, lines, notes, notReceived  }, { dispatch, rejectWithValue }) => {
     const result = await apiClient.post(endpoints.orders.receivals(id), {
       lines,
       notes: notes || undefined,
@@ -216,7 +213,7 @@ export const recordOrderReceival = createAsyncThunk(
       void dispatch(fetchOrderDetail({ id, force: true }))
       return rejectWithValue(result.error || 'Receival failed')
     }
-    void dispatch(fetchOrders(getState().orders.filters))
+    invalidateProductCatalog()
     const order = result.data?.order
       ? mapPurchaseOrder(result.data.order)
       : mapPurchaseOrder(result.data)
@@ -226,10 +223,9 @@ export const recordOrderReceival = createAsyncThunk(
 
 export const completeOrderReceival = createAsyncThunk(
   'orders/completeReceival',
-  async (id, { getState, dispatch, rejectWithValue }) => {
+  async (id, { rejectWithValue }) => {
     const result = await apiClient.post(endpoints.orders.complete(id), {})
     if (!result.success) return rejectWithValue(result.error || 'Mark complete failed')
-    void dispatch(fetchOrders(getState().orders.filters))
     return { success: true, data: mapPurchaseOrder(result.data) }
   },
 )
@@ -299,6 +295,7 @@ const ordersSlice = createSlice({
       state.filters = next
     },
     clearOrderDetail(state) {
+      state.detailRequestId = null
       state.selected = null
       state.history = null
       state.detailLoading = false
@@ -308,16 +305,19 @@ const ordersSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchOrders.pending, (state) => {
+      .addCase(fetchOrders.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId
         state.loading = true
         state.error = null
       })
       .addCase(fetchOrders.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = action.payload.items
         state.pagination = action.payload.pagination
       })
       .addCase(fetchOrders.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.items = []
         state.error = action.payload || action.error.message
@@ -327,18 +327,21 @@ const ordersSlice = createSlice({
         state.productOptions = action.payload.products
       })
       .addCase(fetchOrderDetail.pending, (state, action) => {
+        state.detailRequestId = action.meta.requestId
         const { id } = resolveDetailArg(action.meta.arg)
         state.detailLoading = true
         state.detailLoadingId = id
         state.detailError = null
       })
       .addCase(fetchOrderDetail.fulfilled, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return
         state.detailLoading = false
         state.detailLoadingId = null
         state.detailError = null
         state.selected = action.payload.data
       })
       .addCase(fetchOrderDetail.rejected, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return
         // Skipped by condition — do not clear loading/error from a real in-flight request
         if (action.error?.name === 'ConditionError') return
         state.detailLoading = false

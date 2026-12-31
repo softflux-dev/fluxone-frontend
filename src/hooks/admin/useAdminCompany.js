@@ -15,7 +15,7 @@ const EMPTY_COMPANY = {
 }
 
 // JSON body, or multipart FormData when a new logo File is selected.
-export function buildAdminCompanyPayload(fields) {
+function buildAdminCompanyPayload(fields) {
   const base = {
     name: String(fields.name || '').trim(),
     contactNumbers: String(fields.contactNumbers || '').trim(),

@@ -250,5 +250,3 @@ export function DailyPriceReviewDialog({ open, onOpenChange, onChanged }) {
     </Dialog>
   )
 }
-
-export default DailyPriceReviewDialog

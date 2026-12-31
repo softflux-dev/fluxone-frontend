@@ -100,13 +100,15 @@ const branchDashboardSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchBranchDashboard.pending, (state) => {
+      .addCase(fetchBranchDashboard.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId
         state.loading = true
         state.error = null
       })
       // Range is owned by setBranchDashboardRange. Responses must not write it back,
       // or a clamped server-side date re-triggers the fetch effect.
       .addCase(fetchBranchDashboard.fulfilled, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.data = action.payload.data
         state.source = action.payload.source
@@ -114,6 +116,7 @@ const branchDashboardSlice = createSlice({
         state.updatedAt = new Date().toISOString()
       })
       .addCase(fetchBranchDashboard.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return
         state.loading = false
         state.data = emptyBranchDashboard(state.to)
         state.source = 'live'

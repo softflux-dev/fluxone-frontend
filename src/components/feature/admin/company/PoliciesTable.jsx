@@ -240,5 +240,3 @@ export function PoliciesTable({
     </SurfaceCard>
   )
 }
-
-export default PoliciesTable

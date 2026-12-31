@@ -4,5 +4,3 @@ import { BundleFormPage } from '@/pages/inventory/BundleFormPage'
 export function AddBundlePage() {
   return <BundleFormPage mode="create" />
 }
-
-export default AddBundlePage

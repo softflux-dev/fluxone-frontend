@@ -28,8 +28,3 @@ export function normalizeWholeNumber(
   if (max != null && Number.isFinite(Number(max)) && n > Number(max)) n = Number(max)
   return n
 }
-
-export function toWholeNumber(value, fallback = 0) {
-  const n = Math.trunc(Number(value))
-  return Number.isFinite(n) ? n : fallback
-}

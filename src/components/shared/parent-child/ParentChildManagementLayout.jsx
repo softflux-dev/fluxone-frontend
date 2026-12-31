@@ -129,5 +129,3 @@ function TabPill({ active, label, onClick }) {
     </button>
   )
 }
-
-export default ParentChildManagementLayout

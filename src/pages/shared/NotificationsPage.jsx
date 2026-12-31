@@ -20,8 +20,6 @@ import { DateRangeFields } from '@/components/shared/DateRangeFields'
 import { ArrowDownNarrowWide, ArrowUpWideNarrow, Calendar, ChevronDown } from 'lucide-react'
 import { formatDateLine } from '@/lib/formatDateTime'
 
-const FILTER_CONTROL_CLASS =
-  'h-9 rounded-md border border-border bg-white px-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
 // Outline buttons: keep border + text readable on dark surfaces
 const OUTLINE_DARK =
   'dark:border-slate-600 dark:bg-transparent dark:text-slate-100 dark:hover:bg-slate-800 dark:disabled:text-slate-500'
@@ -178,18 +176,35 @@ const isLast = page * pageSize >= total
     </div>
 
     <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-      <Button
-        type="button"
-        variant="outline"
-        className={cn('h-11 max-w-full justify-start rounded-xl', OUTLINE_DARK)}
-        aria-expanded={showDateRange}
-        aria-controls="notification-date-range"
-        onClick={() => setShowDateRange((open) => !open)}
-      >
-        <Calendar className="size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">Date range: {dateRangeLabel}</span>
-        <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-      </Button>
+      <div className="flex max-w-full flex-wrap items-center gap-2 sm:flex-nowrap">
+        <Button
+          type="button"
+          variant="outline"
+          className={cn('h-11 min-w-0 max-w-full justify-start rounded-xl', OUTLINE_DARK)}
+          aria-expanded={showDateRange}
+          aria-controls="notification-date-range"
+          onClick={() => setShowDateRange((open) => !open)}
+        >
+          <Calendar className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Date range: {dateRangeLabel}</span>
+          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+        </Button>
+        <div id="notification-date-range" className="max-w-full" hidden={!showDateRange}>
+          <DateRangeFields
+            idPrefix="notification-date"
+            from={fromDate}
+            to={toDate}
+            compact
+            showIcon={false}
+            className="max-w-full sm:h-11 sm:flex-nowrap"
+            onChange={({ from, to }) => {
+              setFromDate(from)
+              setToDate(to)
+              setPage(1)
+            }}
+          />
+        </div>
+      </div>
 
       <div className="relative max-w-full">
         <SortIcon
@@ -222,20 +237,6 @@ const isLast = page * pageSize >= total
         Clear filters
       </button>
     </div>
-  </div>
-
-  <div id="notification-date-range" hidden={!showDateRange}>
-    <DateRangeFields
-      idPrefix="notification-date"
-      from={fromDate}
-      to={toDate}
-      className="pt-2 sm:justify-end"
-      onChange={({ from, to }) => {
-        setFromDate(from)
-        setToDate(to)
-        setPage(1)
-      }}
-    />
   </div>
 
   {dateError && (
@@ -372,5 +373,3 @@ const isLast = page * pageSize >= total
     </div>
   )
 }
-
-export default NotificationsPage

@@ -201,5 +201,3 @@ export function VariantValueDialog({
     </Dialog>
   )
 }
-
-export default VariantValueDialog

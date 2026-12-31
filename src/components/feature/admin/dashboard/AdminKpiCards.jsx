@@ -99,5 +99,3 @@ export function AdminKpiCards({ kpis = {}, marginSummary = null, companyMarginPc
     </div>
   )
 }
-
-export default AdminKpiCards

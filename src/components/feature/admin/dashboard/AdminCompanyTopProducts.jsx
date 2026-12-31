@@ -104,5 +104,3 @@ export function AdminCompanyTopProducts({ top = [], lowest = [], colorMap, total
     </SurfaceCard>
   )
 }
-
-export default AdminCompanyTopProducts

@@ -129,5 +129,3 @@ export function OrderLinesTable({
     </div>
   )
 }
-
-export default OrderLinesTable

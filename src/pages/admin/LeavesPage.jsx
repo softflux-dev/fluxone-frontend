@@ -434,5 +434,3 @@ export function LeavesPage() {
     </div>
   )
 }
-
-export default LeavesPage

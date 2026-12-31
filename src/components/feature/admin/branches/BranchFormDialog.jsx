@@ -1,3 +1,4 @@
+import { AccountEmailSendButton, AccountEmailVerification, useAccountEmailVerification } from '@/components/shared/AccountEmailVerification'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -34,6 +35,11 @@ export function BranchFormDialog({
   mutating,
   onSubmit,
 }) {
+  const verification = useAccountEmailVerification({
+    open: open && !editingBranch, endpoint: '/admin/branches/email-verification',
+    data: { name: formData.name.trim(), managerEmail: formData.managerEmail.trim() },
+    email: formData.managerEmail, ready: Boolean(formData.name.trim()),
+  })
   return (
           <Dialog open={open} onOpenChange={onOpenChange} dirty={dirty}>
             <DialogContent className="max-w-full sm:max-w-xl md:max-w-2xl">
@@ -50,7 +56,7 @@ export function BranchFormDialog({
                 <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>
               ) : null}
 
-              <form onSubmit={onSubmit} className="space-y-4 pt-2" noValidate>
+              <form onSubmit={(event) => onSubmit(event, verification.id)} className="space-y-4 pt-2" noValidate>
                 <div className="space-y-3">
                   <h5 className="text-xs font-bold uppercase tracking-wider text-purple-900 border-b border-slate-100 pb-1">
                     Branch Details
@@ -228,24 +234,28 @@ export function BranchFormDialog({
                       <Label htmlFor="mgrEmail" className="text-xs">
                         Email (login) *
                       </Label>
-                      <Input
-                        id="mgrEmail"
-                        type="email"
-                        placeholder="e.g. bm.wah@softwareflux.com"
-                        value={formData.managerEmail}
-                        onChange={(e) => {
-                          setFormData({ ...formData, managerEmail: e.target.value })
-                          clearField('managerEmail')
-                        }}
-                        aria-invalid={Boolean(fieldErrors.managerEmail)}
-                        className={fieldErrorClass(fieldErrors.managerEmail)}
-                      />
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="mgrEmail"
+                          type="email"
+                          placeholder="e.g. bm.wah@softwareflux.com"
+                          value={formData.managerEmail}
+                          onChange={(e) => {
+                            setFormData({ ...formData, managerEmail: e.target.value })
+                            clearField('managerEmail')
+                          }}
+                          aria-invalid={Boolean(fieldErrors.managerEmail)}
+                          className={`min-w-0 flex-1 ${fieldErrorClass(fieldErrors.managerEmail)}`}
+                        />
+                        {!editingBranch && <AccountEmailSendButton verification={verification} disabled={mutating} />}
+                      </div>
                       {editingBranch ? (
                         <p className="text-[11px] text-slate-500">
                           Changing this updates the manager's login. Password stays the same; they are emailed at both addresses.
                         </p>
                       ) : null}
                       <FieldError message={fieldErrors.managerEmail} />
+                      {!editingBranch && <AccountEmailVerification verification={verification} disabled={mutating} />}
                     </div>
 
                     <div className="space-y-1">
@@ -326,6 +336,7 @@ export function BranchFormDialog({
                   <Button
                     type="submit"
                     loading={mutating}
+                    disabled={!editingBranch && !verification.id}
                     className="text-white font-semibold"
                     style={{ background: `linear-gradient(90deg, ${BRAND.purple}, ${BRAND.deep})` }}
                   >

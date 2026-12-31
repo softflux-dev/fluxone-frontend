@@ -19,7 +19,7 @@ export function ModuleShell({ children }) {
         <RoleSidebar
           items={items}
           homeTo={homePathForRole(role)}
-          toolsLabel={role === ROLES.B2B_ADMIN ? 'Company' : 'Tools'}
+          toolsLabel={role === ROLES.B2B_ADMIN ? 'Company' : 'Manage'}
           unreadCount={unreadCount}
         />
       )}

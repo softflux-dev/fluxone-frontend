@@ -174,5 +174,3 @@ export function ScaleFormDialog({
     </FormDialog>
   )
 }
-
-export default ScaleFormDialog

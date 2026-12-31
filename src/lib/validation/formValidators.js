@@ -6,27 +6,10 @@ export const PHONE_REGEX = /^(?:\+92|0)?3[0-9]{9}$/
 export const GENERAL_PHONE_REGEX = /^\+?[0-9]{10,13}$/
 
 // Standard RFC-compliant Email Regex
-export const EMAIL_REGEX =
+const EMAIL_REGEX =
   /^[a-zA-Z0-9]+(?:[._%+-][a-zA-Z0-9]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
 // URL Regex (http / https)
-export const URL_REGEX = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/i
-
-// Real-time filter that only allows digits and an optional leading plus '+'
-// Automatically limits length to 11 digits (or 13 if starts with +92)
-export function sanitizePhoneInput(value) {
-  if (!value) return ''
-  let cleaned = value.replace(/[^\d+]/g, '')
-  // Only allow + at the very beginning
-  if (cleaned.indexOf('+') > 0) {
-    cleaned = cleaned[0] + cleaned.slice(1).replace(/\+/g, '')
-  }
-  // If starts with +, limit to 13 chars (+923001234567), otherwise 11 digits (03001234567)
-  const maxLen = cleaned.startsWith('+') ? 13 : 11
-  return cleaned.slice(0, maxLen)
-}
-export function containsArabicScript(value) {
-  return /\p{Script_Extensions=Arabic}/u.test(value)
-}
+const URL_REGEX = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/i
 
 // Validates a phone / mobile contact number
 export function validatePhone(phone, { required = true, fieldName = 'Phone number' } = {}) {

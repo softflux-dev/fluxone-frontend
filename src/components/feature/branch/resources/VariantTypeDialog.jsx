@@ -140,5 +140,3 @@ export function VariantTypeDialog({
     </Dialog>
   )
 }
-
-export default VariantTypeDialog

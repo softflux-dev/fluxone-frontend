@@ -139,7 +139,7 @@ export function AdminLogsTable({
                 <TableHead className="w-32">Role</TableHead>
                 <TableHead className="w-36">Category</TableHead>
                 <TableHead>Action</TableHead>
-                <TableHead className="w-40">Affected Item</TableHead>
+                <TableHead className="w-55">Affected Item</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -195,5 +195,3 @@ export function AdminLogsTable({
     </div>
   )
 }
-
-export default AdminLogsTable

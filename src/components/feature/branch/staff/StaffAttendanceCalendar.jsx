@@ -479,5 +479,3 @@ export function StaffAttendanceCalendar({
     </SurfaceCard>
   )
 }
-
-export default StaffAttendanceCalendar

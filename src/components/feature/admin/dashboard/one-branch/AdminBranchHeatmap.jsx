@@ -99,5 +99,3 @@ export function AdminBranchHeatmap({ cells = [], branchName, periodLabel }) {
     </SurfaceCard>
   )
 }
-
-export default AdminBranchHeatmap

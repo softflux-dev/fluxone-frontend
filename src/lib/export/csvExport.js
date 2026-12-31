@@ -1,10 +1,12 @@
+// Keep Excel available to open tabs even when a deployment replaces old assets.
+import ExcelJS from 'exceljs'
 
 //Protect from Excel/CSV formula injection : =, +, -, @ text start from
 function neutralizeFormula(text) {
   return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
 }
 
-export function escapeCsvCell(value) {
+function escapeCsvCell(value) {
   let text = String(value ?? '')
   // Sirf text par lagao (number -5 jaisi values ko mat chhedo)
   if (typeof value === 'string') text = neutralizeFormula(text)
@@ -57,7 +59,7 @@ export function buildExportFileName(moduleName, date = new Date()) {
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 // '2026-11-15' / Date / ISO string -> '15 Nov 2026'
-export function formatExportDate(value) {
+function formatExportDate(value) {
   if (!value) return ''
   // 'YYYY-MM-DD' ko manually parse karo, warna timezone se din aage-peeche ho sakta hai
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value))
@@ -106,9 +108,6 @@ export async function exportRowsToStyledExcel({
   if (!rows?.length) {
     throw new Error('No rows to export')
   }
-
-  // Sirf export ke waqt load hota hai
-  const { default: ExcelJS } = await import('exceljs')
 
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet(String(sheetName).slice(0, 31) || 'Export')

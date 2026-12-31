@@ -84,5 +84,3 @@ export function AdminProfilePage() {
     </div>
   )
 }
-
-export default AdminProfilePage

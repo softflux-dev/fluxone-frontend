@@ -202,7 +202,7 @@ export function BranchVariantStockDialog({
                           {formatMoney(pricing.final)}
                         </TableCell>
                         <TableCell className="px-2 py-3">
-                          <ProfitCell percent={pricing.profitPct} amount={pricing.final - pricing.purchase} />
+                          <ProfitCell {...pricing.actualProfit} />
                         </TableCell>
                       </TableRow>
                     )
@@ -220,5 +220,3 @@ export function BranchVariantStockDialog({
     </Dialog>
   )
 }
-
-export default BranchVariantStockDialog

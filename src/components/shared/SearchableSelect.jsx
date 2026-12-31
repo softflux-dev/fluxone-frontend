@@ -225,5 +225,3 @@ export function SearchableSelect({
     </div>
   )
 }
-
-export default SearchableSelect

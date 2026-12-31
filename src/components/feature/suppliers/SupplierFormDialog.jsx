@@ -297,5 +297,3 @@ export function SupplierFormDialog({
     </Dialog>
   )
 }
-
-export default SupplierFormDialog

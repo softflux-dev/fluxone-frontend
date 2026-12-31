@@ -312,6 +312,12 @@ export function BranchInventoryPage() {
                                   <span className="ml-1 text-slate-400">
                                     · Disc {pricing.discountPct}%
                                   </span>
+                                  <span className="block">
+                                    {pricing.actualProfit.amount < 0 && (
+                                      <strong className="text-red-700">Below cost - </strong>
+                                    )}
+                                    Profit {formatMoney(pricing.actualProfit.amount)} ({pricing.actualProfit.percent}%)
+                                  </span>
                                 </p>
                               ) : null}
                             </div>
@@ -407,8 +413,7 @@ export function BranchInventoryPage() {
                               </TableCell>
                               <TableCell className="px-2 py-3">
                                 <ProfitCell
-                                  percent={pricing?.profitPct}
-                                  amount={pricing ? pricing.final - pricing.purchase : 0}
+                                  {...pricing?.actualProfit}
                                   empty={!pricing}
                                 />
                               </TableCell>
@@ -446,5 +451,3 @@ export function BranchInventoryPage() {
     </div>
   )
 }
-
-export default BranchInventoryPage

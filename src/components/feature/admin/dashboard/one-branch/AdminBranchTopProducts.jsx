@@ -54,5 +54,3 @@ export function AdminBranchTopProducts({ top = [], lowest = [] }) {
     </SurfaceCard>
   )
 }
-
-export default AdminBranchTopProducts

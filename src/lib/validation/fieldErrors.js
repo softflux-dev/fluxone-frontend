@@ -5,7 +5,7 @@ export function fieldErrorClass(hasError) {
   return hasError ? 'border-red-500 focus-visible:ring-red-500' : ''
 }
 
-export function firstErrorKey(errors = {}, order = []) {
+function firstErrorKey(errors = {}, order = []) {
   if (Array.isArray(order) && order.length) {
     const found = order.find((key) => errors[key])
     if (found) return found

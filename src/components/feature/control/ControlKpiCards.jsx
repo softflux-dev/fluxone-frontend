@@ -78,5 +78,3 @@ export function ControlKpiCards({
     </StatsGrid>
   )
 }
-
-export default ControlKpiCards

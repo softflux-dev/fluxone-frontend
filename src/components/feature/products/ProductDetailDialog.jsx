@@ -3,6 +3,7 @@ import {
   Dialog, DialogContent, DialogTitle, DialogFooter, DialogCancelButton,
 } from '@/components/ui/dialog'
 import { useAppDispatch } from '@/rtk/hooks'
+import { Skeleton, TableRowsSkeleton } from '@/components/ui/skeleton'
 import { ProductHistory } from './ProductHistory'
 import { fetchProductDetail } from '@/rtk/features/products/productsSlice'
 import { useCurrency } from '@/hooks/shared/useCurrency'
@@ -13,7 +14,7 @@ import { formatMoney, getPricingBreakdown } from '@/lib/products/pricingBreakdow
 import { resolvePromoLabel } from '@/components/feature/products/PromotionColumns'
 import { ProductImageCell, ProductTypePill } from '@/components/feature/products/ProductStatusToggle'
 
-function LoadProduct({ id, children }) {
+function LoadProduct({ id, preview, children }) {
   const dispatch = useAppDispatch()
   const [result, setResult] = useState(null)
   useEffect(() => {
@@ -22,7 +23,9 @@ function LoadProduct({ id, children }) {
     return () => request.abort()
   }, [dispatch, id])
 
-  if (!result || result.meta.aborted) return <p role="status">Loading product…</p>
+  if (!result || result.meta.aborted) {
+    return preview ? children(preview, true) : <TableRowsSkeleton rows={4} />
+  }
   if (!fetchProductDetail.fulfilled.match(result)) {
     return <p role="alert">Could not load this product. Please try again.</p>
   }
@@ -44,7 +47,7 @@ function Fields({ items }) {
 
 function CurrentData({ row, priceCurrency }) {
   const { currency } = useCurrency()
-  const { taxAmount, discounted, purchase } = getPricingBreakdown(row)
+  const { taxAmount, actualProfit } = getPricingBreakdown(row)
   const taxLabel = row.taxPercent ? row.taxPercent + '%' : 'Exempt'
   return (
     <div className="space-y-5">
@@ -55,7 +58,7 @@ function CurrentData({ row, priceCurrency }) {
         ['Tax', `${formatMoney(taxAmount)} (${taxLabel})`],
         ['Discount %', `${row.discountPercent}%`],
         ['Final (incl. tax)', money(row.finalPrice)],
-        ['Profit', `${formatMoney(discounted - purchase)} (${row.profitPercent}%)`],
+        ['Profit', `${formatMoney(actualProfit.amount)} (${actualProfit.percent}%)`],
         ['Discount & Offers', resolvePromoLabel(row)],
       ]} />
       <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
@@ -92,12 +95,56 @@ function CurrentData({ row, priceCurrency }) {
   )
 }
 
-function ProductView({ product }) {
+function BundleItems({ items, pending }) {
+  return (
+    <section className="mt-5 space-y-3 border-t pt-4">
+      <h2 className="font-semibold">Bundle Items</h2>
+      {pending ? <TableRowsSkeleton rows={2} /> : items.length === 0 ? (
+        <p className="text-sm text-slate-500">No items in this bundle.</p>
+      ) : (
+        <div className="overflow-hidden rounded-xl border">
+          <table aria-label="Items per bundle" className="w-full table-fixed text-left text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-600">
+              <tr>
+                <th scope="col" className="px-3 py-2">Item name</th>
+                <th scope="col" className="px-3 py-2">Variant</th>
+                <th scope="col" className="w-20 px-3 py-2 text-right">Quantity</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {items.map(item => (
+                <tr key={item.itemId}>
+                  <th scope="row" className="break-words px-3 py-2.5 font-medium">
+                    {item.itemName || EMPTY_DASH}
+                  </th>
+                  <td className="break-words px-3 py-2.5">{item.variantLabel || EMPTY_DASH}</td>
+                  <td className="break-words px-3 py-2.5 text-right tabular-nums">
+                    {item.quantity == null ? EMPTY_DASH : Number(item.quantity).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ProductView({ product, pending = false }) {
   const [tab, setTab] = useState('Product Details')
   const [skuId, setSkuId] = useState(product.variants[0]?.id)
-  const sku = product.variants.find(item => item.id === skuId)
+  const sku = product.variants.find(item => item.id === skuId) ?? product.variants[0]
   const row = sku || product
   const noSku = !sku && product.type === PRODUCT_TYPES.VARIANT
+  const loadingVariants = pending && noSku
+  const placeholder = <Skeleton className="h-5 w-24 max-w-full" />
+  const stock = noSku ? EMPTY_DASH : formatInventoryStock(row.quantity, row.reorderPoint).display
+  const variant = sku ? variantSkuLabel(sku) : product.variantLabel
+  const skuFields = sku || loadingVariants ? [
+    ['SKU ID', sku ? displayItemCode(sku) : placeholder],
+    ['SKU barcode', sku ? sku.barcode : placeholder],
+  ] : []
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 pr-8">
@@ -105,10 +152,11 @@ function ProductView({ product }) {
           <DialogTitle className="mb-1">{product.name}</DialogTitle>
           <ProductTypePill type={product.type} />
         </div>
+        {loadingVariants && tab !== 'History' && <Skeleton className="h-12 w-44" />}
         {sku && tab !== 'History' && (
           <label className="grid max-w-full gap-1 text-xs text-slate-600">
             Variant
-            <select className="min-w-0 rounded-lg border p-2 text-sm" value={skuId}
+            <select className="min-w-0 rounded-lg border p-2 text-sm" value={sku.id}
               onChange={event => setSkuId(event.target.value)}>
               {product.variants.map(item => (
                 <option key={item.id} value={item.id}>{variantSkuLabel(item)} · {displayItemCode(item)}</option>
@@ -136,25 +184,30 @@ function ProductView({ product }) {
             <Fields items={[
               ['Product ID', displayItemCode(product)],
               ['Name', product.name],
-              ['Variant', sku ? variantSkuLabel(sku) : product.variantLabel],
-              ['Current stock', noSku ? EMPTY_DASH : formatInventoryStock(row.quantity, row.reorderPoint).display],
+              ['Variant', loadingVariants ? placeholder : variant],
+              ['Current stock', loadingVariants ? placeholder : stock],
               ['Barcode', product.barcode],
-              ...(sku ? [['SKU ID', displayItemCode(sku)], ['SKU barcode', sku.barcode]] : []),
+              ...skuFields,
             ]} />
           </div>
-        ) : noSku ? <p>No variants available.</p> : sku ? (
+        ) : loadingVariants ? <TableRowsSkeleton rows={4} /> : noSku ? <p>No variants available.</p> : sku ? (
           <LoadProduct key={sku.id} id={sku.id}>{data => <CurrentData row={data} />}</LoadProduct>
         ) : <CurrentData row={product} />}
+        {tab === 'Product Details' && product.type === PRODUCT_TYPES.BUNDLE && (
+          <BundleItems items={product.bundleItems} pending={pending} />
+        )}
       </div>
     </>
   )
 }
 
-export function ProductDetailDialog({ id, onClose }) {
+export function ProductDetailDialog({ product, onClose }) {
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose() }}>
       <DialogContent>
-        <LoadProduct key={id} id={id}>{product => <ProductView product={product} />}</LoadProduct>
+        <LoadProduct key={product.id} id={product.id} preview={product}>
+          {(data, pending) => <ProductView product={data} pending={pending} />}
+        </LoadProduct>
         <DialogFooter>
           <DialogCancelButton>Close</DialogCancelButton>
         </DialogFooter>

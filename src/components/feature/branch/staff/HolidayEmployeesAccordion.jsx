@@ -92,5 +92,3 @@ export function HolidayEmployeesAccordion({
     </div>
   )
 }
-
-export default HolidayEmployeesAccordion

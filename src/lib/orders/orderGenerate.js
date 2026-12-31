@@ -39,7 +39,7 @@ export function orderableDisplayName(product) {
   return product.name || '—'
 }
 
-export function categoryPathLabel(product, categoryById = new Map()) {
+function categoryPathLabel(product, categoryById = new Map()) {
   const cat = categoryById.get(product?.categoryId)
   const sub = categoryById.get(product?.subcategoryId)
   if (cat?.name && sub?.name) return `${cat.name} / ${sub.name}`
@@ -58,10 +58,6 @@ export function isOrderableSku(product) {
 
 export function isNormalProduct(product) {
   return isOrderableSku(product) && !product.parentId
-}
-
-export function isVariantChild(product) {
-  return isOrderableSku(product) && Boolean(product.parentId)
 }
 
 export function buildOrderLineFromProduct(product, categoryById) {

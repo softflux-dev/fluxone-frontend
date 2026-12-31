@@ -187,5 +187,3 @@ export function ScoreEmployeeDialog({
     </Dialog>
   )
 }
-
-export default ScoreEmployeeDialog

@@ -2,7 +2,7 @@
 import { exportRowsToStyledExcel, buildRangeExportFileName } from '@/lib/export/csvExport'
 import { displayItemCode } from '@/lib/formatDisplayId'
 
-export const CONTROL_CSV_HEADERS = [
+const CONTROL_CSV_HEADERS = [
   'S.N.',
   'SKU / Item ID',
   'Barcode',

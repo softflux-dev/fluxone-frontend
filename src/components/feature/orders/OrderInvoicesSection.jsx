@@ -217,5 +217,3 @@ export function OrderInvoicesSection({ order, busy = false, onBusyChange }) {
     </section>
   )
 }
-
-export default OrderInvoicesSection

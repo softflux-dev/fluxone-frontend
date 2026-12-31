@@ -9,10 +9,3 @@ export function variantSkuLabel(sku) {
   if (values.length) return values.join(' \u2013 ')
   return String(sku?.variantLabel || sku?.label || sku?.name || 'Variant').trim()
 }
-
-/** Request / display title: "Oreo Original — 40g". */
-export function parentVariantTitle(parentName, sku) {
-  const parent = String(parentName || '').trim() || 'Product'
-  const variant = variantSkuLabel(sku)
-  return `${parent} \u2014 ${variant}`
-}

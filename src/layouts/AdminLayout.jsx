@@ -8,5 +8,3 @@ export function AdminLayout() {
     </ModuleShell>
   )
 }
-
-export default AdminLayout
