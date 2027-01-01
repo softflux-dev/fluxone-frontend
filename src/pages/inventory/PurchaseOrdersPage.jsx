@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { OrderFilters } from '@/components/feature/orders/OrderFilters'
 import { OrderTable } from '@/components/feature/orders/OrderTable'
@@ -14,6 +14,7 @@ import { toastError, toastSuccess } from '@/lib/toast'
 export function PurchaseOrdersPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const supplier = useLocation().state?.supplierReport
   const highlightId = searchParams.get('highlight') || ''
   const openedHighlightRef = useRef(null)
 
@@ -28,7 +29,15 @@ export function PurchaseOrdersPage() {
     setPage,
     fetchHistory,
     printOrder,
-  } = usePurchaseOrders()
+  } = usePurchaseOrders(supplier?.supplierId ? {
+    q: '', page: 1, status: '', supplierId: supplier.supplierId, products: supplier.products,
+    from: supplier.from || '', to: supplier.to || '', reportScope: 'approved',
+  } : searchParams.get('source') === 'reports' ? {
+    products: null, q:'', page:1, status:searchParams.get('status') || '',
+    supplierId:searchParams.get('supplierId') || '',
+    from:searchParams.get('from'), to:searchParams.get('to'),
+    reportScope:searchParams.has('supplierId') ? 'approved' : 'requests',
+  } : { products: null, reportScope: '', supplierId: '', from: '', to: '', status:'', q:'', page:1 })
 
   const [historyOpen, setHistoryOpen] = useState(false)
 
@@ -90,6 +99,22 @@ export function PurchaseOrdersPage() {
       ) : null}
 
       <MotionReveal delay={0.04}>
+        {filters.reportScope && (
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+            <span>
+              {filters.supplierId && <strong>{supplier?.name || filters.supplierId}</strong>}
+              {filters.supplierId && ' · Approved requests'}
+              {filters.products?.productSearch && ' · Search: ' + filters.products.productSearch}
+              {filters.from && ' From ' + filters.from}
+              {filters.to && ' To ' + filters.to}
+              {!filters.supplierId && !filters.from && !filters.to && 'Demand requests'}
+            </span>
+            <Button size="sm" variant="outline" onClick={()=>{
+              updateFilters({ products:null, reportScope:'', supplierId:'', from:'', to:'', status:'', page:1 })
+              navigate(PATHS.inventory.orders, { replace: true, state: null })
+            }}>Clear filters</Button>
+          </div>
+        )}
         <OrderFilters
           q={filters.q || ''}
           status={filters.status || ''}

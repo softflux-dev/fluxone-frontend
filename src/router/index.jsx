@@ -1,13 +1,7 @@
 import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router-dom'
 import { ISSUED_ROUTE_ID_EVENT } from '@/api/api'
-import {
-  PATHS,
-  INVENTORY_ROLES,
-  BRANCH_ROLES,
-  PHASE2_ROLES,
-  profilePathForRole,
-} from '@/router/paths'
+import { PATHS, INVENTORY_ROLES, BRANCH_ROLES, PHASE2_ROLES, profilePathForRole } from '@/router/paths'
 import { AuthGate } from '@/router/guards/AuthGate'
 import { RoleGate } from '@/router/guards/RoleGate'
 import { InventoryLayout } from '@/layouts/InventoryLayout'
@@ -93,7 +87,16 @@ const router = createBrowserRouter([
           { index: true, element: <AdminDashboardPage /> },
           { path: 'dashboard', element: <AdminDashboardPage /> },
           { path: 'reports', element: <AdminReportsPage /> },
-          { path: 'sales', element: <SalesPage showEmployeeColumns title="Sales Report" description="Sales and cashier details across company branches." /> },
+          {
+            path: 'sales',
+            element: (
+              <SalesPage
+                showEmployeeColumns
+                title="Sales Report"
+                description="Sales and cashier details across company branches."
+              />
+            ),
+          },
           { path: 'branches', element: <AdminBranchesPage /> },
           { path: 'leaves', element: <AdminLeavesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
@@ -129,6 +132,12 @@ const router = createBrowserRouter([
               { path: 'bundles', element: <AddBundlePage /> },
               { path: 'bundles/:id/edit', element: <EditBundlePage /> },
               { path: 'control', element: <InventoryControlPage /> },
+              {
+                path: 'reports',
+                lazy: async () => ({
+                  Component: (await import('@/pages/inventory/reports/InventoryReportsPage')).InventoryReportsPage,
+                }),
+              },
               { path: 'pricing-approvals', element: <PricingApprovalsPage /> },
               { path: 'suppliers', element: <SuppliersPage /> },
               { path: 'orders', element: <PurchaseOrdersPage /> },

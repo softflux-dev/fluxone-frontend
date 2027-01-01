@@ -1,29 +1,15 @@
 import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/rtk/hooks'
-import { useClientPagination } from '@/hooks/shared/useClientPagination'
 import { fetchInventoryDashboard } from '@/rtk/features/dashboard/inventoryDashboardSlice'
 
-export function useInventoryDashboard(range) {
+export function useInventoryDashboard() {
   const dispatch = useAppDispatch()
-  const { kpis, panels, alerts, stockGraphRows, loading, error, updatedAt } =
-    useAppSelector(state => state.inventoryDashboard)
-  const { slice, page, pageSize, pageCount, total, setPage, setPageSize } = useClientPagination(alerts)
-
+  const state = useAppSelector((s) => s.inventoryDashboard)
   useEffect(() => {
-    void dispatch(fetchInventoryDashboard(range))
-  }, [dispatch, range])
-
+    void dispatch(fetchInventoryDashboard())
+  }, [dispatch])
   return {
-    kpis,
-    panels,
-    alerts: slice,
-    alertsPagination: { page, limit: pageSize, pageCount, total },
-    stockGraphRows,
-    setAlertsPage: setPage,
-    setAlertsPageSize: setPageSize,
-    loading,
-    error,
-    updatedAt: updatedAt ? new Date(updatedAt) : null,
-    reload: () => dispatch(fetchInventoryDashboard(range)),
+    ...state,
+    reload: () => dispatch(fetchInventoryDashboard({ refresh: true })),
   }
 }

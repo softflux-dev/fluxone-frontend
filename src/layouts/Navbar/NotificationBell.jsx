@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { fetchInventoryDashboard } from '@/rtk/features/dashboard/inventoryDashboardSlice'
+import { useAppDispatch, useAppSelector } from '@/rtk/hooks'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -32,6 +34,12 @@ function formatRelative(value) {
 export function NotificationBell({ className, onUnreadCountChange }) {
   const { role } = useAuthSession()
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
+  const location = useLocation()
+  const dashboard =
+    role === ROLES.INVENTORY_MANAGER && location.pathname.replace(/\/$/, '') === PATHS.inventory.root
+  const panels = useAppSelector((s) => s.inventoryDashboard.panels)
+  const inbox = dashboard ? panels.notifications : null
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -57,10 +65,14 @@ export function NotificationBell({ className, onUnreadCountChange }) {
   }, [onUnreadCountChange])
 
   useEffect(() => {
+    if (dashboard) {
+      onUnreadCountChange?.(inbox?.unreadCount || 0)
+      return
+    }
     void refresh()
     const timer = setInterval(() => void refresh(), 60_000)
     return () => clearInterval(timer)
-  }, [refresh])
+  }, [refresh, dashboard, inbox, onUnreadCountChange])
 
   useEffect(() => {
     if (!open) return undefined
@@ -86,7 +98,7 @@ export function NotificationBell({ className, onUnreadCountChange }) {
 
   const openDropdown = async () => {
     setOpen(!open)
-    if (open) return
+    if (open || dashboard) return
     setLoading(true)
     try {
       await refresh()
@@ -95,6 +107,9 @@ export function NotificationBell({ className, onUnreadCountChange }) {
     }
   }
 
+  const showCount = dashboard ? inbox?.unreadCount || 0 : unreadCount
+  const rows = dashboard ? inbox?.items || [] : items
+  const syncRead = () => (dashboard ? dispatch(fetchInventoryDashboard()) : refresh())
   const handleClickItem = async (n) => {
     if (!n.isRead) {
       await markNotificationRead(n.id)
@@ -107,10 +122,23 @@ export function NotificationBell({ className, onUnreadCountChange }) {
       if (role === ROLES.BRANCH_MANAGER && n.type === 'custom_variant_catalog') {
         navigate(PATHS.branch.logs)
       } else {
-        navigate(n.linkPath || notificationsPath)
+        const product = n.meta?.productId || n.entityId
+        const target =
+          role !== ROLES.INVENTORY_MANAGER
+            ? null
+            : ['daily_price_pending', 'daily_price_not_set'].includes(n.type)
+              ? PATHS.inventory.control + '?daily=1'
+              : n.type === 'pos_price_change'
+                ? PATHS.inventory.pricingApprovals
+                : product && /threshold|out_of_stock/.test(n.type)
+                  ? PATHS.inventory.productsEdit(product)
+                  : n.meta?.orderId
+                    ? PATHS.inventory.ordersDetail(n.meta.orderId)
+                    : null
+        navigate(target || n.linkPath || notificationsPath)
       }
     }
-    void refresh()
+    if (!dashboard) void refresh()
   }
 
   return (
@@ -120,14 +148,16 @@ export function NotificationBell({ className, onUnreadCountChange }) {
         variant="ghost"
         size="icon"
         className="relative size-9 rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-muted"
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-label={showCount > 0 ? `Notifications, ${showCount} unread` : 'Notifications'}
         aria-expanded={open}
         onClick={openDropdown}
       >
         <span className="relative" aria-hidden="true">
           <Bell className="size-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red-600 ring-2 ring-card" />
+          {showCount > 0 && (
+            <span className="absolute -top-2 -right-2 rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+              {showCount.toLocaleString('en-US')}
+            </span>
           )}
         </span>
       </Button>
@@ -152,20 +182,18 @@ export function NotificationBell({ className, onUnreadCountChange }) {
             )}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2.5">
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Notifications
-              </p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Notifications</p>
               <div className="flex items-center gap-2">
-                {unreadCount > 0 ? (
+                {showCount > 0 ? (
                   <button
                     type="button"
                     className="cursor-pointer text-xs font-medium text-[#8E238F] hover:underline dark:text-[#c084c1]"
                     onClick={async () => {
                       await markAllNotificationsRead()
-                      void refresh()
+                      void syncRead()
                     }}
                   >
-                    Mark all read
+                    Mark all as read
                   </button>
                 ) : null}
                 <button
@@ -180,12 +208,16 @@ export function NotificationBell({ className, onUnreadCountChange }) {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {loading && !items.length ? (
+              {dashboard && panels.errors?.notifications ? (
+                <button className="p-4 text-primary" onClick={syncRead}>
+                  Unable to load notifications · Retry
+                </button>
+              ) : loading && !rows.length ? (
                 <TableRowsSkeleton rows={3} className="px-2 py-2" />
-              ) : items.length === 0 ? (
+              ) : rows.length === 0 ? (
                 <p className="px-3 py-6 text-center text-xs text-slate-400">No notifications yet</p>
               ) : (
-                items.map((n) => {
+                rows.map((n) => {
                   const { title, body, branchName } = displayNotification(n)
                   return (
                     <button
@@ -194,11 +226,12 @@ export function NotificationBell({ className, onUnreadCountChange }) {
                       onClick={() => handleClickItem(n)}
                       className={cn(
                         'flex w-full cursor-pointer flex-col gap-1 border-b border-slate-100 px-3 py-2.5 text-left transition-colors hover:bg-slate-50 dark:border-border dark:hover:bg-muted',
-                        !n.isRead && 'bg-purple-50/40 dark:bg-accent/50',
+                        !n.isRead && 'bg-blue-50 dark:bg-accent/50',
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 flex-1 text-sm font-semibold leading-snug break-words text-slate-900 dark:text-slate-100">
+                          <Bell className="mr-2 inline size-3.5" />
                           {title}
                         </p>
                         {!n.isRead ? (
@@ -211,11 +244,23 @@ export function NotificationBell({ className, onUnreadCountChange }) {
                         </div>
                       ) : null}
                       {body ? (
-                        <p className="whitespace-normal break-words text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                        <p className="line-clamp-1 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                           {body}
                         </p>
                       ) : null}
-                      <p className="text-[11px] text-slate-400">{formatRelative(n.createdAt)}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {dashboard
+                          ? new Date(n.createdAt).toLocaleString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              timeZone: panels.timeZone,
+                            })
+                          : formatRelative(n.createdAt)}{' '}
+                        · Open →
+                      </p>
                     </button>
                   )
                 })
@@ -230,7 +275,7 @@ export function NotificationBell({ className, onUnreadCountChange }) {
                 navigate(notificationsPath)
               }}
             >
-              View all notifications
+              See all notifications
             </button>
           </div>
         </>

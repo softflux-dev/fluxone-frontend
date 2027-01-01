@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import { BRAND } from '@/lib/constants'
-import { Building2, Truck } from 'lucide-react'
+import { SupplierAvatar } from './SupplierAvatar'
+import { Building2 } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { RowActionButtons } from '@/components/shared/ActionIconButton'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
@@ -17,32 +16,6 @@ import {
 } from '@/components/ui/table'
 import { TableRowsSkeleton } from '@/components/ui/skeleton'
 import { displaySupplierRef } from '@/lib/formatDisplayId'
-
-function SupplierAvatar({ row }) {
-  const [failed, setFailed] = useState(false)
-
-  if (row.imageUrl && !failed) {
-    return (
-      <img
-        src={row.imageUrl}
-        alt={row.companyName || ''}
-        onError={() => setFailed(true)}
-        className="size-10 shrink-0 rounded-xl bg-white object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-700"
-      />
-    )
-  }
-
-  return (
-    <div
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-      style={{ background: `linear-gradient(145deg, ${BRAND.purple}, ${BRAND.deep})` }}
-      role="img"
-      aria-label={row.companyName || 'No supplier image'}
-    >
-      <Truck className="size-5" />
-    </div>
-  )
-}
 
 // View / Edit always; Block when onDeactivate; Delete only if onDelete passed (B2B only — BM never deletes)
 function SupplierRowActions({

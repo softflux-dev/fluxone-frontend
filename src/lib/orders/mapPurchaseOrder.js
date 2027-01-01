@@ -89,6 +89,7 @@ export function mapPurchaseOrder(row = {}) {
     companiesNumber: Number(
       row.companiesNumber ?? row.companies_number ?? companies.length ?? 0,
     ),
+    matchingProducts: row.matchingProducts,
     itemsNumber: Number(
       row.itemsNumber ?? row.items_number ?? lines.length ?? 0,
     ),

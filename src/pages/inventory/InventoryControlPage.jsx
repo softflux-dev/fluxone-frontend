@@ -18,6 +18,8 @@ import { ThresholdTable } from '@/components/feature/control/ThresholdTable'
 import { UpdateThresholdDialog } from '@/components/feature/control/UpdateThresholdDialog'
 import { ViewMovementDetailsDialog } from '@/components/feature/control/ViewMovementDetailsDialog'
 import { MotionHeader, MotionReveal } from '@/components/shared/MotionReveal'
+import { Label } from '@/components/ui/label'
+import { SearchableSelect } from '@/components/shared/SearchableSelect'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { useDebouncedSearch } from '@/hooks/shared/useDebouncedSearch'
 import {
@@ -26,15 +28,11 @@ import {
   useInventoryControl,
 } from '@/hooks/inventory/useInventoryControl'
 import { downloadControlExport } from '@/lib/control/controlCsv'
-import {
-  CONTROL_UI_TAB,
-  LEDGER_KIND_OPTIONS,
-  STOCK_OUT_KIND_OPTIONS,
-} from '@/lib/control/controlTabs'
+import { CONTROL_UI_TAB, LEDGER_KIND_OPTIONS, STOCK_OUT_KIND_OPTIONS } from '@/lib/control/controlTabs'
 import { MOVEMENT_TYPES } from '@/lib/control/mapStockMovement'
 import { toastError, toastInfo, toastSuccess } from '@/lib/toast'
 import { useAppSelector } from '@/rtk/hooks'
-import { buildListQuery } from '@/rtk/features/control/controlSlice'
+import { buildListQuery, defaultGlobalFilters } from '@/rtk/features/control/controlSlice'
 
 function asProductRow(row) {
   if (!row) return null
@@ -46,8 +44,15 @@ function asProductRow(row) {
 }
 
 export function InventoryControlPage() {
-  const [tab, setTab] = useState(MOVEMENT_TYPES.IN)
   const [searchParams, setSearchParams] = useSearchParams()
+  const [tab, setTab] = useState(
+    searchParams.get('tab') === 'thresholds'
+      ? CONTROL_UI_TAB.THRESHOLDS
+      : searchParams.get('tab') === 'adjustment'
+        ? MOVEMENT_TYPES.ADJUSTMENT
+        : searchParams.get('tab') === 'out' ? MOVEMENT_TYPES.OUT : MOVEMENT_TYPES.IN,
+  )
+  const status = searchParams.get('status') || 'all'
 
   const {
     items,
@@ -69,14 +74,20 @@ export function InventoryControlPage() {
     globalFilters,
   } = useInventoryControl(tab)
 
+  const reportKind = searchParams.get('kind') || 'all'
+  useEffect(() => {
+    if (searchParams.get('source') !== 'reports') return
+    updateFilters(defaultGlobalFilters({
+      from: searchParams.get('from') || '',
+      to: searchParams.get('to') || '',
+    }))
+  }, [searchParams, updateFilters])
+
   const stockInMutating = useAppSelector(
     (state) => state.control.byType?.[MOVEMENT_TYPES.IN]?.mutating || false,
   )
 
-  const { localQ, setLocalQ, onSearchChange } = useDebouncedSearch(
-    updateFilters,
-    filters.q || '',
-  )
+  const { localQ, setLocalQ, onSearchChange } = useDebouncedSearch(updateFilters, filters.q || '')
 
   const [addStockInOpen, setAddStockInOpen] = useState(false)
   const [updateStockRow, setUpdateStockRow] = useState(null)
@@ -84,17 +95,16 @@ export function InventoryControlPage() {
   const [thresholdTarget, setThresholdTarget] = useState(null)
   const [detailsTarget, setDetailsTarget] = useState(null)
   const [detailsTab, setDetailsTab] = useState(tab)
-  const [alertsOpen, setAlertsOpen] = useState(false)
-  const [dailyPriceOpen, setDailyPriceOpen] = useState(false)
-
-  // Deep-link: /inventory/control?alerts=1 → open Stock Alerts
-  useEffect(() => {
-    if (searchParams.get('alerts') !== '1') return
-    setAlertsOpen(true)
+  const alertsOpen = searchParams.get('alerts') === '1'
+  const dailyPriceOpen = searchParams.get('daily') === '1'
+  function changeDialog(key, open) {
     const next = new URLSearchParams(searchParams)
-    next.delete('alerts')
+    if (open) next.set(key, '1')
+    else next.delete(key)
     setSearchParams(next, { replace: true })
-  }, [searchParams, setSearchParams])
+  }
+  const setAlertsOpen = (open) => changeDialog('alerts', open)
+  const setDailyPriceOpen = (open) => changeDialog('daily', open)
   const [exportLoading, setExportLoading] = useState(false)
   const [productActionLoading, setProductActionLoading] = useState(false)
 
@@ -215,12 +225,8 @@ export function InventoryControlPage() {
         toastInfo('No rows to export for this tab and filters')
         return
       }
-       const tabLabel =
-        tab === MOVEMENT_TYPES.IN
-          ? 'Stock In'
-          : tab === MOVEMENT_TYPES.OUT
-            ? 'Stock Out'
-            : 'Adjustment'
+      const tabLabel =
+        tab === MOVEMENT_TYPES.IN ? 'Stock In' : tab === MOVEMENT_TYPES.OUT ? 'Stock Out' : 'Adjustment'
       await downloadControlExport(rows, tab, {
         from: filters.from,
         to: filters.to,
@@ -251,12 +257,7 @@ export function InventoryControlPage() {
           <PageHeader
             title="Inventory Control"
             description="Every movement, accounted for. Keep your stock in balance."
-            actions={
-              <ControlSecondaryActions
-                onExport={handleExport}
-                exportLoading={exportLoading}
-              />
-            }
+            actions={<ControlSecondaryActions onExport={handleExport} exportLoading={exportLoading} />}
           />
         </div>
       </MotionHeader>
@@ -264,9 +265,7 @@ export function InventoryControlPage() {
       <ControlPriceRuleBanner active={priceGateOn} />
 
       {error ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
-          {error}
-        </p>
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{error}</p>
       ) : null}
 
       <MotionReveal delay={0.02}>
@@ -283,10 +282,7 @@ export function InventoryControlPage() {
             pendingCount={dailyPricePendingCount}
             onReview={() => setDailyPriceOpen(true)}
           />
-          <ControlLowStockBanner
-            alertCount={alertCount}
-            onViewItems={() => setAlertsOpen(true)}
-          />
+          <ControlLowStockBanner alertCount={alertCount} onViewItems={() => setAlertsOpen(true)} />
         </div>
       </MotionReveal>
 
@@ -303,9 +299,7 @@ export function InventoryControlPage() {
           from={filters.from || ''}
           to={filters.to || ''}
           showLedgerKind={false}
-          ledgerKindOptions={
-            tab === MOVEMENT_TYPES.OUT ? STOCK_OUT_KIND_OPTIONS : LEDGER_KIND_OPTIONS
-          }
+          ledgerKindOptions={tab === MOVEMENT_TYPES.OUT ? STOCK_OUT_KIND_OPTIONS : LEDGER_KIND_OPTIONS}
           categories={catalog.parents || []}
           subcategories={selectedCategorySubs || []}
           onSearchChange={onSearchChange}
@@ -357,11 +351,52 @@ export function InventoryControlPage() {
           />
         ) : null}
         {tab === CONTROL_UI_TAB.THRESHOLDS ? (
-          <ThresholdTable
-            items={items}
-            loading={loading}
-            onEdit={(row) => setThresholdTarget(asProductRow(row))}
-          />
+          <>
+            <div role="group" aria-label="All Items" className="mb-4 grid max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="threshold-status">Stock status</Label>
+                <SearchableSelect
+                  id="threshold-status"
+                  placeholder="All statuses"
+                  searchPlaceholder="Search stock status…"
+                  value={status === 'all' ? '' : status}
+                  options={[
+                    { id: 'out', label: 'Out of stock' },
+                    { id: 'low', label: 'Low stock' },
+                    { id: 'in', label: 'In stock' },
+                    { id: 'action', label: 'Needs action' },
+                  ]}
+                  onChange={(value) => setSearchParams({ tab: 'thresholds', kind: reportKind, status: value || 'all' })}
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="threshold-kind">Item type</Label>
+                <SearchableSelect
+                  id="threshold-kind"
+                  placeholder="All types"
+                  searchPlaceholder="Search item type…"
+                  value={reportKind === 'all' ? '' : reportKind}
+                  options={[
+                    { id: 'single', label: 'Single items' },
+                    { id: 'variant', label: 'Variant items' },
+                    { id: 'bundle', label: 'Bundles' },
+                  ]}
+                  onChange={(value) => setSearchParams({ tab: 'thresholds', status, kind: value || 'all' })}
+                />
+              </div>
+            </div>
+            <ThresholdTable
+              key={JSON.stringify([reportKind, status, filters.q])}
+              items={items.filter(
+                (i) =>
+                  (reportKind === 'all' || i.kind === reportKind) && (status === 'all' ||
+                  i.stockStatus === status ||
+                  (status === 'action' && i.stockStatus !== 'in')),
+              )}
+              loading={loading}
+              onEdit={(row) => setThresholdTarget(asProductRow(row))}
+            />
+          </>
         ) : null}
       </MotionReveal>
 

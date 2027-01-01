@@ -61,6 +61,20 @@ function OrderActions({ row, onView, onHistory, onPrint }) {
 }
 
 // Purchase order list — mobile cards + desktop table
+function MatchingProducts({ products }) {
+  return <div className="space-y-2 text-sm">
+    {products.map(product => (
+      <div key={product.id}>
+        <div className="font-medium text-foreground">{product.name}</div>
+        <div className="text-xs text-muted-foreground">
+          <span className="font-mono text-primary">{product.code}</span>
+          {' · '}{product.received} / {product.units} received
+        </div>
+      </div>
+    ))}
+  </div>
+}
+
 export function OrderTable({
   items = [],
   loading = false,
@@ -116,9 +130,9 @@ export function OrderTable({
                   </div>
                   <OrderStatusBadge status={row.status} />
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
+                {row.matchingProducts ? <MatchingProducts products={row.matchingProducts} /> : <p className="mt-2 text-xs text-slate-500">
                   {row.companiesNumber ?? 0} companies · {row.itemsNumber ?? 0} items
-                </p>
+                </p>}
                 <div className="mt-3">
                   <OrderActions
                     row={row}
@@ -138,7 +152,7 @@ export function OrderTable({
                   <TableHead className="px-2 py-3 font-semibold">Order ID</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Timestamp</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Companies</TableHead>
-                  <TableHead className="px-2 py-3 font-semibold">Items</TableHead>
+                  <TableHead className="px-2 py-3 font-semibold">{list[0]?.matchingProducts ? 'Matching products' : 'Items'}</TableHead>
                   <TableHead className="px-2 py-3 font-semibold">Status</TableHead>
                   <TableActionsHead className="px-2 py-3 font-semibold" />
                 </TableRow>
@@ -162,7 +176,7 @@ export function OrderTable({
                       {row.companiesNumber ?? 0}
                     </TableCell>
                     <TableCell className="px-2 py-3 text-slate-600">
-                      {row.itemsNumber ?? 0}
+                      {row.matchingProducts ? <MatchingProducts products={row.matchingProducts} /> : row.itemsNumber ?? 0}
                     </TableCell>
                     <TableCell className="px-2 py-3">
                       <OrderStatusBadge status={row.status} />

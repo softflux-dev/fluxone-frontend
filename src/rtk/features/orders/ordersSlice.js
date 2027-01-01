@@ -56,6 +56,16 @@ export const fetchOrders = createAsyncThunk(
       limit: next.limit || ORDERS_PAGE_SIZE,
       q: next.q || undefined,
       supplierId: next.supplierId || undefined,
+      from: next.from || undefined,
+      to: next.to || undefined,
+      reportScope: next.reportScope || undefined,
+      ...(next.reportScope === 'approved' && next.supplierId && next.products ? {
+        productSearch: next.products.productSearch || undefined,
+        categoryId: next.products.categoryId || undefined,
+        subcategoryId: next.products.subcategoryId || undefined,
+        variant: next.products.variant,
+        bundle: next.products.bundle,
+      } : {}),
       status: next.status || undefined,
     })
     if (!result.success) {

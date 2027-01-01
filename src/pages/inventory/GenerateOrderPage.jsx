@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { GenerateOrderSummaryCards } from '@/components/feature/orders/GenerateOrderSummaryCards'
 import { OrderCompanyBlock } from '@/components/feature/orders/OrderCompanyBlock'
@@ -29,7 +29,19 @@ export function GenerateOrderPage() {
   const catalog = useMemo(() => catalogActiveOnly(catalogRaw), [catalogRaw])
 
   const [suppliers, setSuppliers] = useState([])
-  const [blocks, setBlocks] = useState([emptyCompanyBlock()])
+  const { state } = useLocation()
+  const [blocks, setBlocks] = useState(() => {
+    const block = emptyCompanyBlock()
+    if (Array.isArray(state?.reorderItems)) {
+      block.supplierId = state.supplierId || ''
+      block.lines = state.reorderItems.map(item=>({
+        productId:item.id, name:item.name, productDisplayId:item.code, itemCode:item.code,
+        scale:item.scale || 'unit', quantity:String(item.quantity ?? ''), unitCost:item.price, lastPurchasePrice:item.price,
+        categoryPath:[item.category,item.subcategory].filter(Boolean).join(' / '),
+      }))
+    }
+    return [block]
+  })
   const [explanation, setExplanation] = useState('')
   const [formError, setFormError] = useState('')
   const [loadingMeta, setLoadingMeta] = useState(true)
@@ -53,7 +65,6 @@ export function GenerateOrderPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoadingMeta(true)
     void dispatch(loadControlCatalog())
     void fetchControlSuppliers().then((res) => {
       if (cancelled) return
@@ -92,6 +103,9 @@ export function GenerateOrderPage() {
         return `Company block ${i + 1}: add at least one item`
       }
       for (const line of block.lines) {
+        if (state?.reorderItems && !Number.isSafeInteger(Number(line.quantity))) {
+          return 'Enter a whole number for each reorder quantity'
+        }
         if (!(Number(line.quantity) > 0)) {
           return `Company block ${i + 1}: quantity must be greater than 0`
         }
@@ -196,7 +210,7 @@ export function GenerateOrderPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {!state?.reorderItems && <div className="flex flex-wrap gap-2">
         <Button
           type="button"
           variant="outline"
@@ -206,7 +220,7 @@ export function GenerateOrderPage() {
           <Plus className="size-4" />
           Add Company
         </Button>
-      </div>
+      </div>}
 
       <div className="max-w-2xl space-y-1.5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <Label htmlFor="order-explanation">Notes (optional)</Label>

@@ -8,6 +8,7 @@ import { ROLES } from '@/lib/constants'
 // Primary links in the module header
 const INVENTORY_NAV = [
   { to: PATHS.inventory.dashboard, label: 'Dashboard', end: true },
+  { to: PATHS.inventory.reports, label: 'Reports', end: false },
   { to: PATHS.inventory.categories, label: 'Categories', end: false },
   { to: PATHS.inventory.products, label: 'Products', end: false },
   // { to: PATHS.inventory.bundles, label: 'Bundles', end: false },

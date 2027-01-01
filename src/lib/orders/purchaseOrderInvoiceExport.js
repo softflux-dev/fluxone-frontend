@@ -84,8 +84,9 @@ async function buildPurchaseOrderInvoicePdf(invoice) {
   y += 5
   doc.text(`Invoice date: ${formatDateLine(invoice.invoiceDate)}`, margin, y)
   y += 5
-  if (invoice.orderNumber) {
-    doc.text(`Order #: ${invoice.orderNumber}`, margin, y)
+  const orderRef = invoice.orderDisplayId || invoice.orderNumber
+  if (orderRef) {
+    doc.text(`Order #: ${orderRef}`, margin, y)
     y += 5
   }
 

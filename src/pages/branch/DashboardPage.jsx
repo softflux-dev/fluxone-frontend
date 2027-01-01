@@ -185,10 +185,6 @@ export function DashboardPage() {
         </MotionReveal>
         */}
       </div>
-
-      <p className="text-center text-[11px] text-slate-400">
-        Accent · <span style={{ color: BRAND.purple }}>FluxOne</span> branch analytics
-      </p>
     </div>
   )
 }
