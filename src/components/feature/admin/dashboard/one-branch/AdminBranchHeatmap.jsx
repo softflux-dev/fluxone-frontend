@@ -12,7 +12,8 @@ import {
 } from '@/lib/admin/adminBranchDetail'
 
 // "When this branch sells": average revenue per weekday and hour.
-export function AdminBranchHeatmap({ cells = [], branchName, periodLabel }) {
+export function AdminBranchHeatmap({ cells: inputCells, branchName, periodLabel }) {
+  const cells = Array.isArray(inputCells) ? inputCells : []
   const { format } = useCurrency()
 
   const { byKey, min, max, facts } = useMemo(() => {
@@ -34,8 +35,8 @@ export function AdminBranchHeatmap({ cells = [], branchName, periodLabel }) {
       title={`When ${branchName} sells`}
       description={`Average revenue by weekday and hour · ${periodLabel}`}
     >
-      {!cells.length ? (
-        <p className="py-10 text-center text-sm text-slate-500">No sales in this period.</p>
+      {!facts ? (
+        <p className="py-10 text-center text-sm text-slate-500">{cells.length ? 'No sales during the displayed hours (9 AM to 9 PM).' : 'No sales in this period.'}</p>
       ) : (
         <>
           <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
