@@ -28,7 +28,7 @@ import {
   STAFF_FIELD_ORDER,
   validateStaffFormFields,
 } from '@/lib/validation/staffSchedule'
-import { normalizeWorkingDays } from '@/lib/validation/branchForms'
+import { normalizeWorkingDays, STAFF_ROLES, staffRoleOptions } from '@/lib/validation/branchForms'
 import { hardwareModeForRole, HARDWARE_MODES } from '@/lib/validation/hardwarePolicy'
 import {
   formatSlotKey,
@@ -75,14 +75,6 @@ const EMPTY_FORM = {
   scheduleEnd: '',
   image: null,
 }
-
-const STAFF_ROLES = [
-  { value: 'inventory_manager', label: 'Inventory Manager' },
-  { value: 'cashier', label: 'Cashier' },
-  { value: 'website_manager', label: 'Website Manager' },
-  { value: 'production_staff', label: 'Production Staff' },
-  { value: 'delivery_staff', label: 'Delivery Staff' },
-]
 
 // Soft gray fill like the design mockup
 const FIELD_BG = 'bg-slate-50 dark:bg-slate-800/50'
@@ -449,7 +441,7 @@ export function StaffFormDialog({
             <DialogDescription>
               {isEdit
                 ? 'Update branch staff details. Leave password blank to keep the current one.'
-                : 'Create branch staff for this location only (Inventory Manager, Cashier, Website Manager, and more).'}
+                : 'Add a staff member to this branch.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -473,7 +465,7 @@ export function StaffFormDialog({
                     aria-invalid={Boolean(fieldErrors.role)}
                     className={`${FIELD_BG} ${fieldErrorClass(fieldErrors.role)}`}
                   >
-                    {STAFF_ROLES.map((role) => (
+                    {staffRoleOptions(isEdit ? resolveRole(initialStaff) : undefined).map((role) => (
                       <option key={role.value} value={role.value}>
                         {role.label}
                       </option>

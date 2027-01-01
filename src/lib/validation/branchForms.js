@@ -4,6 +4,19 @@ import { localDateInputValue } from '@/lib/admin/adminLogs'
 import { validatePercentage } from '@/lib/validation/formValidators'
 import { firstValidationMessage } from '@/lib/validation/fieldErrors'
 
+export const STAFF_ROLES = [
+  { value: 'inventory_manager', label: 'Inventory Manager' },
+  { value: 'cashier', label: 'Cashier' },
+  { value: 'website_manager', label: 'Website Manager' },
+  { value: 'production_staff', label: 'Production Staff' },
+  { value: 'delivery_staff', label: 'Delivery Staff' },
+]
+
+// Keep the current assignment available when editing an existing staff member.
+export function staffRoleOptions(currentRole) {
+  return STAFF_ROLES.filter(({ value }) => value === 'inventory_manager' || value === 'cashier' || value === currentRole)
+}
+
 const LEAVE_PAST_DATE_MESSAGE =
   'Leave cannot be applied for past dates. Please select today or a future date.'
 

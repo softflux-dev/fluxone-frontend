@@ -71,6 +71,7 @@ export const endpoints = {
   },
   dashboard: {
     root: '/inventory/dashboard',
+    myPerformance: '/inventory/dashboard/my-performance',
   },
   branch: {
     dashboard: '/branch/dashboard',

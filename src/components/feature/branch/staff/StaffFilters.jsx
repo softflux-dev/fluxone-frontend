@@ -3,7 +3,7 @@ import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { HARDWARE_TYPE_OPTIONS } from '@/lib/validation/branchForms'
+import { HARDWARE_TYPE_OPTIONS, staffRoleOptions } from '@/lib/validation/branchForms'
 
 // Light filters for BM staff list: search + role + status + hardware type.
 export function StaffFilters({
@@ -39,11 +39,9 @@ export function StaffFilters({
             onChange={(event) => onChange?.({ role: event.target.value })}
           >
             <option value="">All roles</option>
-            <option value="inventory_manager">Inventory Manager</option>
-            <option value="cashier">Cashier</option>
-            <option value="website_manager">Website Manager</option>
-            <option value="production_staff">Production Staff</option>
-            <option value="delivery_staff">Delivery Staff</option>
+            {staffRoleOptions().map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </NativeSelect>
         </div>
 

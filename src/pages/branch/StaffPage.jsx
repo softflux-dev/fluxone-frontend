@@ -274,7 +274,7 @@ export function StaffPage() {
         <PageHeader
           eyebrow="Branch Team"
           title="Staff Management"
-          description="Manage branch staff roles for this location (Inventory Manager, Cashier, Website Manager, and more)."
+          description="Manage staff and their roles for this branch."
           actions={renderHeaderActions()}
         />
       </MotionHeader>
